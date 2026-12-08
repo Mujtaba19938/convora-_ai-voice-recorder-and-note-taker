@@ -1,0 +1,150 @@
+import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/features/ai/ai_tab.dart';
+import 'package:convora/features/home/home_screen.dart';
+import 'package:convora/features/library/history_tab.dart';
+import 'package:convora/features/settings/settings_tab.dart';
+import 'package:convora/theme/tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum AppTab {
+  record('Record', Icons.radio_button_checked),
+  history('History', Icons.history_rounded),
+  ai('AI', Icons.auto_awesome),
+  settings('Settings', Icons.settings_outlined);
+
+  new(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// Gradient background, tab content and the floating nav pill.
+class AppShell extends StatefulWidget {
+  const new({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  AppTab _tab = AppTab.record;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    return Scaffold(
+      extendBody: true,
+      body: GradientBackground(
+        colors: tokens.homeGradient,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IndexedStack(
+                index: _tab.index,
+                children: const [
+                  HomeTab(),
+                  HistoryTab(),
+                  AiTab(),
+                  SettingsTab(),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
+              child: Center(
+                child: _NavPill(
+                  selected: _tab,
+                  onSelected: (t) => setState(() => _tab = t),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const new({required this.selected, required this.onSelected});
+
+  final AppTab selected;
+  final ValueChanged<AppTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    return GlassSurface(
+      radius: Radii.pill,
+      padding: const EdgeInsets.all(Space.xs + 2),
+      tint: Colors.white.withValues(alpha: 0.75),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final tab in AppTab.values)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: _NavItem(
+                tab: tab,
+                selected: tab == selected,
+                // The AI tab carries the brand accent even when idle.
+                accent: tab == AppTab.ai ? tokens.brand : null,
+                onTap: () => onSelected(tab),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const new({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+    this.accent,
+  });
+
+  final AppTab tab;
+  final bool selected;
+  final Color? accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final bg = selected ? tokens.ink : accent ?? Colors.white;
+    final fg = selected || accent != null ? Colors.white : tokens.ink;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tab.label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tab.label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: bg,
+              // Ring marks the selected tab in addition to the fill colour.
+              border: selected
+                  ? Border.all(color: Colors.white, width: 2)
+                  : null,
+            ),
+            child: Icon(tab.icon, color: fg, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+}
