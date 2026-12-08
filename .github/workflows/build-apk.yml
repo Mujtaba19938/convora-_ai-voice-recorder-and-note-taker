@@ -44,6 +44,15 @@ jobs:
           grep -q 'android.permission.RECORD_AUDIO' "$manifest"
           cat "$manifest"
 
+      # permission_handler_android needs compileSdk 37; Flutter's template
+      # still uses 36. This only affects the SDK compiled against, not which
+      # devices the app supports (minSdk/targetSdk are unchanged).
+      - name: Compile against Android SDK 37
+        run: |
+          gradle=android/app/build.gradle.kts
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' "$gradle"
+          grep -q 'compileSdk = 37' "$gradle"
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
