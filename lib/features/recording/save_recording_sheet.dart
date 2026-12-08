@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -8,23 +11,64 @@ import 'package:material_ui/material_ui.dart';
 
 enum SaveSheetResult { saved, cancelled, dismissed }
 
+/// Asks for a name for the finished recording at [path].
+///
+/// Save keeps it under the typed name and Cancel deletes the audio. Closing
+/// the sheet any other way keeps it under the default name, so a stray swipe
+/// never loses a recording.
 Future<SaveSheetResult> showSaveRecordingSheet(
   BuildContext context, {
+  required String path,
   required Duration duration,
 }) async {
-  final result = await showModalBottomSheet<SaveSheetResult>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.05),
-    builder: (_) => SaveRecordingSheet(duration: duration),
-  );
-  return result ?? SaveSheetResult.dismissed;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final result =
+      await showModalBottomSheet<SaveSheetResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.05),
+        builder: (_) => SaveRecordingSheet(path: path, duration: duration),
+      ) ??
+      SaveSheetResult.dismissed;
+  final repo = container.read(recordingsProvider.notifier);
+  switch (result) {
+    case SaveSheetResult.saved:
+      break; // added by the sheet
+    case SaveSheetResult.cancelled:
+      await repo.deleteOrphanAudio(path);
+    case SaveSheetResult.dismissed:
+      repo.add(
+        name: defaultRecordingName(DateTime.now()),
+        duration: duration,
+        filePath: path,
+      );
+  }
+  return result;
+}
+
+String defaultRecordingName(DateTime now) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return 'Recording ${months[now.month - 1]} ${now.day}';
 }
 
 class SaveRecordingSheet extends ConsumerStatefulWidget {
-  const new({required this.duration, super.key});
+  const new({required this.path, required this.duration, super.key});
 
+  final String path;
   final Duration duration;
 
   @override
@@ -33,35 +77,33 @@ class SaveRecordingSheet extends ConsumerStatefulWidget {
 
 class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
   late final TextEditingController _name;
-  bool _playing = false;
+  late final PlaybackService _playback;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    _name = TextEditingController(
-      text: 'Recording ${months[now.month - 1]} ${now.day}',
-    );
+    _playback = ref.read(playbackServiceProvider);
+    _name = TextEditingController(text: defaultRecordingName(DateTime.now()));
   }
 
   @override
   void dispose() {
+    // Deferred: stopping notifies listeners, which isn't allowed while the
+    // widget tree is being torn down.
+    if (_playback.current.value == widget.path) {
+      final playback = _playback;
+      unawaited(Future.microtask(playback.stop));
+    }
     _name.dispose();
     super.dispose();
+  }
+
+  void _togglePlay() {
+    unawaited(
+      _playback.current.value == widget.path
+          ? _playback.stop()
+          : _playback.play(widget.path),
+    );
   }
 
   void _save() {
@@ -71,6 +113,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
         .add(
           name: name.isEmpty ? 'Untitled recording' : name,
           duration: widget.duration,
+          filePath: widget.path,
         );
     Navigator.of(context).pop(SaveSheetResult.saved);
   }
@@ -137,28 +180,34 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                 ),
                 child: Row(
                   children: [
-                    Semantics(
-                      button: true,
-                      label: _playing ? 'Pause preview' : 'Play preview',
-                      excludeSemantics: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(Radii.sm),
-                        onTap: () => setState(() => _playing = !_playing),
-                        child: Container(
-                          width: kMinTap - 4,
-                          height: kMinTap - 4,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
+                    ValueListenableBuilder<String?>(
+                      valueListenable: _playback.current,
+                      builder: (context, current, _) {
+                        final playing = current == widget.path;
+                        return Semantics(
+                          button: true,
+                          label: playing ? 'Stop preview' : 'Play preview',
+                          excludeSemantics: true,
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(Radii.sm),
+                            onTap: _togglePlay,
+                            child: Container(
+                              width: kMinTap - 4,
+                              height: kMinTap - 4,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(Radii.sm),
+                              ),
+                              child: Icon(
+                                playing
+                                    ? Icons.stop_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: tokens.ink,
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            _playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            color: tokens.ink,
-                          ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                     const SizedBox(width: Space.md),
                     Expanded(

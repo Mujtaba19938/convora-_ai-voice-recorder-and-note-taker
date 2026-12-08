@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
 import 'package:convora/theme/tokens.dart';
@@ -18,39 +19,88 @@ class RecordingScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordingScreen> createState() => _RecordingScreenState();
 }
 
-class _RecordingScreenState extends ConsumerState<RecordingScreen> {
-  String _mic = 'Default mic';
+class _RecordingScreenState extends ConsumerState<RecordingScreen>
+    with WidgetsBindingObserver {
+  RecordingController get _controller =>
+      ref.read(recordingControllerProvider.notifier);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Start once the provider is live; autoDispose keeps it scoped here.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(recordingControllerProvider.notifier).start();
+      if (mounted) unawaited(_controller.start());
     });
   }
 
-  Future<void> _stop() async {
-    final controller = ref.read(recordingControllerProvider.notifier);
-    final router = GoRouter.of(context);
-    final duration = controller.stop();
-    if (!mounted) return;
-    final result = await showSaveRecordingSheet(context, duration: duration);
-    if (!mounted) return;
-    switch (result) {
-      case SaveSheetResult.saved:
-      case SaveSheetResult.cancelled:
-        controller.discard();
-        router.pop();
-      case SaveSheetResult.dismissed:
-        controller.reopen();
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back from system settings: try again if access was granted.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_controller.retryIfBlocked());
     }
   }
 
-  Future<void> _back() async {
+  Future<void> _stop() async {
+    final controller = _controller;
     final router = GoRouter.of(context);
-    ref.read(recordingControllerProvider.notifier).discard();
+    final finished = await controller.stop();
+    if (!mounted) return;
+    if (finished.path == null) return; // error state is shown on screen
+    await showSaveRecordingSheet(
+      context,
+      path: finished.path!,
+      duration: finished.duration,
+    );
+    if (!mounted) return;
+    controller.discard();
     router.pop();
+  }
+
+  void _back() {
+    _controller.discard();
+    GoRouter.of(context).pop();
+  }
+
+  Future<void> _switchMic(MicDevice device) async {
+    final state = ref.read(recordingControllerProvider);
+    if (!state.isActive) {
+      _controller.selectDevice(device);
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Switch microphone?'),
+        content: Text(
+          'Recording will restart using ${device.label}. '
+          'What has been recorded so far will be discarded.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep current'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Switch'),
+          ),
+        ],
+      ),
+    );
+    if ((ok ?? false) && mounted) {
+      _controller
+        ..discard()
+        ..selectDevice(device);
+      await _controller.start();
+    }
   }
 
   @override
@@ -59,6 +109,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
     final state = ref.watch(recordingControllerProvider);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final sheetOpen = state.status == RecordingStatus.stopped;
+    final showRecorder = state.isActive || sheetOpen;
 
     final body = SafeArea(
       child: Padding(
@@ -71,68 +122,79 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
                 CircleIconButton(
                   icon: Icons.chevron_left_rounded,
                   tooltip: 'Back',
-                  onPressed: () => unawaited(_back()),
+                  onPressed: _back,
                 ),
                 const Spacer(),
                 const ConvoraLogo(),
               ],
             ),
             const SizedBox(height: Space.lg),
-            _MicChip(label: _mic, onSelected: (m) => setState(() => _mic = m)),
+            _MicChip(
+              devices: state.devices,
+              selected: state.device,
+              onSelected: (d) => unawaited(_switchMic(d)),
+            ),
             const SizedBox(height: Space.lg),
             const _Headline(),
             const SizedBox(height: Space.xxl + Space.sm),
-            _StatusLabel(status: state.status),
-            const SizedBox(height: Space.sm),
-            Semantics(
-              liveRegion: false,
-              label: 'Elapsed ${formatClock(state.elapsed)}',
-              excludeSemantics: true,
-              child: Text(
-                formatClock(state.elapsed),
-                style: Theme.of(context).textTheme.displayLarge,
+            if (showRecorder) ...[
+              _StatusLabel(status: state.status),
+              const SizedBox(height: Space.sm),
+              Semantics(
+                label: 'Elapsed ${formatClock(state.elapsed)}',
+                excludeSemantics: true,
+                child: Text(
+                  formatClock(state.elapsed),
+                  style: Theme.of(context).textTheme.displayLarge,
+                ),
               ),
-            ),
-            const Spacer(),
-            LiveWaveform(
-              levels: reduceMotion && state.levels.length > 60
-                  ? state.levels.sublist(0, 60)
-                  : state.levels,
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GlassPillButton(
-                  label: 'Stop',
-                  leading: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(3),
+              const Spacer(),
+              LiveWaveform(
+                levels: reduceMotion && state.levels.length > 60
+                    ? state.levels.sublist(state.levels.length - 60)
+                    : state.levels,
+              ),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GlassPillButton(
+                    label: 'Stop',
+                    leading: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
+                    onPressed: state.isActive ? () => unawaited(_stop()) : null,
                   ),
-                  onPressed: state.status == RecordingStatus.idle
-                      ? null
-                      : () => unawaited(_stop()),
-                ),
-                const SizedBox(width: Space.sm),
-                GlassPillButton(
-                  label: state.isRecording ? 'Pause' : 'Resume',
-                  leading: Icon(
-                    state.isRecording
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: 18,
+                  const SizedBox(width: Space.sm),
+                  GlassPillButton(
+                    label: state.isRecording ? 'Pause' : 'Resume',
+                    leading: Icon(
+                      state.isRecording
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    onPressed: state.isActive ? _controller.togglePause : null,
                   ),
-                  onPressed: () => ref
-                      .read(recordingControllerProvider.notifier)
-                      .togglePause(),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ] else ...[
+              const Spacer(),
+              _MicGate(
+                state: state,
+                onAllow: () => unawaited(_controller.retryIfBlocked()),
+                onOpenSettings: () => unawaited(_controller.openSettings()),
+                onRetry: () => unawaited(_controller.retryAfterError()),
+                onNotNow: _back,
+              ),
+              const Spacer(),
+            ],
             const SizedBox(height: Space.xl),
           ],
         ),
@@ -152,18 +214,179 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
   }
 }
 
-class _MicChip extends StatelessWidget {
-  const new({required this.label, required this.onSelected});
+/// Shown instead of the recorder while waiting for, or lacking, mic access.
+class _MicGate extends StatelessWidget {
+  const new({
+    required this.state,
+    required this.onAllow,
+    required this.onOpenSettings,
+    required this.onRetry,
+    required this.onNotNow,
+  });
 
-  final String label;
-  final ValueChanged<String> onSelected;
-
-  static const _options = ['Default mic', 'iPhone microphone', 'AirPods Pro'];
+  final RecordingState state;
+  final VoidCallback onAllow;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onRetry;
+  final VoidCallback onNotNow;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    return PopupMenuButton<String>(
+    final text = Theme.of(context).textTheme;
+
+    final content = switch (state.status) {
+      RecordingStatus.permissionDenied => (
+        'Microphone access needed',
+        'Convora needs your microphone to record. '
+            'Audio stays on your device.',
+        'Allow microphone',
+        onAllow,
+      ),
+      RecordingStatus.permissionBlocked => (
+        'Microphone is turned off',
+        'Microphone access is blocked for Convora. Turn it on in Settings, '
+            'then come back to start recording.',
+        'Open settings',
+        onOpenSettings,
+      ),
+      RecordingStatus.error => (
+        'Something went wrong',
+        state.errorMessage ?? 'The recorder stopped unexpectedly.',
+        'Try again',
+        onRetry,
+      ),
+      _ => null,
+    };
+
+    if (content == null) {
+      return Semantics(
+        label: 'Waiting for microphone',
+        child: CircularProgressIndicator(color: tokens.brand),
+      );
+    }
+    final (title, message, action, onAction) = content;
+    return GlassSurface(
+      padding: const EdgeInsets.all(Space.xl),
+      tint: Colors.white.withValues(alpha: 0.8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: tokens.brand,
+            foregroundColor: Colors.white,
+            child: Icon(
+              state.status == RecordingStatus.error
+                  ? Icons.error_outline_rounded
+                  : Icons.mic_off_rounded,
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: text.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            message,
+            style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.xl),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.ink,
+                minimumSize: const Size.fromHeight(50),
+                shape: const StadiumBorder(),
+                textStyle: text.labelLarge,
+              ),
+              child: Text(action),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          TextButton(
+            onPressed: onNotNow,
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.ink,
+              minimumSize: const Size.fromHeight(kMinTap),
+            ),
+            child: const Text('Not now'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MicChip extends StatelessWidget {
+  const new({
+    required this.devices,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<MicDevice> devices;
+  final MicDevice? selected;
+  final ValueChanged<MicDevice> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final label = selected?.label ?? 'Default mic';
+    final canPick = devices.length > 1;
+    final chip = Container(
+      constraints: const BoxConstraints(minHeight: kMinTap - 6),
+      padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.graphic_eq_rounded, size: 16, color: tokens.ink),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.ink, fontSize: 13),
+            ),
+          ),
+          if (canPick) ...[
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: tokens.ink,
+            ),
+          ],
+        ],
+      ),
+    );
+    if (!canPick) {
+      return Semantics(label: 'Microphone: $label', child: chip);
+    }
+    return PopupMenuButton<MicDevice>(
       tooltip: 'Choose microphone',
       onSelected: onSelected,
       position: PopupMenuPosition.under,
@@ -172,42 +395,14 @@ class _MicChip extends StatelessWidget {
       ),
       color: Colors.white,
       itemBuilder: (_) => [
-        for (final o in _options)
-          CheckedPopupMenuItem(value: o, checked: o == label, child: Text(o)),
+        for (final d in devices)
+          CheckedPopupMenuItem(
+            value: d,
+            checked: d == selected,
+            child: Text(d.label),
+          ),
       ],
-      child: Container(
-        constraints: const BoxConstraints(minHeight: kMinTap - 6),
-        padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.graphic_eq_rounded, size: 16, color: tokens.ink),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: tokens.ink, fontSize: 13),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: tokens.ink,
-            ),
-          ],
-        ),
-      ),
+      child: chip,
     );
   }
 }

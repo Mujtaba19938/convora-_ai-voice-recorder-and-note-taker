@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -36,6 +36,13 @@ jobs:
         run: |
           flutter create . --org com.convora --project-name convora --platforms android
           rm -f test/widget_test.dart
+
+      - name: Add microphone permission to the Android manifest
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application#' "$manifest"
+          grep -q 'android.permission.RECORD_AUDIO' "$manifest"
+          cat "$manifest"
 
       - run: flutter pub get
       - run: flutter analyze
@@ -55,11 +62,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0-build.${{ github.run_number }}
-          name: Convora 0.1.0 (build ${{ github.run_number }})
+          tag_name: v0.2.0-build.${{ github.run_number }}
+          name: Convora 0.2.0 (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: convora.apk
           body: |
-            UI prototype build of Convora (AI and audio are mocked).
+            Convora build: records real audio from the microphone (AI summaries are not built yet).
             Signed with the default debug key: enable "Install unknown apps" to sideload.

@@ -1,4 +1,3 @@
-import 'package:convora/features/recording/audio_level_source.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,25 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
 void main() {
-  late ManualAudioLevelSource source;
-  late FakeClock clock;
+  late Fakes fakes;
   late ProviderContainer container;
 
-  setUp(() {
-    source = ManualAudioLevelSource();
-    clock = FakeClock(DateTime(2026, 12, 8, 20));
-    container =
-        ProviderContainer(
-            overrides: [
-              audioLevelSourceProvider.overrideWithValue(source),
-              clockProvider.overrideWithValue(clock.call),
-            ],
-          )
-          // Keep the autoDispose provider alive for the test.
-          ..listen(recordingControllerProvider, (_, _) {});
-  });
+  ProviderContainer makeContainer() {
+    final c = ProviderContainer(overrides: fakes.overrides)
+      // Keep the autoDispose provider alive for the test.
+      ..listen(recordingControllerProvider, (_, _) {});
+    addTearDown(c.dispose);
+    return c;
+  }
 
-  tearDown(() => container.dispose());
+  setUp(() {
+    fakes = Fakes();
+    container = makeContainer();
+  });
 
   RecordingController ctrl() =>
       container.read(recordingControllerProvider.notifier);
@@ -35,65 +30,118 @@ void main() {
     expect(state().elapsed, Duration.zero);
   });
 
-  test('start records levels and elapsed time from the clock', () {
-    ctrl().start();
-    expect(state().status, RecordingStatus.recording);
+  group('permission', () {
+    test('granted starts the recorder', () async {
+      await ctrl().start();
+      expect(state().status, RecordingStatus.recording);
+      expect(fakes.recorder.calls, ['start']);
+    });
 
-    clock.advance(const Duration(seconds: 3));
-    source.emit(0.5);
+    test('denied shows the denied state and never starts', () async {
+      fakes.recorder.permission = MicPermission.denied;
+      await ctrl().start();
+      expect(state().status, RecordingStatus.permissionDenied);
+      expect(fakes.recorder.calls, isEmpty);
+    });
+
+    test('permanently denied shows the blocked state', () async {
+      fakes.recorder.permission = MicPermission.permanentlyDenied;
+      await ctrl().start();
+      expect(state().status, RecordingStatus.permissionBlocked);
+      expect(fakes.recorder.calls, isEmpty);
+    });
+
+    test('retry after granting in settings starts recording', () async {
+      fakes.recorder.permission = MicPermission.permanentlyDenied;
+      await ctrl().start();
+      fakes.recorder.permission = MicPermission.granted;
+      await ctrl().retryIfBlocked();
+      expect(state().status, RecordingStatus.recording);
+      expect(fakes.recorder.permissionRequests, 2);
+    });
+
+    test('retryIfBlocked does nothing while recording', () async {
+      await ctrl().start();
+      await ctrl().retryIfBlocked();
+      expect(fakes.recorder.calls, ['start']);
+    });
+  });
+
+  test('levels and elapsed time come from the recorder and clock', () async {
+    await ctrl().start();
+    fakes.clock.advance(const Duration(seconds: 3));
+    fakes.recorder.emit(0.5);
 
     expect(state().levels, [0.5]);
     expect(state().elapsed, const Duration(seconds: 3));
   });
 
   test('pause freezes elapsed time and resume continues it', () async {
-    ctrl().start();
-    clock.advance(const Duration(seconds: 10));
+    await ctrl().start();
+    fakes.clock.advance(const Duration(seconds: 10));
     ctrl().pause();
 
     expect(state().status, RecordingStatus.paused);
     expect(state().elapsed, const Duration(seconds: 10));
-    expect(source.isActive, isFalse);
 
-    clock.advance(const Duration(minutes: 5)); // time while paused is ignored
+    fakes.clock.advance(const Duration(minutes: 5)); // ignored while paused
+    fakes.recorder.emit(0.9); // late level after pause is dropped
+    expect(state().levels, isEmpty);
+
     ctrl().resume();
-    clock.advance(const Duration(seconds: 2));
-    source.emit(0.2);
+    fakes.clock.advance(const Duration(seconds: 2));
+    fakes.recorder.emit(0.2);
 
     expect(state().status, RecordingStatus.recording);
     expect(state().elapsed, const Duration(seconds: 12));
+    await pumpEventQueue();
+    expect(fakes.recorder.calls, ['start', 'pause', 'resume']);
   });
 
-  test('stop returns the total duration; reopen goes back to paused', () async {
-    ctrl().start();
-    clock.advance(const Duration(minutes: 12, seconds: 48));
+  test('stop returns the file path and total duration', () async {
+    await ctrl().start();
+    fakes.clock.advance(const Duration(minutes: 12, seconds: 48));
 
-    final total = ctrl().stop();
+    final finished = await ctrl().stop();
 
-    expect(total, const Duration(minutes: 12, seconds: 48));
+    expect(finished.duration, const Duration(minutes: 12, seconds: 48));
+    expect(finished.path, '/fake/recording_1.m4a');
     expect(state().status, RecordingStatus.stopped);
-
-    ctrl().reopen();
-    expect(state().status, RecordingStatus.paused);
+    expect(fakes.recorder.calls.last, 'stop');
   });
 
-  test('levels are capped', () {
-    ctrl().start();
+  test('levels are capped', () async {
+    await ctrl().start();
     for (var i = 0; i < RecordingState.maxLevels + 10; i++) {
-      source.emit(0.1);
+      fakes.recorder.emit(0.1);
     }
     expect(state().levels.length, RecordingState.maxLevels);
   });
 
-  test('discard resets the session', () async {
-    ctrl().start();
-    clock.advance(const Duration(seconds: 4));
-    source.emit(0.4);
+  test('discard cancels the recorder and resets', () async {
+    await ctrl().start();
+    fakes.clock.advance(const Duration(seconds: 4));
+    fakes.recorder.emit(0.4);
     ctrl().discard();
+    await pumpEventQueue();
 
     expect(state().status, RecordingStatus.idle);
     expect(state().levels, isEmpty);
-    expect(state().elapsed, Duration.zero);
+    expect(fakes.recorder.calls.last, 'cancel');
+  });
+
+  test('disposing mid-recording cancels the recorder', () async {
+    await ctrl().start();
+    container.dispose();
+    await pumpEventQueue();
+    expect(fakes.recorder.calls.last, 'cancel');
+  });
+
+  test('selected device is passed to the recorder', () async {
+    const mic = MicDevice(id: 'usb', label: 'USB mic');
+    ctrl().selectDevice(mic);
+    await ctrl().start();
+    expect(fakes.recorder.startedWith, mic);
   });
 
   group('formatting', () {

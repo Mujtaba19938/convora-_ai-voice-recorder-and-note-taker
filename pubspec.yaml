@@ -1,17 +1,21 @@
 name: convora
-description: "Convora — AI-powered recording and note taking (UI prototype)."
+description: "Convora — AI-powered voice recorder and note taker."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  audioplayers: ^6.8.1
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.0
   material_ui: ^1.13.0
+  path_provider: ^2.1.6
+  permission_handler: ^13.1.1
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:

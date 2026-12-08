@@ -14,11 +14,34 @@ Every push to `main` is built by GitHub Actions (`.github/workflows/build-apk.ym
 and published as a release. The APK is signed with the default debug key, so on
 Android allow "Install unknown apps" for your browser or file manager to install it.
 
-**AI and audio are mocked.** The mic levels come from `FakeAudioLevelSource`
-and transcripts/summaries are placeholders. Swap in real implementations
-behind `AudioLevelSource` (`lib/features/recording/audio_level_source.dart`)
-and `RecordingsRepository` (`lib/features/library/recordings_repository.dart`)
-without touching the screens.
+## What works
+
+- **Real recording.** The first tap on the mic asks for microphone permission.
+  If you deny it, the app explains why it's needed and asks again; if it is
+  blocked, it links to system Settings and starts recording when you return.
+- The waveform follows the live mic level; pause, resume and stop work.
+- Audio is saved as AAC (`.m4a`) in the app's documents folder and listed in
+  History, where you can play it back or swipe to delete. The list survives
+  restarts (`recordings.json`).
+- The save sheet plays the take back before you name it. Cancel deletes it;
+  closing the sheet keeps it under a default name.
+- Pick an input device from the mic chip when more than one is available.
+
+**Not built yet:** AI transcripts and summaries (the AI tab is a placeholder).
+
+Recording goes through `RecorderService`
+(`lib/features/recording/recorder_service.dart`, using the `record` and
+`permission_handler` packages); playback through `PlaybackService`
+(`lib/core/audio/playback_service.dart`, `audioplayers`).
+
+### Platform setup
+
+- **Android:** CI adds `android.permission.RECORD_AUDIO` to the generated
+  manifest. If you generate `android/` yourself, add
+  `<uses-permission android:name="android.permission.RECORD_AUDIO"/>` to
+  `android/app/src/main/AndroidManifest.xml`.
+- **iOS:** add `NSMicrophoneUsageDescription` to `ios/Runner/Info.plist`, and
+  enable `PERMISSION_MICROPHONE=1` for `permission_handler` in the Podfile.
 
 ## Getting started
 

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/theme/tokens.dart';
@@ -12,6 +15,7 @@ class HistoryTab extends ConsumerWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final items = ref.watch(recordingsProvider);
+    final playback = ref.watch(playbackServiceProvider);
 
     return SafeArea(
       bottom: false,
@@ -50,22 +54,43 @@ class HistoryTab extends ConsumerWidget {
                           onDismissed: (_) => ref
                               .read(recordingsProvider.notifier)
                               .remove(r.id),
-                          child: ListTile(
-                            tileColor: Colors.white.withValues(alpha: 0.8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(Radii.md),
-                            ),
-                            leading: CircleAvatar(
-                              backgroundColor: tokens.brand,
-                              foregroundColor: Colors.white,
-                              child: const Icon(Icons.graphic_eq_rounded),
-                            ),
-                            title: Text(r.name),
-                            subtitle: Text(formatLong(r.duration)),
-                            trailing: Icon(
-                              Icons.chevron_right_rounded,
-                              color: tokens.inkMuted,
-                            ),
+                          child: ValueListenableBuilder<String?>(
+                            valueListenable: playback.current,
+                            builder: (context, current, _) {
+                              final path = r.filePath;
+                              final playing = path != null && current == path;
+                              return ListTile(
+                                tileColor: Colors.white.withValues(alpha: 0.8),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(Radii.md),
+                                ),
+                                onTap: path == null
+                                    ? null
+                                    : () => unawaited(
+                                        playing
+                                            ? playback.stop()
+                                            : playback.play(path),
+                                      ),
+                                leading: CircleAvatar(
+                                  backgroundColor: tokens.brand,
+                                  foregroundColor: Colors.white,
+                                  child: Icon(
+                                    playing
+                                        ? Icons.stop_rounded
+                                        : Icons.play_arrow_rounded,
+                                    semanticLabel: playing ? 'Stop' : 'Play',
+                                  ),
+                                ),
+                                title: Text(r.name),
+                                subtitle: Text(formatLong(r.duration)),
+                                trailing: playing
+                                    ? Icon(
+                                        Icons.graphic_eq_rounded,
+                                        color: tokens.brand,
+                                      )
+                                    : null,
+                              );
+                            },
                           ),
                         );
                       },

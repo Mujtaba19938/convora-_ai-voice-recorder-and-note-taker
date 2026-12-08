@@ -1,10 +1,19 @@
 import 'dart:async';
 
-import 'package:convora/features/recording/audio_level_source.dart';
+import 'package:convora/features/recording/recorder_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum RecordingStatus { idle, recording, paused, stopped }
+enum RecordingStatus {
+  idle,
+  requestingPermission,
+  permissionDenied,
+  permissionBlocked,
+  recording,
+  paused,
+  stopped,
+  error,
+}
 
 @immutable
 class RecordingState {
@@ -12,6 +21,9 @@ class RecordingState {
     this.status = RecordingStatus.idle,
     this.elapsed = Duration.zero,
     this.levels = const [],
+    this.devices = const [],
+    this.device,
+    this.errorMessage,
   });
 
   final RecordingStatus status;
@@ -20,97 +32,205 @@ class RecordingState {
   /// Most recent input levels, oldest first, capped at [maxLevels].
   final List<double> levels;
 
+  /// Microphones available to pick from; empty when unknown.
+  final List<MicDevice> devices;
+
+  /// The microphone in use; null means the system default.
+  final MicDevice? device;
+  final String? errorMessage;
+
   static const int maxLevels = 240;
 
   bool get isRecording => status == RecordingStatus.recording;
+  bool get isActive =>
+      status == RecordingStatus.recording || status == RecordingStatus.paused;
 
   RecordingState copyWith({
     RecordingStatus? status,
     Duration? elapsed,
     List<double>? levels,
+    List<MicDevice>? devices,
+    MicDevice? device,
+    String? errorMessage,
   }) {
     return RecordingState(
       status: status ?? this.status,
       elapsed: elapsed ?? this.elapsed,
       levels: levels ?? this.levels,
+      devices: devices ?? this.devices,
+      device: device ?? this.device,
+      errorMessage: errorMessage ?? this.errorMessage,
     );
   }
 }
 
-/// Drives a single recording session: timer, levels and pause/resume/stop.
+/// Result of finishing a recording.
+typedef FinishedRecording = ({String? path, Duration duration});
+
+/// Drives one recording session: permission, timer, levels and the recorder.
 class RecordingController extends Notifier<RecordingState> {
   StreamSubscription<double>? _sub;
   Duration _accumulated = Duration.zero;
   DateTime? _resumedAt;
+  late RecorderService _service;
 
-  AudioLevelSource get _source => ref.read(audioLevelSourceProvider);
+  /// Whether the recorder holds an open file (started and not yet finished).
+  bool _recorderOpen = false;
+
   DateTime _now() => ref.read(clockProvider)();
 
   @override
   RecordingState build() {
+    _service = ref.watch(recorderServiceProvider);
     ref.onDispose(() {
       unawaited(_sub?.cancel());
+      // Leaving the screen without saving must not leave the mic running.
+      if (_recorderOpen) unawaited(_service.cancel());
     });
     return const RecordingState();
   }
 
-  void start() {
+  /// Asks for microphone access if needed, then starts recording.
+  Future<void> start() async {
+    if (state.isActive ||
+        state.status == RecordingStatus.requestingPermission) {
+      return;
+    }
+    state = state.copyWith(status: RecordingStatus.requestingPermission);
+    final MicPermission permission;
+    try {
+      permission = await _service.ensurePermission();
+    } on Object catch (e) {
+      _fail('Could not check microphone access ($e).');
+      return;
+    }
+    if (!ref.mounted) return;
+    switch (permission) {
+      case MicPermission.denied:
+        state = state.copyWith(status: RecordingStatus.permissionDenied);
+        return;
+      case MicPermission.permanentlyDenied:
+        state = state.copyWith(status: RecordingStatus.permissionBlocked);
+        return;
+      case MicPermission.granted:
+        break;
+    }
+
+    try {
+      final devices = await _service.inputDevices();
+      if (!ref.mounted) return;
+      state = state.copyWith(devices: devices);
+    } on Object {
+      // Device listing is optional; the default mic still works.
+    }
+
+    try {
+      await _service.start(device: state.device);
+    } on Object catch (e) {
+      if (ref.mounted) _fail('Could not start recording ($e).');
+      return;
+    }
+    if (!ref.mounted) {
+      // The screen closed while the recorder was starting.
+      unawaited(_service.cancel());
+      return;
+    }
+    _recorderOpen = true;
     _accumulated = Duration.zero;
-    state = const RecordingState();
-    _resume();
+    state = RecordingState(
+      status: RecordingStatus.recording,
+      devices: state.devices,
+      device: state.device,
+    );
+    _listen();
   }
 
-  // State changes are applied synchronously so the UI never waits on audio
-  // teardown; the source is stopped in the background by [_halt].
+  Future<void> openSettings() => _service.openSettings();
+
+  /// Re-checks access after returning from system settings.
+  Future<void> retryIfBlocked() async {
+    if (state.status == RecordingStatus.permissionBlocked ||
+        state.status == RecordingStatus.permissionDenied) {
+      state = state.copyWith(status: RecordingStatus.idle);
+      await start();
+    }
+  }
+
+  /// Picks the microphone used by the next [start].
+  /// Starts over after an error.
+  Future<void> retryAfterError() async {
+    if (state.status != RecordingStatus.error) return;
+    discard();
+    await start();
+  }
+
+  void selectDevice(MicDevice device) {
+    state = state.copyWith(device: device);
+  }
+
+  // Pause/resume update the UI synchronously; the recorder call follows in the
+  // background so the screen never waits on the audio stack.
 
   void pause() {
-    if (state.status != RecordingStatus.recording) return;
+    if (!state.isRecording) return;
     _bank();
-    _halt();
+    unawaited(_sub?.cancel());
+    _sub = null;
     state = state.copyWith(
       status: RecordingStatus.paused,
       elapsed: _accumulated,
     );
+    unawaited(_guard(_service.pause));
   }
 
   void resume() {
     if (state.status != RecordingStatus.paused) return;
-    _resume();
+    _resumedAt = _now();
+    state = state.copyWith(status: RecordingStatus.recording);
+    _listen();
+    unawaited(_guard(_service.resume));
   }
 
   void togglePause() => state.isRecording ? pause() : resume();
 
-  /// Stops capturing and returns the final duration.
-  Duration stop() {
+  /// Finishes the file. Returns its path and the recorded duration.
+  Future<FinishedRecording> stop() async {
     if (state.isRecording) _bank();
-    _halt();
+    unawaited(_sub?.cancel());
+    _sub = null;
     state = state.copyWith(
       status: RecordingStatus.stopped,
       elapsed: _accumulated,
     );
-    return _accumulated;
-  }
-
-  /// Back to paused after the save sheet was dismissed without a decision.
-  void reopen() {
-    if (state.status == RecordingStatus.stopped) {
-      state = state.copyWith(status: RecordingStatus.paused);
+    String? path;
+    try {
+      _recorderOpen = false;
+      path = await _service.stop();
+    } on Object catch (e) {
+      if (ref.mounted) _fail('Could not save the recording ($e).');
     }
+    return (path: path, duration: _accumulated);
   }
 
+  /// Abandons the current recording and deletes its file.
   void discard() {
-    _halt();
+    final wasOpen = _recorderOpen;
+    _recorderOpen = false;
+    unawaited(_sub?.cancel());
+    _sub = null;
+    _resumedAt = null;
     _accumulated = Duration.zero;
-    state = const RecordingState();
+    state = RecordingState(devices: state.devices, device: state.device);
+    if (wasOpen) unawaited(_guard(_service.cancel));
   }
 
-  void _resume() {
-    _resumedAt = _now();
-    state = state.copyWith(status: RecordingStatus.recording);
-    _sub = _source.start().listen(_onLevel);
+  void _listen() {
+    _resumedAt ??= _now();
+    _sub = _service.levels.listen(_onLevel);
   }
 
   void _onLevel(double level) {
+    if (!state.isRecording) return;
     final since = _resumedAt == null
         ? Duration.zero
         : _now().difference(_resumedAt!);
@@ -129,13 +249,19 @@ class RecordingController extends Notifier<RecordingState> {
     }
   }
 
-  /// Detaches from the source immediately and stops it in the background.
-  void _halt() {
-    final sub = _sub;
-    final source = _source; // read now: ref may be disposed later
-    _sub = null;
-    unawaited(sub?.cancel());
-    unawaited(source.stop());
+  void _fail(String message) {
+    state = state.copyWith(
+      status: RecordingStatus.error,
+      errorMessage: message,
+    );
+  }
+
+  Future<void> _guard(Future<void> Function() action) async {
+    try {
+      await action();
+    } on Object catch (e) {
+      if (ref.mounted) _fail('Recorder error ($e).');
+    }
   }
 }
 
