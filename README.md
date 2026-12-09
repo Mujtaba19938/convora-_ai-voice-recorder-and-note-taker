@@ -44,18 +44,18 @@ The app never holds an AI API key. It calls one Supabase Edge Function,
 
 Setup:
 
-1. Deploy the function to a Supabase project
-   (`supabase functions deploy convora-ai --no-verify-jwt`; the function checks
-   the project's publishable key itself).
+1. The function is deployed to the Convora Supabase project, whose URL and
+   publishable key are the defaults in `lib/core/config.dart`. To redeploy:
+   `supabase functions deploy convora-ai --no-verify-jwt` (the function checks
+   the publishable key itself).
 2. In the Supabase dashboard, open **Edge Functions → Secrets** and add
    `GROQ_API_KEY` (free tier at console.groq.com) and `ANTHROPIC_API_KEY`
    (console.anthropic.com).
-3. In GitHub, open **Settings → Secrets and variables → Actions → Variables**
-   and add `SUPABASE_URL` (`https://<ref>.supabase.co`) and
-   `SUPABASE_PUBLISHABLE_KEY`. CI bakes them into the APK. For local runs, pass
+3. To use a different backend, build with
    `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=...`.
 
-Without these, the app still records; the AI step says it isn't set up.
+Until the secrets are set, the app still records; the AI step says it isn't
+set up.
 
 The publishable key ships inside the app, so anyone who extracts it can call
 the function. The 25 MB cap limits the damage. Per-user limits would need
