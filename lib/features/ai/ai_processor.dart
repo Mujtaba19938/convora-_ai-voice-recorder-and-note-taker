@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,6 +73,9 @@ final aiProcessorProvider = NotifierProvider<AiProcessor, Set<String>>(
   AiProcessor.new,
 );
 
-/// Starts AI processing for a freshly saved recording without waiting.
-void startAiProcessing(ProviderContainer container, String id) =>
-    unawaited(container.read(aiProcessorProvider.notifier).process(id));
+/// Starts AI processing for a freshly saved recording without waiting,
+/// unless the user turned automatic processing off in Settings.
+void startAiProcessing(ProviderContainer container, String id) {
+  if (!container.read(settingsProvider).autoProcess) return;
+  unawaited(container.read(aiProcessorProvider.notifier).process(id));
+}

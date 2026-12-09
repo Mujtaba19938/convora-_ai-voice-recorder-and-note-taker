@@ -5,6 +5,9 @@
 /// The key is the project's *publishable* key, which is designed to ship in
 /// apps; the Groq and Anthropic keys live only on the server.
 abstract final class AppConfig {
+  /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
+  static const appVersion = '0.4.0';
+
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://nrbuizsbenxauyujacmb.supabase.co',

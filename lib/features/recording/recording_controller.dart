@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -125,7 +126,10 @@ class RecordingController extends Notifier<RecordingState> {
     }
 
     try {
-      await _service.start(device: state.device);
+      await _service.start(
+        device: state.device,
+        quality: ref.read(settingsProvider).audioQuality,
+      );
     } on Object catch (e) {
       if (ref.mounted) _fail('Could not start recording ($e).');
       return;

@@ -2,6 +2,7 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 export 'package:convora/core/audio/playback_service.dart'
@@ -11,6 +12,8 @@ export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
 export 'package:convora/features/recording/recorder_service.dart'
     show FakeRecorderService, MicDevice, MicPermission;
+export 'package:convora/features/settings/settings_repository.dart'
+    show InMemorySettingsStore;
 
 /// Settable clock.
 class FakeClock {
@@ -33,6 +36,7 @@ class Fakes {
   final store = InMemoryRecordingsStore();
   final playback = FakePlaybackService();
   final ai = FakeAiService();
+  final settings = InMemorySettingsStore();
 
   List<Override> get overrides => [
     recorderServiceProvider.overrideWithValue(recorder),
@@ -40,5 +44,6 @@ class Fakes {
     recordingsStoreProvider.overrideWithValue(store),
     playbackServiceProvider.overrideWithValue(playback),
     aiServiceProvider.overrideWithValue(ai),
+    settingsStoreProvider.overrideWithValue(settings),
   ];
 }

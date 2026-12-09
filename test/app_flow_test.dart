@@ -39,7 +39,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('Good evening,'), findsOneWidget);
-    expect(find.text('Alex Smith'), findsOneWidget);
+    expect(find.text('Welcome to Convora'), findsOneWidget);
     expect(find.text('Tap to start'), findsOneWidget);
     expect(find.text('0m'), findsOneWidget);
   });
@@ -162,7 +162,7 @@ void main() {
 
     expect(fakes.store.saved, isEmpty);
     expect(fakes.store.deletedAudio, ['/fake/recording_1.m4a']);
-    expect(find.text('Alex Smith'), findsOneWidget);
+    expect(find.text('Tap to start'), findsOneWidget);
   });
 
   testWidgets('closing the save sheet keeps the recording', (tester) async {
@@ -175,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fakes.store.saved.single.name, 'Recording Dec 8');
-    expect(find.text('Alex Smith'), findsOneWidget);
+    expect(find.text('Tap to start'), findsOneWidget);
   });
 
   testWidgets('denied mic shows the access card; Allow asks again', (
@@ -208,7 +208,7 @@ void main() {
 
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
-    expect(find.text('Alex Smith'), findsOneWidget);
+    expect(find.text('Tap to start'), findsOneWidget);
   });
 
   testWidgets('back while recording cancels the take', (tester) async {

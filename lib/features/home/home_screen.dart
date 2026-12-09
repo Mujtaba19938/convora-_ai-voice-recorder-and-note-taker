@@ -3,6 +3,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,9 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The "Record" tab: greeting, the big mic CTA and weekly activity.
 class HomeTab extends ConsumerWidget {
-  const new({super.key, this.userName = 'Alex Smith'});
-
-  final String userName;
+  const new({super.key});
 
   static String greetingFor(DateTime now) {
     final h = now.hour;
@@ -25,6 +24,7 @@ class HomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final now = ref.watch(clockProvider)();
+    final userName = ref.watch(settingsProvider.select((s) => s.userName));
 
     return SafeArea(
       bottom: false,
@@ -50,7 +50,10 @@ class HomeTab extends ConsumerWidget {
             const SizedBox(height: Space.xl),
             Text(greetingFor(now), style: text.bodyMedium),
             const SizedBox(height: Space.xs),
-            Text(userName, style: text.headlineMedium),
+            Text(
+              userName.isEmpty ? 'Welcome to Convora' : userName,
+              style: text.headlineMedium,
+            ),
             const Spacer(),
             const _RecordCta(),
             const Spacer(),
@@ -79,7 +82,7 @@ class _Avatar extends StatelessWidget {
         .map((p) => p[0].toUpperCase())
         .join();
     return Semantics(
-      label: 'Profile, $name',
+      label: name.isEmpty ? 'Profile' : 'Profile, $name',
       button: true,
       excludeSemantics: true,
       child: Container(
@@ -91,14 +94,16 @@ class _Avatar extends StatelessWidget {
           color: tokens.brandDeep,
           border: Border.all(color: Colors.white, width: 2),
         ),
-        child: Text(
-          initials,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
+        child: initials.isEmpty
+            ? const Icon(Icons.person_rounded, color: Colors.white, size: 22)
+            : Text(
+                initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
       ),
     );
   }

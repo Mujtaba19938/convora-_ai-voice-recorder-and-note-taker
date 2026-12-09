@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -33,13 +34,20 @@ abstract interface class RecorderService {
   /// Checks microphone access, asking the user if it hasn't been decided yet.
   Future<MicPermission> ensurePermission();
 
+  /// Current microphone access, without asking; null if it can't be known
+  /// without asking (web).
+  Future<MicPermission?> checkPermission();
+
   /// Opens the system settings page for this app.
   Future<void> openSettings();
 
   Future<List<MicDevice>> inputDevices();
 
   /// Starts recording into a new file.
-  Future<void> start({MicDevice? device});
+  Future<void> start({
+    MicDevice? device,
+    AudioQuality quality = AudioQuality.standard,
+  });
 
   Future<void> pause();
 
@@ -87,6 +95,17 @@ class RecordPluginRecorderService implements RecorderService {
   }
 
   @override
+  Future<MicPermission?> checkPermission() async {
+    if (kIsWeb) return null;
+    final status = await Permission.microphone.status;
+    if (status.isGranted || status.isLimited) return MicPermission.granted;
+    if (status.isPermanentlyDenied || status.isRestricted) {
+      return MicPermission.permanentlyDenied;
+    }
+    return MicPermission.denied;
+  }
+
+  @override
   Future<void> openSettings() async {
     await openAppSettings();
   }
@@ -98,14 +117,17 @@ class RecordPluginRecorderService implements RecorderService {
   }
 
   @override
-  Future<void> start({MicDevice? device}) async {
+  Future<void> start({
+    MicDevice? device,
+    AudioQuality quality = AudioQuality.standard,
+  }) async {
     final path = await _newRecordingPath();
     final config = RecordConfig(
       encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
       numChannels: 1,
-      // Speech: small files keep long recordings under the 25 MB upload cap.
-      bitRate: 64000,
-      sampleRate: 16000,
+      // Standard keeps long recordings under the 25 MB AI upload cap.
+      bitRate: quality.bitRate,
+      sampleRate: quality.sampleRate,
       device: device == null
           ? null
           : InputDevice(id: device.id, label: device.label),
@@ -158,6 +180,7 @@ class FakeRecorderService implements RecorderService {
   final calls = <String>[];
   int permissionRequests = 0;
   MicDevice? startedWith;
+  AudioQuality? startedQuality;
   final _levels = StreamController<double>.broadcast(sync: true);
   Timer? _timer;
   int _count = 0;
@@ -172,15 +195,22 @@ class FakeRecorderService implements RecorderService {
   }
 
   @override
+  Future<MicPermission?> checkPermission() async => permission;
+
+  @override
   Future<void> openSettings() async => calls.add('openSettings');
 
   @override
   Future<List<MicDevice>> inputDevices() async => devices;
 
   @override
-  Future<void> start({MicDevice? device}) async {
+  Future<void> start({
+    MicDevice? device,
+    AudioQuality quality = AudioQuality.standard,
+  }) async {
     calls.add('start');
     startedWith = device;
+    startedQuality = quality;
     _count++;
     if (autoLevels) {
       _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {

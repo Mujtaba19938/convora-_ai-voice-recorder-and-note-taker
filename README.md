@@ -31,6 +31,10 @@ Android allow "Install unknown apps" for your browser or file manager to install
   has Claude write a title, overview, key points and action items. Tap a
   recording in History or the AI tab to read the summary and transcript, copy
   either, or retry if a step failed. Progress is shown on each recording.
+- **Settings.** Your name (shown on the Record tab), automatic AI on or off,
+  audio quality (Standard or High), microphone access with a shortcut to
+  system settings, storage used, Delete all recordings, and the app version.
+  Settings are saved on the device (`shared_preferences`).
 
 ## AI backend
 
@@ -106,7 +110,7 @@ lib/
     recording/                 recording screen, controller, save sheet, audio source
     library/                   recordings repository, History tab, detail screen
     ai/                        AI service, processor, AI tab
-    settings/                  placeholder tab
+    settings/                  settings model + store, Settings tab
 supabase/functions/convora-ai  Edge Function: transcription + summaries
 test/                          unit tests + end-to-end widget flow
 ```

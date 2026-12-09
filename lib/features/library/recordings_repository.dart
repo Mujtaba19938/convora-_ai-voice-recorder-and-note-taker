@@ -110,6 +110,9 @@ abstract interface class RecordingsStore {
   Future<List<Recording>> load();
   Future<void> save(List<Recording> recordings);
   Future<void> deleteAudio(String path);
+
+  /// Total size in bytes of the audio files that exist among [paths].
+  Future<int> audioBytes(Iterable<String> paths);
 }
 
 /// Keeps nothing between launches: used on web and in tests.
@@ -128,6 +131,13 @@ class InMemoryRecordingsStore implements RecordingsStore {
 
   @override
   Future<void> deleteAudio(String path) async => deletedAudio.add(path);
+
+  /// Pretend size of each audio file.
+  int bytesPerFile = 0;
+
+  @override
+  Future<int> audioBytes(Iterable<String> paths) async =>
+      paths.length * bytesPerFile;
 }
 
 /// `recordings.json` in the app documents folder, next to the audio files.
@@ -168,6 +178,16 @@ class FileRecordingsStore implements RecordingsStore {
   Future<void> deleteAudio(String path) async {
     final file = File(path);
     if (file.existsSync()) await file.delete();
+  }
+
+  @override
+  Future<int> audioBytes(Iterable<String> paths) async {
+    var total = 0;
+    for (final path in paths) {
+      final file = File(path);
+      if (file.existsSync()) total += await file.length();
+    }
+    return total;
   }
 }
 
@@ -254,6 +274,16 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     }
   }
 
+  /// Deletes every recording and its audio.
+  void removeAll() {
+    final removed = state;
+    state = const [];
+    _persist();
+    for (final r in removed) {
+      if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
+    }
+  }
+
   /// Deletes an audio file that was never added to the list.
   Future<void> deleteOrphanAudio(String path) => _store.deleteAudio(path);
 
@@ -276,6 +306,16 @@ final recordingsProvider =
     NotifierProvider<RecordingsRepository, List<Recording>>(
       RecordingsRepository.new,
     );
+
+/// Space the saved audio takes on this device, in bytes.
+final FutureProvider<int> storageUsageProvider =
+    FutureProvider.autoDispose<int>((ref) {
+      final paths = [
+        for (final r in ref.watch(recordingsProvider))
+          if (r.filePath != null) r.filePath!,
+      ];
+      return ref.read(recordingsStoreProvider).audioBytes(paths);
+    });
 
 final weeklyActivityProvider = Provider<WeeklyActivity>((ref) {
   final all = ref.watch(recordingsProvider);
