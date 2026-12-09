@@ -45,8 +45,14 @@ void main() {
         userName: 'Sara',
         autoProcess: false,
         audioQuality: AudioQuality.high,
+        onboardingDone: true,
+        useCases: {UseCase.lectures, UseCase.salesCalls},
+        summaryStyle: SummaryStyle.brief,
       );
       final back = AppSettings.fromJson(s.toJson());
+      expect(back.onboardingDone, isTrue);
+      expect(back.useCases, {UseCase.lectures, UseCase.salesCalls});
+      expect(back.summaryStyle, SummaryStyle.brief);
       expect(back.userName, 'Sara');
       expect(back.autoProcess, isFalse);
       expect(back.audioQuality, AudioQuality.high);
@@ -55,6 +61,17 @@ void main() {
       expect(empty.userName, '');
       expect(empty.autoProcess, isTrue);
       expect(empty.audioQuality, AudioQuality.standard);
+      expect(empty.onboardingDone, isFalse);
+      expect(empty.useCases, isEmpty);
+      expect(empty.summaryStyle, SummaryStyle.balanced);
+
+      // Unknown names from a newer or older build are dropped.
+      final odd = AppSettings.fromJson(const {
+        'useCases': ['meetings', 'karaoke'],
+        'summaryStyle': 'haiku',
+      });
+      expect(odd.useCases, {UseCase.meetings});
+      expect(odd.summaryStyle, SummaryStyle.balanced);
     });
 
     test('formatBytes', () {
@@ -65,7 +82,10 @@ void main() {
   });
 
   testWidgets('saved settings load on start', (tester) async {
-    fakes.settings.saved = const AppSettings(userName: 'Sara Khan');
+    fakes.settings.saved = const AppSettings(
+      userName: 'Sara Khan',
+      onboardingDone: true,
+    );
     await pumpApp(tester);
     expect(find.text('Sara Khan'), findsOneWidget);
   });

@@ -1,7 +1,45 @@
+import 'dart:async';
+
 import 'package:convora/app.dart';
+import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/firebase_options.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
-  runApp(const ProviderScope(child: ConvoraApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final settingsStore = SharedPrefsSettingsStore();
+  final (settings, auth) = await (settingsStore.load(), _initAuth()).wait;
+  runApp(
+    ProviderScope(
+      overrides: [
+        settingsStoreProvider.overrideWithValue(settingsStore),
+        initialSettingsProvider.overrideWithValue(settings),
+        authServiceProvider.overrideWithValue(auth),
+      ],
+      child: const ConvoraApp(),
+    ),
+  );
+}
+
+/// Firebase accounts when this build has a Firebase config, else none.
+Future<AuthService> _initAuth() async {
+  final FirebaseOptions options;
+  try {
+    options = DefaultFirebaseOptions.currentPlatform;
+    // `flutterfire configure` throws this for platforms it wasn't run for.
+    // ignore: avoid_catching_errors
+  } on UnsupportedError {
+    return const UnconfiguredAuthService();
+  }
+  if (options.apiKey.isEmpty) return const UnconfiguredAuthService();
+  try {
+    await Firebase.initializeApp(options: options);
+    return FirebaseAuthService();
+  } on FirebaseException catch (e, st) {
+    debugPrint('Firebase failed to start: ${e.code}\n$st');
+    return const UnconfiguredAuthService();
+  }
 }

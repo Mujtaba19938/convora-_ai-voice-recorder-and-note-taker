@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:convora/core/config.dart';
 import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -17,28 +19,46 @@ abstract interface class AiService {
   Future<AiSummary> summarize(String transcript, {String? name});
 }
 
+/// What the user told onboarding, sent along to tune summaries.
+typedef SummaryPreferences = ({SummaryStyle style, Set<UseCase> useCases});
+
 /// Talks to the `convora-ai` Supabase Edge Function.
 class HttpAiService implements AiService {
-  new({required this.baseUrl, required this.apiKey, http.Client? client})
-    : _client = client ?? http.Client();
+  new({
+    required this.baseUrl,
+    required this.apiKey,
+    http.Client? client,
+    Future<String?> Function()? userToken,
+    this._preferences,
+  }) : _client = client ?? http.Client(),
+       _userToken = userToken ?? _noToken;
 
   final String baseUrl;
   final String apiKey;
   final http.Client _client;
+  final Future<String?> Function() _userToken;
+  final SummaryPreferences Function()? _preferences;
+
+  static Future<String?> _noToken() async => null;
 
   Uri _route(String name) =>
       Uri.parse('$baseUrl/functions/v1/convora-ai/$name');
 
-  Map<String, String> get _auth => {
-    'apikey': apiKey,
-    'Authorization': 'Bearer $apiKey',
-  };
+  /// The app key, plus the signed-in user's token when there is one.
+  Future<Map<String, String>> _auth() async {
+    final token = await _userToken();
+    return {
+      'apikey': apiKey,
+      'Authorization': 'Bearer $apiKey',
+      'X-User-Token': ?token,
+    };
+  }
 
   @override
   Future<String> transcribe(String audioPath) async {
     final bytes = await _readAudio(audioPath);
     final request = http.MultipartRequest('POST', _route('transcribe'))
-      ..headers.addAll(_auth)
+      ..headers.addAll(await _auth())
       ..files.add(
         http.MultipartFile.fromBytes(
           'audio',
@@ -56,11 +76,20 @@ class HttpAiService implements AiService {
 
   @override
   Future<AiSummary> summarize(String transcript, {String? name}) async {
+    final headers = {...await _auth(), 'Content-Type': 'application/json'};
+    final prefs = _preferences?.call();
     final response = await _send(
       () => _client.post(
         _route('summarize'),
-        headers: {..._auth, 'Content-Type': 'application/json'},
-        body: jsonEncode({'transcript': transcript, 'name': ?name}),
+        headers: headers,
+        body: jsonEncode({
+          'transcript': transcript,
+          'name': ?name,
+          if (prefs != null) ...{
+            'style': prefs.style.name,
+            'useCases': [for (final u in prefs.useCases) u.name],
+          },
+        }),
       ),
       const Duration(seconds: 140),
     );
@@ -109,6 +138,7 @@ class HttpAiService implements AiService {
     final code = error is Map ? error['code'] : null;
     final message = error is Map ? error['message'] : null;
     throw switch (code) {
+      'signed_out' => const AiServerFailure('Please sign in again.'),
       'not_configured' || 'unauthorized' => const AiNotConfigured(),
       'too_large' => const AiTooLong(),
       _ => AiServerFailure(
@@ -182,6 +212,11 @@ final aiServiceProvider = Provider<AiService>(
       ? HttpAiService(
           baseUrl: AppConfig.supabaseUrl,
           apiKey: AppConfig.supabaseKey,
+          userToken: () => ref.read(authServiceProvider).idToken(),
+          preferences: () {
+            final s = ref.read(settingsProvider);
+            return (style: s.summaryStyle, useCases: s.useCases);
+          },
         )
       : const UnconfiguredAiService(),
 );

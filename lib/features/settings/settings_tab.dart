@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/config.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -87,11 +88,96 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
         .showSnackBar(const SnackBar(content: Text('All recordings deleted')));
   }
 
+  Future<void> _pickStyle(SummaryStyle current) async {
+    final picked = await showDialog<SummaryStyle>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Summary style'),
+        children: [
+          RadioGroup<SummaryStyle>(
+            groupValue: current,
+            onChanged: (s) => Navigator.of(context).pop(s),
+            child: Column(
+              children: [
+                for (final s in SummaryStyle.values)
+                  RadioListTile<SummaryStyle>(
+                    value: s,
+                    title: Text(s.label),
+                    subtitle: Text(s.detail),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) {
+      ref.read(settingsProvider.notifier).setSummaryStyle(picked);
+    }
+  }
+
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'Your recordings stay on this device. Sign in again to keep using '
+          'Convora.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final auth = ref.read(authServiceProvider);
+    unawaited(ref.read(playbackServiceProvider).stop());
+    try {
+      await auth.signOut();
+    } on AuthFailure catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final auth = ref.read(authServiceProvider);
+    final playback = ref.read(playbackServiceProvider);
+    final recordings = ref.read(recordingsProvider.notifier);
+    final settings = ref.read(settingsProvider.notifier);
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DeleteAccountDialog(
+        onDelete: (password) async {
+          await auth.deleteAccount(password);
+          unawaited(playback.stop());
+          recordings.removeAll();
+          settings.reset();
+        },
+      ),
+    );
+    if (deleted == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Account deleted')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
+    final user = ref.watch(authProvider);
     final controller = ref.read(settingsProvider.notifier);
     final count = ref.watch(recordingsProvider.select((r) => r.length));
     final usage = ref.watch(storageUsageProvider);
@@ -116,6 +202,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           const _SectionTitle('Profile'),
           _Card(
             children: [
+              if (user != null) ...[
+                ListTile(
+                  leading: const Icon(Icons.mail_outline_rounded),
+                  title: const Text('Signed in as'),
+                  subtitle: Text(user.email),
+                ),
+                const _Divider(),
+              ],
               ListTile(
                 leading: const Icon(Icons.person_outline_rounded),
                 title: const Text('Your name'),
@@ -125,6 +219,29 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => unawaited(_editName()),
               ),
+              if (user != null) ...[
+                const _Divider(),
+                ListTile(
+                  leading: const Icon(Icons.logout_rounded),
+                  title: const Text('Sign out'),
+                  onTap: () => unawaited(_signOut()),
+                ),
+                const _Divider(),
+                ListTile(
+                  leading: Icon(
+                    Icons.person_remove_outlined,
+                    color: tokens.recordDot,
+                  ),
+                  title: Text(
+                    'Delete account',
+                    style: TextStyle(color: tokens.recordDot),
+                  ),
+                  subtitle: const Text(
+                    'Removes your account and the recordings on this device.',
+                  ),
+                  onTap: () => unawaited(_deleteAccount()),
+                ),
+              ],
             ],
           ),
 
@@ -141,6 +258,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 value: settings.autoProcess,
                 activeThumbColor: tokens.brand,
                 onChanged: (v) => controller.setAutoProcess(enabled: v),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.tune_rounded),
+                title: const Text('Summary style'),
+                subtitle: Text(settings.summaryStyle.label),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(_pickStyle(settings.summaryStyle)),
               ),
               const _Divider(),
               const ListTile(
@@ -384,4 +509,92 @@ class _Divider extends StatelessWidget {
     endIndent: Space.lg,
     color: AppTokens.of(context).ink.withValues(alpha: 0.08),
   );
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const new({required this.onDelete});
+
+  /// Throws [AuthFailure] when deleting fails.
+  final Future<void> Function(String password) onDelete;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Enter your password');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    try {
+      await widget.onDelete(_password.text);
+      // Signing out may already have taken the user to the welcome screen.
+      if (mounted) navigator.pop(true);
+    } on AuthFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final red = AppTokens.of(context).recordDot;
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'This permanently deletes your Convora account and every '
+            'recording, transcript and summary on this device. Enter your '
+            'password to confirm.',
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _password,
+            enabled: !_busy,
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Password',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => unawaited(_delete()),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _busy ? null : () => unawaited(_delete()),
+          style: TextButton.styleFrom(foregroundColor: red),
+          child: Text(_busy ? 'Deleting…' : 'Delete account'),
+        ),
+      ],
+    );
+  }
 }

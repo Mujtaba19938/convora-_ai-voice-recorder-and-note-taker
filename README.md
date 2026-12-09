@@ -36,6 +36,29 @@ Android allow "Install unknown apps" for your browser or file manager to install
   system settings, storage used, Delete all recordings, and the app version.
   Settings are saved on the device (`shared_preferences`).
 
+## Accounts (Firebase)
+
+On first launch you see a welcome screen and three setup steps: what you
+record most, how summaries should read, and microphone access. After that you
+sign up or log in with email and password through Firebase Authentication
+(project `convora-1f685`). Settings shows the account and has Sign out and
+Delete account.
+
+The Firebase config is in `lib/firebase_options.dart`. These values identify
+the project; they are not secrets. To fill it in, run this in the repo:
+
+```sh
+dart pub global activate flutterfire_cli
+flutterfire configure --project=convora-1f685 --platforms=android \
+  --android-package-name=com.convora.convora --out=lib/firebase_options.dart
+```
+
+Until `apiKey` is set, the app runs without sign-in. Enable
+**Authentication → Sign-in method → Email/Password** in the Firebase console.
+
+When the `FIREBASE_PROJECT_ID` secret is set on the Supabase function, the AI
+backend accepts only requests from signed-in users (sent as `X-User-Token`).
+
 ## AI backend
 
 The app never holds an AI API key. It calls one Supabase Edge Function,

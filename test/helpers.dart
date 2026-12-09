@@ -1,5 +1,6 @@
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -8,12 +9,14 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 export 'package:convora/core/audio/playback_service.dart'
     show FakePlaybackService;
 export 'package:convora/features/ai/ai_service.dart' show FakeAiService;
+export 'package:convora/features/auth/auth_service.dart'
+    show AppUser, FakeAuthService;
 export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
 export 'package:convora/features/recording/recorder_service.dart'
     show FakeRecorderService, MicDevice, MicPermission;
 export 'package:convora/features/settings/settings_repository.dart'
-    show InMemorySettingsStore;
+    show AppSettings, InMemorySettingsStore;
 
 /// Settable clock.
 class FakeClock {
@@ -26,17 +29,33 @@ class FakeClock {
   DateTime call() => now;
 }
 
+/// The signed-in user most tests start with.
+const testUser = AppUser(id: 'uid-1', email: 'sara@example.com', name: 'Sara');
+
 /// Test doubles for every plugin-backed provider.
+///
+/// By default the user has finished onboarding and is signed in; pass
+/// `onboarded` / `signedIn` false to start earlier in the flow.
 class Fakes {
-  new({MicPermission permission = MicPermission.granted})
-    : recorder = FakeRecorderService(permission: permission);
+  new({
+    MicPermission permission = MicPermission.granted,
+    bool onboarded = true,
+    bool signedIn = true,
+    bool accounts = true,
+  }) : recorder = FakeRecorderService(permission: permission),
+       settings = InMemorySettingsStore(AppSettings(onboardingDone: onboarded)),
+       auth = FakeAuthService(
+         user: signedIn ? testUser : null,
+         isAvailable: accounts,
+       );
 
   final FakeRecorderService recorder;
   final clock = FakeClock(DateTime(2026, 12, 8, 21, 40));
   final store = InMemoryRecordingsStore();
   final playback = FakePlaybackService();
   final ai = FakeAiService();
-  final settings = InMemorySettingsStore();
+  final InMemorySettingsStore settings;
+  final FakeAuthService auth;
 
   List<Override> get overrides => [
     recorderServiceProvider.overrideWithValue(recorder),
@@ -45,5 +64,7 @@ class Fakes {
     playbackServiceProvider.overrideWithValue(playback),
     aiServiceProvider.overrideWithValue(ai),
     settingsStoreProvider.overrideWithValue(settings),
+    initialSettingsProvider.overrideWithValue(settings.saved),
+    authServiceProvider.overrideWithValue(auth),
   ];
 }

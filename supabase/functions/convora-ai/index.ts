@@ -3,16 +3,19 @@
 // Routes:
 //   POST /convora-ai/transcribe  multipart form, field "audio"
 //        -> { text, language, durationSec }
-//   POST /convora-ai/summarize   JSON { transcript, name? }
+//   POST /convora-ai/summarize   JSON { transcript, name?, style?, useCases? }
 //        -> { title, overview, keyPoints, actionItems }
 // Errors: { error: { code, message } }
 //
 // Secrets (set in the Supabase dashboard, never in the app):
 //   GROQ_API_KEY, ANTHROPIC_API_KEY
+//   FIREBASE_PROJECT_ID (optional): when set, every request must carry a
+//   Firebase ID token for that project in `X-User-Token`.
 // The app sends the project's publishable key in the `apikey` header.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
 const MAX_TRANSCRIPT_CHARS = 400_000;
@@ -22,13 +25,14 @@ const SUMMARY_MODEL = "claude-opus-5-5";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info",
+    "authorization, apikey, content-type, x-client-info, x-user-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 type ErrorCode =
   | "bad_request"
   | "unauthorized"
+  | "signed_out"
   | "too_large"
   | "not_configured"
   | "stt_failed"
@@ -71,6 +75,29 @@ function authorized(req: Request): boolean {
   const presented = req.headers.get("apikey") ??
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   return presented != null && keys.has(presented);
+}
+
+const firebaseKeys = createRemoteJWKSet(
+  new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+  ),
+);
+
+/** Whether the request carries a valid Firebase ID token, when required. */
+async function signedIn(req: Request): Promise<boolean> {
+  const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
+  if (!projectId) return true; // sign-in not enforced yet
+  const token = req.headers.get("x-user-token");
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, firebaseKeys, {
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId,
+    });
+    return typeof payload.sub === "string" && payload.sub.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 async function transcribe(req: Request): Promise<Response> {
@@ -160,6 +187,49 @@ const SUMMARY_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+const STYLE_HINTS: Record<string, string> = {
+  balanced: "",
+  brief:
+    "The user wants brief summaries: an overview of one or two sentences " +
+    "and at most 4 key points.",
+  detailed:
+    "The user wants detailed summaries: a fuller overview and up to 8 " +
+    "key points that keep specifics such as numbers, names and dates.",
+  actionFocused:
+    "The user cares most about follow-ups: be thorough with action items " +
+    "and decisions, naming owners and dates when they were said, and keep " +
+    "the overview short.",
+};
+
+const USE_CASE_NAMES: Record<string, string> = {
+  meetings: "meetings and team calls",
+  lectures: "lectures and talks",
+  interviews: "interviews",
+  voiceNotes: "personal voice notes",
+  podcasts: "podcasts",
+  salesCalls: "sales calls",
+};
+
+/** Extra system-prompt lines from the user's onboarding choices. */
+function preferenceHints(style: unknown, useCases: unknown): string {
+  const lines: string[] = [];
+  if (typeof style === "string" && STYLE_HINTS[style]) {
+    lines.push(STYLE_HINTS[style]);
+  }
+  if (Array.isArray(useCases)) {
+    const kinds = useCases
+      .filter((u): u is string => typeof u === "string" && u in USE_CASE_NAMES)
+      .map((u) => USE_CASE_NAMES[u]);
+    if (kinds.length > 0) {
+      lines.push(
+        `This user mostly records ${kinds.join(", ")}; use vocabulary and ` +
+          "emphasis that suit the kind of recording this one is.",
+      );
+    }
+  }
+  return lines.length ? " " + lines.join(" ") : "";
+}
+
 const SYSTEM_PROMPT =
   "You summarize transcripts of voice recordings for Convora, a note-taking app. " +
   "The transcript comes from speech recognition, so it can contain misheard words; " +
@@ -174,7 +244,12 @@ async function summarize(req: Request): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return fail(503, "not_configured", "Summaries aren't set up yet.");
 
-  let body: { transcript?: unknown; name?: unknown };
+  let body: {
+    transcript?: unknown;
+    name?: unknown;
+    style?: unknown;
+    useCases?: unknown;
+  };
   try {
     body = await req.json();
   } catch {
@@ -198,7 +273,7 @@ async function summarize(req: Request): Promise<Response> {
         effort: "medium",
         format: { type: "json_schema", schema: SUMMARY_SCHEMA },
       },
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + preferenceHints(body.style, body.useCases),
       messages: [{
         role: "user",
         content:
@@ -247,6 +322,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "bad_request", "Use POST.");
   if (!authorized(req)) return fail(401, "unauthorized", "Missing or wrong app key.");
+  if (!(await signedIn(req))) {
+    return fail(401, "signed_out", "Please sign in again.");
+  }
 
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
   try {

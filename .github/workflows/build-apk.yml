@@ -55,6 +55,14 @@ jobs:
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' "$gradle"
           grep -q 'compileSdk = 37' "$gradle"
 
+      # Release labels follow pubspec.yaml, e.g. "version: 0.5.0+1" -> 0.5.0.
+      - name: Read app version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          test -n "$version"
+          echo "app=$version" >> "$GITHUB_OUTPUT"
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -73,11 +81,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0-build.${{ github.run_number }}
-          name: Convora 0.2.0 (build ${{ github.run_number }})
+          tag_name: v${{ steps.version.outputs.app }}-build.${{ github.run_number }}
+          name: Convora ${{ steps.version.outputs.app }} (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: convora.apk
           body: |
-            Convora build: records real audio from the microphone (AI summaries are not built yet).
+            Convora ${{ steps.version.outputs.app }}: onboarding, sign in, recording, AI transcripts and summaries.
             Signed with the default debug key: enable "Install unknown apps" to sideload.

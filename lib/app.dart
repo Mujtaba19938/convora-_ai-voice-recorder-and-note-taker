@@ -1,13 +1,57 @@
+import 'package:convora/features/auth/auth_screen.dart';
+import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
+import 'package:convora/features/onboarding/onboarding_screen.dart';
+import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-GoRouter buildRouter() => GoRouter(
+/// Screens reachable before the user is in the app.
+const _publicPaths = {'/welcome', '/onboarding', '/auth'};
+
+/// Where to send someone on [location], or null to let them stay.
+///
+/// The app proper needs onboarding done and, when this build has accounts,
+/// a signed-in user.
+String? entryRedirect({
+  required String location,
+  required bool onboardingDone,
+  required bool signedIn,
+  required bool accountsAvailable,
+}) {
+  final inside = onboardingDone && (signedIn || !accountsAvailable);
+  final public = _publicPaths.contains(location);
+  if (inside) return public ? '/' : null;
+  if (public) return null;
+  return onboardingDone ? '/auth?mode=login' : '/welcome';
+}
+
+GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
+  refreshListenable: refresh,
+  redirect: (_, state) => entryRedirect(
+    location: state.matchedLocation,
+    onboardingDone: ref.read(settingsProvider).onboardingDone,
+    signedIn: ref.read(authProvider) != null,
+    accountsAvailable: ref.read(authServiceProvider).isAvailable,
+  ),
   routes: [
     GoRoute(path: '/', builder: (_, _) => const AppShell()),
+    GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+    GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+    GoRoute(
+      path: '/auth',
+      builder: (_, state) => AuthScreen(
+        key: ValueKey(state.uri.queryParameters['mode']),
+        initialMode: state.uri.queryParameters['mode'] == 'login'
+            ? AuthMode.logIn
+            : AuthMode.signUp,
+      ),
+    ),
     GoRoute(
       path: '/record',
       pageBuilder: (_, state) => CustomTransitionPage<void>(
@@ -25,19 +69,33 @@ GoRouter buildRouter() => GoRouter(
   ],
 );
 
-class ConvoraApp extends StatefulWidget {
+class ConvoraApp extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  State<ConvoraApp> createState() => _ConvoraAppState();
+  ConsumerState<ConvoraApp> createState() => _ConvoraAppState();
 }
 
-class _ConvoraAppState extends State<ConvoraApp> {
-  late final GoRouter _router = buildRouter();
+class _ConvoraAppState extends ConsumerState<ConvoraApp> {
+  /// Ticks when sign-in or onboarding state changes, so routes re-check.
+  final ValueNotifier<int> _refresh = ValueNotifier(0);
+  late final GoRouter _router = buildRouter(ref, _refresh);
+
+  @override
+  void initState() {
+    super.initState();
+    ref
+      ..listenManual(authProvider, (_, _) => _refresh.value++)
+      ..listenManual(
+        settingsProvider.select((s) => s.onboardingDone),
+        (_, _) => _refresh.value++,
+      );
+  }
 
   @override
   void dispose() {
     _router.dispose();
+    _refresh.dispose();
     super.dispose();
   }
 

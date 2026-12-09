@@ -17,6 +17,34 @@ enum AudioQuality {
   final String detail;
 }
 
+/// What the user mostly records; tunes summary vocabulary.
+enum UseCase {
+  meetings('Meetings', 'Team calls & syncs'),
+  lectures('Lectures', 'Classes & talks'),
+  interviews('Interviews', 'Research & hiring'),
+  voiceNotes('Voice Notes', 'Ideas on the go'),
+  podcasts('Podcasts', 'Content & shows'),
+  salesCalls('Sales Calls', 'Demos & deals');
+
+  new(this.label, this.detail);
+
+  final String label;
+  final String detail;
+}
+
+/// How summaries are written.
+enum SummaryStyle {
+  balanced('Balanced', 'Overview, key points and action items.'),
+  brief('Brief', 'A few lines. Just the gist.'),
+  detailed('Detailed', 'Fuller overview, more key points.'),
+  actionFocused('Action-focused', 'Decisions, owners and next steps first.');
+
+  new(this.label, this.detail);
+
+  final String label;
+  final String detail;
+}
+
 /// The user's preferences.
 @immutable
 class AppSettings {
@@ -24,6 +52,9 @@ class AppSettings {
     this.userName = '',
     this.autoProcess = true,
     this.audioQuality = AudioQuality.standard,
+    this.onboardingDone = false,
+    this.useCases = const {},
+    this.summaryStyle = SummaryStyle.balanced,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -32,6 +63,14 @@ class AppSettings {
     audioQuality:
         AudioQuality.values.asNameMap()[json['audioQuality']] ??
         AudioQuality.standard,
+    onboardingDone: (json['onboardingDone'] as bool?) ?? false,
+    useCases: {
+      for (final name in (json['useCases'] as List<Object?>?) ?? const [])
+        ?UseCase.values.asNameMap()[name],
+    },
+    summaryStyle:
+        SummaryStyle.values.asNameMap()[json['summaryStyle']] ??
+        SummaryStyle.balanced,
   );
 
   /// Shown in the Home greeting; empty until the user sets it.
@@ -42,20 +81,36 @@ class AppSettings {
 
   final AudioQuality audioQuality;
 
+  /// Whether the welcome and onboarding steps have been completed or skipped.
+  final bool onboardingDone;
+
+  final Set<UseCase> useCases;
+
+  final SummaryStyle summaryStyle;
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
     AudioQuality? audioQuality,
+    bool? onboardingDone,
+    Set<UseCase>? useCases,
+    SummaryStyle? summaryStyle,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
     audioQuality: audioQuality ?? this.audioQuality,
+    onboardingDone: onboardingDone ?? this.onboardingDone,
+    useCases: useCases ?? this.useCases,
+    summaryStyle: summaryStyle ?? this.summaryStyle,
   );
 
   Map<String, Object?> toJson() => {
     'userName': userName,
     'autoProcess': autoProcess,
     'audioQuality': audioQuality.name,
+    'onboardingDone': onboardingDone,
+    'useCases': [for (final u in useCases) u.name],
+    'summaryStyle': summaryStyle.name,
   };
 }
 
@@ -75,6 +130,9 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'userName': prefs.getString('${_prefix}userName'),
       'autoProcess': prefs.getBool('${_prefix}autoProcess'),
       'audioQuality': prefs.getString('${_prefix}audioQuality'),
+      'onboardingDone': prefs.getBool('${_prefix}onboardingDone'),
+      'useCases': prefs.getStringList('${_prefix}useCases'),
+      'summaryStyle': prefs.getString('${_prefix}summaryStyle'),
     });
   }
 
@@ -84,6 +142,11 @@ class SharedPrefsSettingsStore implements SettingsStore {
     await prefs.setString('${_prefix}userName', settings.userName);
     await prefs.setBool('${_prefix}autoProcess', settings.autoProcess);
     await prefs.setString('${_prefix}audioQuality', settings.audioQuality.name);
+    await prefs.setBool('${_prefix}onboardingDone', settings.onboardingDone);
+    await prefs.setStringList('${_prefix}useCases', [
+      for (final u in settings.useCases) u.name,
+    ]);
+    await prefs.setString('${_prefix}summaryStyle', settings.summaryStyle.name);
   }
 }
 
@@ -104,6 +167,10 @@ final settingsStoreProvider = Provider<SettingsStore>(
   (ref) => SharedPrefsSettingsStore(),
 );
 
+/// Settings read before the first frame, so routing starts in the right
+/// place. When null, settings load in the background.
+final initialSettingsProvider = Provider<AppSettings?>((ref) => null);
+
 /// Current settings; the single write path for them.
 class SettingsController extends Notifier<AppSettings> {
   SettingsStore get _store => ref.read(settingsStoreProvider);
@@ -112,6 +179,8 @@ class SettingsController extends Notifier<AppSettings> {
 
   @override
   AppSettings build() {
+    final initial = ref.read(initialSettingsProvider);
+    if (initial != null) return initial;
     unawaited(_load());
     return const AppSettings();
   }
@@ -129,6 +198,18 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setAudioQuality(AudioQuality quality) =>
       _set(state.copyWith(audioQuality: quality));
+
+  void setSummaryStyle(SummaryStyle style) =>
+      _set(state.copyWith(summaryStyle: style));
+
+  void setUseCases(Set<UseCase> useCases) =>
+      _set(state.copyWith(useCases: Set.unmodifiable(useCases)));
+
+  /// Marks the welcome and onboarding steps as done.
+  void completeOnboarding() => _set(state.copyWith(onboardingDone: true));
+
+  /// Back to a first-launch state, after the account is deleted.
+  void reset() => _set(const AppSettings());
 
   /// Waits for queued writes; for tests.
   Future<void> flush() => _pending;
