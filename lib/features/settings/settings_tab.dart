@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/config.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -155,9 +156,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final playback = ref.read(playbackServiceProvider);
     final recordings = ref.read(recordingsProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
+    final needsPassword = ref.read(authProvider)?.hasPassword ?? true;
     final deleted = await showDialog<bool>(
       context: context,
       builder: (_) => _DeleteAccountDialog(
+        needsPassword: needsPassword,
         onDelete: (password) async {
           await auth.deleteAccount(password);
           unawaited(playback.stop());
@@ -281,6 +284,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
             ],
           ),
+
+          const _SectionTitle('Appearance'),
+          const _Card(children: [_DarkModeTile()]),
 
           const _SectionTitle('Recording'),
           _Card(
@@ -410,6 +416,55 @@ class _MicTile extends ConsumerWidget {
   }
 }
 
+/// The Dark mode switch. Flipping it plays the circular reveal from where
+/// the user touched.
+class _DarkModeTile extends ConsumerStatefulWidget {
+  const new();
+
+  @override
+  ConsumerState<_DarkModeTile> createState() => _DarkModeTileState();
+}
+
+class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
+  Offset? _touch;
+
+  Offset _center() {
+    if (_touch case final touch?) return touch;
+    final box = context.findRenderObject() as RenderBox?;
+    return box == null || !box.hasSize
+        ? Offset.zero
+        : box.localToGlobal(box.size.centerRight(Offset.zero));
+  }
+
+  void _toggle({required bool enabled}) {
+    final controller = ref.read(settingsProvider.notifier);
+    unawaited(
+      ThemeReveal.of(context).reveal(
+        center: _center(),
+        change: () => controller.setDarkMode(enabled: enabled),
+      ),
+    );
+    _touch = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
+    return Listener(
+      onPointerDown: (e) => _touch = e.position,
+      child: SwitchListTile(
+        secondary: Icon(
+          dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+        ),
+        title: const Text('Dark mode'),
+        subtitle: Text(dark ? 'On' : 'Off'),
+        value: dark,
+        onChanged: (v) => _toggle(enabled: v),
+      ),
+    );
+  }
+}
+
 class _SectionTitle extends StatelessWidget {
   const new(this.title);
 
@@ -440,7 +495,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      tint: Colors.white.withValues(alpha: 0.85),
+      tint: AppTokens.of(context).surfaceCard.withValues(alpha: 0.85),
       radius: Radii.md,
       child: Material(
         type: MaterialType.transparency,
@@ -512,16 +567,23 @@ class _Divider extends StatelessWidget {
 }
 
 class _DeleteAccountDialog extends StatefulWidget {
-  const new({required this.onDelete});
+  const new({required this.needsPassword, required this.onDelete});
+
+  /// False for Google accounts, which confirm by picking the account again.
+  final bool needsPassword;
 
   /// Throws [AuthFailure] when deleting fails.
-  final Future<void> Function(String password) onDelete;
+  final Future<void> Function(String? password) onDelete;
 
   @override
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
 }
 
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  static const _warning =
+      'This permanently deletes your Convora account and every recording, '
+      'transcript and summary on this device.';
+
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -533,7 +595,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 
   Future<void> _delete() async {
-    if (_password.text.isEmpty) {
+    if (widget.needsPassword && _password.text.isEmpty) {
       setState(() => _error = 'Enter your password');
       return;
     }
@@ -543,14 +605,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     });
     final navigator = Navigator.of(context);
     try {
-      await widget.onDelete(_password.text);
+      await widget.onDelete(widget.needsPassword ? _password.text : null);
       // Signing out may already have taken the user to the welcome screen.
       if (mounted) navigator.pop(true);
     } on AuthFailure catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.message;
+          _error = e is AuthCancelled ? null : e.message;
         });
       }
     }
@@ -565,23 +627,29 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'This permanently deletes your Convora account and every '
-            'recording, transcript and summary on this device. Enter your '
-            'password to confirm.',
+          Text(
+            widget.needsPassword
+                ? '$_warning Enter your password to confirm.'
+                : '$_warning Pick your Google account to confirm.',
           ),
-          const SizedBox(height: Space.md),
-          TextField(
-            controller: _password,
-            enabled: !_busy,
-            obscureText: true,
-            autofillHints: const [AutofillHints.password],
-            decoration: InputDecoration(
-              labelText: 'Password',
-              errorText: _error,
+          if (!widget.needsPassword && _error != null) ...[
+            const SizedBox(height: Space.md),
+            Text(_error!, style: TextStyle(color: red)),
+          ],
+          if (widget.needsPassword) ...[
+            const SizedBox(height: Space.md),
+            TextField(
+              controller: _password,
+              enabled: !_busy,
+              obscureText: true,
+              autofillHints: const [AutofillHints.password],
+              decoration: InputDecoration(
+                labelText: 'Password',
+                errorText: _error,
+              ),
+              onSubmitted: (_) => unawaited(_delete()),
             ),
-            onSubmitted: (_) => unawaited(_delete()),
-          ),
+          ],
         ],
       ),
       actions: [

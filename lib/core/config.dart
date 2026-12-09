@@ -6,7 +6,7 @@
 /// apps; the Groq and Anthropic keys live only on the server.
 abstract final class AppConfig {
   /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
-  static const appVersion = '0.5.0';
+  static const appVersion = '0.6.0';
 
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -18,6 +18,12 @@ abstract final class AppConfig {
   );
 
   /// Whether a backend has been configured for this build.
+  /// Web OAuth client of Firebase project convora-1f685 (from
+  /// google-services.json); Google sign-in needs it for an ID token. Public.
+  static const googleServerClientId =
+      '635761779842-hqehunr8u4a98v0s5ackklaumenisiaq'
+      '.apps.googleusercontent.com';
+
   static bool get hasBackend =>
       supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 }

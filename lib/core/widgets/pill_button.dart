@@ -24,10 +24,12 @@ class InkPillButton extends StatelessWidget {
     return FilledButton(
       onPressed: busy ? null : onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: tokens.ink,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: tokens.ink.withValues(alpha: busy ? 1 : 0.35),
-        disabledForegroundColor: Colors.white,
+        backgroundColor: tokens.inkButton,
+        foregroundColor: tokens.onInkButton,
+        disabledBackgroundColor: tokens.inkButton.withValues(
+          alpha: busy ? 1 : 0.35,
+        ),
+        disabledForegroundColor: tokens.onInkButton,
         minimumSize: const Size.fromHeight(56),
         shape: const StadiumBorder(),
         textStyle: Theme.of(context).textTheme.titleMedium
@@ -36,11 +38,11 @@ class InkPillButton extends StatelessWidget {
       child: busy
           ? Semantics(
               label: '$label, working',
-              child: const SizedBox.square(
+              child: SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
-                  color: Colors.white,
+                  color: tokens.onInkButton,
                 ),
               ),
             )

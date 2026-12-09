@@ -42,10 +42,11 @@ class Fakes {
     bool onboarded = true,
     bool signedIn = true,
     bool accounts = true,
+    AppUser user = testUser,
   }) : recorder = FakeRecorderService(permission: permission),
        settings = InMemorySettingsStore(AppSettings(onboardingDone: onboarded)),
        auth = FakeAuthService(
-         user: signedIn ? testUser : null,
+         user: signedIn ? user : null,
          isAvailable: accounts,
        );
 

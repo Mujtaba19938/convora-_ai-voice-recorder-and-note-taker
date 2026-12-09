@@ -4,6 +4,7 @@ import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,7 +172,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Text(
                   _signUp ? 'Create Your\nAccount.' : 'Welcome\nBack.',
                   style: text.headlineLarge?.copyWith(
-                    color: tokens.brandDeep,
+                    color: tokens.headline,
                     fontWeight: FontWeight.w500,
                     height: 1.15,
                     letterSpacing: -0.6,
@@ -193,11 +194,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               SegmentedButton<AuthMode>(
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.7),
-                  selectedBackgroundColor: tokens.ink,
-                  selectedForegroundColor: Colors.white,
+                  backgroundColor: tokens.surfaceCard.withValues(alpha: 0.7),
+                  selectedBackgroundColor: tokens.inkButton,
+                  selectedForegroundColor: tokens.onInkButton,
                   foregroundColor: tokens.ink,
-                  side: BorderSide(color: tokens.ink.withValues(alpha: 0.1)),
+                  side: BorderSide(color: tokens.cardBorder),
                   minimumSize: const Size.fromHeight(kMinTap),
                 ),
                 segments: const [
@@ -209,7 +210,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: Space.lg),
               GlassSurface(
-                tint: Colors.white.withValues(alpha: 0.9),
+                tint: tokens.surfaceCard.withValues(alpha: 0.9),
                 radius: Radii.md,
                 padding: const EdgeInsets.all(Space.lg),
                 child: AutofillGroup(
@@ -332,6 +333,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 busy: _busy,
                 onPressed: () => unawaited(_submit()),
               ),
+              if (available) ...[
+                const SizedBox(height: Space.md),
+                const _OrDivider(),
+                const SizedBox(height: Space.md),
+                GoogleSignInButton(
+                  enabled: !_busy,
+                  onError: (message) => setState(() {
+                    _info = null;
+                    _error = message;
+                  }),
+                ),
+              ],
               const SizedBox(height: Space.md),
               Text(
                 'By continuing you agree to the Terms and Privacy Policy.',
@@ -378,6 +391,31 @@ class _Notice extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A hairline with "or" in the middle, between the form and Google.
+class _OrDivider extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final line = Expanded(child: Divider(color: tokens.cardBorder));
+    return Row(
+      children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          child: Text(
+            'or',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: tokens.inkMuted),
+          ),
+        ),
+        line,
+      ],
     );
   }
 }

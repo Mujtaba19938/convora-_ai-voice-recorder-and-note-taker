@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:convora/app.dart';
+import 'package:convora/core/config.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/firebase_options.dart';
@@ -37,7 +38,9 @@ Future<AuthService> _initAuth() async {
   if (options.apiKey.isEmpty) return const UnconfiguredAuthService();
   try {
     await Firebase.initializeApp(options: options);
-    return FirebaseAuthService();
+    return FirebaseAuthService(
+      googleServerClientId: AppConfig.googleServerClientId,
+    );
   } on FirebaseException catch (e, st) {
     debugPrint('Firebase failed to start: ${e.code}\n$st');
     return const UnconfiguredAuthService();

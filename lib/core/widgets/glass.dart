@@ -71,7 +71,7 @@ class CircleIconButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.size = kMinTap,
-    this.background = Colors.white,
+    this.background,
     this.foreground,
   });
 
@@ -79,7 +79,7 @@ class CircleIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final double size;
-  final Color background;
+  final Color? background;
   final Color? foreground;
 
   @override
@@ -92,7 +92,7 @@ class CircleIconButton extends StatelessWidget {
         label: tooltip,
         excludeSemantics: true,
         child: Material(
-          color: background,
+          color: background ?? tokens.surfaceCard,
           shape: const CircleBorder(),
           elevation: 0,
           shadowColor: Colors.black12,

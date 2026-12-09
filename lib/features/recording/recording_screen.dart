@@ -268,7 +268,7 @@ class _MicGate extends StatelessWidget {
     final (title, message, action, onAction) = content;
     return GlassSurface(
       padding: const EdgeInsets.all(Space.xl),
-      tint: Colors.white.withValues(alpha: 0.8),
+      tint: tokens.surfaceCard.withValues(alpha: 0.8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -303,7 +303,8 @@ class _MicGate extends StatelessWidget {
             child: FilledButton(
               onPressed: onAction,
               style: FilledButton.styleFrom(
-                backgroundColor: tokens.ink,
+                backgroundColor: tokens.inkButton,
+                foregroundColor: tokens.onInkButton,
                 minimumSize: const Size.fromHeight(50),
                 shape: const StadiumBorder(),
                 textStyle: text.labelLarge,
@@ -346,7 +347,7 @@ class _MicChip extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: kMinTap - 6),
       padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: tokens.surfaceCard,
         borderRadius: BorderRadius.circular(Radii.pill),
         boxShadow: [
           BoxShadow(
@@ -393,7 +394,7 @@ class _MicChip extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.md),
       ),
-      color: Colors.white,
+      color: tokens.surfaceCard,
       itemBuilder: (_) => [
         for (final d in devices)
           CheckedPopupMenuItem(

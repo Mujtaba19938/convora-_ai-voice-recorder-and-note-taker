@@ -95,7 +95,8 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                     ),
                     const SizedBox(height: Space.lg),
                     GlassSurface(
-                      tint: Colors.white.withValues(alpha: 0.85),
+                      tint: AppTokens.of(context).surfaceCard
+                          .withValues(alpha: 0.85),
                       padding: const EdgeInsets.all(Space.lg),
                       child: switch (_view) {
                         _View.summary => _SummaryBody(
@@ -357,7 +358,8 @@ class _Progress extends ConsumerWidget {
                   : 'Transcribe & summarize',
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: tokens.ink,
+              backgroundColor: tokens.inkButton,
+              foregroundColor: tokens.onInkButton,
               minimumSize: const Size(0, kMinTap),
               shape: const StadiumBorder(),
             ),

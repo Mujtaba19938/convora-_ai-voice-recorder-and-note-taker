@@ -143,7 +143,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
             Space.lg,
           ),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: tokens.surfaceCard,
             borderRadius: BorderRadius.circular(Radii.xl),
             boxShadow: [
               BoxShadow(
@@ -182,7 +182,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
               Container(
                 padding: const EdgeInsets.all(Space.xs + 2),
                 decoration: BoxDecoration(
-                  color: Palette.mist,
+                  color: tokens.surfaceMuted,
                   borderRadius: BorderRadius.circular(Radii.sm + 2),
                 ),
                 child: Row(
@@ -202,7 +202,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                               width: kMinTap - 4,
                               height: kMinTap - 4,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: tokens.surfaceCard,
                                 borderRadius: BorderRadius.circular(Radii.sm),
                               ),
                               child: Icon(
@@ -264,7 +264,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                   Expanded(
                     child: _SheetButton(
                       label: 'Cancel',
-                      background: Palette.mist,
+                      background: tokens.surfaceMuted,
                       foreground: tokens.ink,
                       onPressed: () =>
                           Navigator.of(context)
@@ -275,8 +275,8 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                   Expanded(
                     child: _SheetButton(
                       label: 'Save',
-                      background: tokens.ink,
-                      foreground: Colors.white,
+                      background: tokens.inkButton,
+                      foreground: tokens.onInkButton,
                       onPressed: _save,
                     ),
                   ),

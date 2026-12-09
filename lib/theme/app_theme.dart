@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppTheme {
   static const String fontFamily = 'Outfit';
 
-  static ThemeData light() {
-    const scheme = ColorScheme(
+  static ThemeData light() => _build(
+    const ColorScheme(
       brightness: Brightness.light,
       primary: Palette.sage700,
       onPrimary: Palette.white,
@@ -18,48 +18,70 @@ abstract final class AppTheme {
       surfaceContainerHighest: Palette.mist,
       onSurfaceVariant: Palette.inkMuted,
       outline: Palette.sage100,
-    );
+    ),
+    AppTokens.light,
+  );
 
+  static ThemeData dark() => _build(
+    const ColorScheme(
+      brightness: Brightness.dark,
+      primary: Palette.nightSage,
+      onPrimary: Palette.night,
+      secondary: Palette.sage500,
+      onSecondary: Palette.night,
+      error: Color(0xFFF0704F),
+      onError: Palette.night,
+      surface: Palette.night700,
+      onSurface: Palette.nightInk,
+      surfaceContainerHighest: Palette.night600,
+      onSurfaceVariant: Palette.nightInkMuted,
+      outline: Palette.night600,
+    ),
+    AppTokens.dark,
+  );
+
+  static ThemeData _build(ColorScheme scheme, AppTokens tokens) {
+    final ink = tokens.ink;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: fontFamily,
-      scaffoldBackgroundColor: Palette.white,
-      extensions: const [AppTokens.light],
+      scaffoldBackgroundColor: tokens.homeGradient.first,
+      extensions: [tokens],
     );
 
     return base.copyWith(
       textTheme: base.textTheme
           .copyWith(
-            displaySmall: const TextStyle(
+            displaySmall: TextStyle(
               fontSize: 34,
               height: 1.12,
               fontWeight: FontWeight.w400,
               letterSpacing: -0.6,
-              color: Palette.ink,
+              color: ink,
             ),
-            displayLarge: const TextStyle(
+            displayLarge: TextStyle(
               fontSize: 56,
               height: 1,
               fontWeight: FontWeight.w400,
               letterSpacing: -1.5,
-              color: Palette.ink,
-              fontFeatures: [FontFeature.tabularFigures()],
+              color: ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            headlineMedium: const TextStyle(
+            headlineMedium: TextStyle(
               fontSize: 30,
               height: 1.15,
               fontWeight: FontWeight.w400,
               letterSpacing: -0.4,
-              color: Palette.ink,
+              color: ink,
             ),
-            titleMedium: const TextStyle(
+            titleMedium: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: Palette.ink,
+              color: ink,
             ),
-            bodyMedium: const TextStyle(fontSize: 14, color: Palette.ink),
-            bodySmall: const TextStyle(fontSize: 12, color: Palette.inkMuted),
+            bodyMedium: TextStyle(fontSize: 14, color: ink),
+            bodySmall: TextStyle(fontSize: 12, color: tokens.inkMuted),
             labelLarge: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
@@ -68,7 +90,7 @@ abstract final class AppTheme {
           .apply(fontFamily: fontFamily),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Palette.mist,
+        fillColor: tokens.surfaceMuted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Space.lg,
           vertical: Space.md,

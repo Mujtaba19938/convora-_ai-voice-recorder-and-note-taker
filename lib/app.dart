@@ -1,3 +1,4 @@
+import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
@@ -7,6 +8,7 @@ import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/theme/app_theme.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,11 +103,21 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
     return MaterialApp.router(
       title: 'Convora',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      // The reveal snapshots the old frame, so the theme must switch at
+      // once rather than cross-fade.
+      themeAnimationDuration: Duration.zero,
       routerConfig: _router,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: ThemeReveal(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

@@ -200,7 +200,7 @@ class _TopBar extends StatelessWidget {
                         value: value,
                         minHeight: 4,
                         color: tokens.ink,
-                        backgroundColor: tokens.ink.withValues(alpha: 0.1),
+                        backgroundColor: tokens.cardBorder,
                       ),
                     ),
                   ),
@@ -246,7 +246,7 @@ class _StepHeader extends StatelessWidget {
           child: Text(
             title,
             style: text.headlineLarge?.copyWith(
-              color: tokens.brandDeep,
+              color: tokens.headline,
               fontWeight: FontWeight.w500,
               height: 1.15,
               letterSpacing: -0.6,
@@ -464,7 +464,7 @@ class _ChoiceCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.md),
       side: BorderSide(
-        color: selected ? tokens.brand : tokens.ink.withValues(alpha: 0.08),
+        color: selected ? tokens.brand : tokens.cardBorder,
         width: selected ? 1.6 : 1,
       ),
     );
@@ -478,7 +478,7 @@ class _ChoiceCard extends StatelessWidget {
       child: Icon(
         icon,
         size: 22,
-        color: selected ? Colors.white : tokens.brandDeep,
+        color: selected ? Colors.white : tokens.headline,
       ),
     );
     final labels = Column(
@@ -503,9 +503,9 @@ class _ChoiceCard extends StatelessWidget {
         color: selected
             ? Color.alphaBlend(
                 tokens.brandTint.withValues(alpha: 0.55),
-                Colors.white,
+                tokens.surfaceCard,
               )
-            : Colors.white.withValues(alpha: 0.92),
+            : tokens.surfaceCard.withValues(alpha: 0.92),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -564,14 +564,16 @@ class _CheckBadge extends StatelessWidget {
       decoration: BoxDecoration(
         shape: round ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: round ? null : BorderRadius.circular(7),
-        color: selected ? tokens.ink : Colors.transparent,
+        color: selected ? tokens.inkButton : Colors.transparent,
         border: Border.all(
-          color: selected ? tokens.ink : tokens.ink.withValues(alpha: 0.25),
+          color: selected
+              ? tokens.inkButton
+              : tokens.ink.withValues(alpha: 0.25),
           width: 1.5,
         ),
       ),
       child: selected
-          ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+          ? Icon(Icons.check_rounded, size: 16, color: tokens.onInkButton)
           : null,
     );
   }

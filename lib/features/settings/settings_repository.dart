@@ -55,6 +55,7 @@ class AppSettings {
     this.onboardingDone = false,
     this.useCases = const {},
     this.summaryStyle = SummaryStyle.balanced,
+    this.darkMode = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -71,6 +72,7 @@ class AppSettings {
     summaryStyle:
         SummaryStyle.values.asNameMap()[json['summaryStyle']] ??
         SummaryStyle.balanced,
+    darkMode: (json['darkMode'] as bool?) ?? false,
   );
 
   /// Shown in the Home greeting; empty until the user sets it.
@@ -88,6 +90,8 @@ class AppSettings {
 
   final SummaryStyle summaryStyle;
 
+  final bool darkMode;
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
@@ -95,6 +99,7 @@ class AppSettings {
     bool? onboardingDone,
     Set<UseCase>? useCases,
     SummaryStyle? summaryStyle,
+    bool? darkMode,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -102,6 +107,7 @@ class AppSettings {
     onboardingDone: onboardingDone ?? this.onboardingDone,
     useCases: useCases ?? this.useCases,
     summaryStyle: summaryStyle ?? this.summaryStyle,
+    darkMode: darkMode ?? this.darkMode,
   );
 
   Map<String, Object?> toJson() => {
@@ -111,6 +117,7 @@ class AppSettings {
     'onboardingDone': onboardingDone,
     'useCases': [for (final u in useCases) u.name],
     'summaryStyle': summaryStyle.name,
+    'darkMode': darkMode,
   };
 }
 
@@ -133,6 +140,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'onboardingDone': prefs.getBool('${_prefix}onboardingDone'),
       'useCases': prefs.getStringList('${_prefix}useCases'),
       'summaryStyle': prefs.getString('${_prefix}summaryStyle'),
+      'darkMode': prefs.getBool('${_prefix}darkMode'),
     });
   }
 
@@ -147,6 +155,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       for (final u in settings.useCases) u.name,
     ]);
     await prefs.setString('${_prefix}summaryStyle', settings.summaryStyle.name);
+    await prefs.setBool('${_prefix}darkMode', settings.darkMode);
   }
 }
 
@@ -199,6 +208,9 @@ class SettingsController extends Notifier<AppSettings> {
   void setAudioQuality(AudioQuality quality) =>
       _set(state.copyWith(audioQuality: quality));
 
+  void setDarkMode({required bool enabled}) =>
+      _set(state.copyWith(darkMode: enabled));
+
   void setSummaryStyle(SummaryStyle style) =>
       _set(state.copyWith(summaryStyle: style));
 
@@ -208,8 +220,9 @@ class SettingsController extends Notifier<AppSettings> {
   /// Marks the welcome and onboarding steps as done.
   void completeOnboarding() => _set(state.copyWith(onboardingDone: true));
 
-  /// Back to a first-launch state, after the account is deleted.
-  void reset() => _set(const AppSettings());
+  /// Back to a first-launch state, after the account is deleted. The theme
+  /// stays as the user chose it.
+  void reset() => _set(AppSettings(darkMode: state.darkMode));
 
   /// Waits for queued writes; for tests.
   Future<void> flush() => _pending;

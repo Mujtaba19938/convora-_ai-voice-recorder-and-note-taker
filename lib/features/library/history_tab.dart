@@ -80,7 +80,7 @@ class _HistoryTile extends ConsumerWidget {
     final r = recording;
     final path = r.filePath;
     return ListTile(
-      tileColor: Colors.white.withValues(alpha: 0.8),
+      tileColor: AppTokens.of(context).surfaceCard.withValues(alpha: 0.8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.md),
       ),

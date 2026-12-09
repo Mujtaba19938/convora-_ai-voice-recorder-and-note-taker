@@ -2,6 +2,7 @@ import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +47,7 @@ class WelcomeScreen extends StatelessWidget {
                         child: Text(
                           'Every Word Is\nCarefully Captured',
                           style: text.displaySmall?.copyWith(
-                            color: tokens.brandDeep,
+                            color: tokens.headline,
                             fontWeight: FontWeight.w500,
                             height: 1.12,
                             letterSpacing: -0.8,
@@ -81,6 +82,12 @@ class WelcomeScreen extends StatelessWidget {
                       InkPillButton(
                         label: 'Get started',
                         onPressed: () => context.go('/onboarding'),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      GoogleSignInButton(
+                        onError: (message) =>
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(message))),
                       ),
                       const SizedBox(height: Space.xs),
                       TextButton(
@@ -134,12 +141,12 @@ class AccentPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: tokens.brandDeep),
+            Icon(icon, size: 16, color: tokens.headline),
             const SizedBox(width: Space.xs + 2),
             Text(
               label,
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: tokens.brandDeep),
+                  ?.copyWith(color: tokens.headline),
             ),
           ],
         ),
@@ -170,12 +177,12 @@ class _PlayerPill extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: tokens.ink,
+                color: tokens.inkButton,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.play_arrow_rounded,
-                color: Colors.white,
+                color: tokens.onInkButton,
                 size: 22,
               ),
             ),
@@ -341,8 +348,8 @@ class _CardActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    final fill = dark ? Colors.white : tokens.ink;
-    final glyph = dark ? tokens.brandDeep : Colors.white;
+    final fill = dark ? Colors.white : tokens.inkButton;
+    final glyph = dark ? tokens.brandDeep : tokens.onInkButton;
     return Row(
       children: [
         Container(
@@ -376,9 +383,9 @@ class _Raised extends StatelessWidget {
     final tokens = AppTokens.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: tokens.surfaceCard,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: tokens.ink.withValues(alpha: 0.06)),
+        border: Border.all(color: tokens.cardBorder),
         boxShadow: [
           BoxShadow(
             color: tokens.brandDeep.withValues(alpha: 0.08),

@@ -92,7 +92,7 @@ class _Avatar extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: tokens.brandDeep,
-          border: Border.all(color: Colors.white, width: 2),
+          border: Border.all(color: tokens.surfaceCard, width: 2),
         ),
         child: initials.isEmpty
             ? const Icon(Icons.person_rounded, color: Colors.white, size: 22)
@@ -140,8 +140,8 @@ class _RecordCta extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.6),
-                    border: Border.all(color: Colors.white),
+                    color: tokens.surfaceCard.withValues(alpha: 0.6),
+                    border: Border.all(color: tokens.surfaceCard),
                     boxShadow: [
                       BoxShadow(
                         color: tokens.brand.withValues(alpha: 0.12),
@@ -265,7 +265,7 @@ class _StatTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(Space.md),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.7),
+          color: tokens.surfaceCard.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(Radii.md),
         ),
         child: Column(
@@ -274,8 +274,8 @@ class _StatTile extends StatelessWidget {
             Container(
               width: 30,
               height: 30,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: tokens.surfaceCard,
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 15, color: tokens.ink),

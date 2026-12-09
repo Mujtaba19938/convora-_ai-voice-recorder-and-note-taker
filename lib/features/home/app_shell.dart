@@ -79,7 +79,7 @@ class _NavPill extends StatelessWidget {
     return GlassSurface(
       radius: Radii.pill,
       padding: const EdgeInsets.all(Space.xs + 2),
-      tint: Colors.white.withValues(alpha: 0.75),
+      tint: AppTokens.of(context).surfaceCard.withValues(alpha: 0.75),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -116,8 +116,12 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    final bg = selected ? tokens.ink : accent ?? Colors.white;
-    final fg = selected || accent != null ? Colors.white : tokens.ink;
+    final bg = selected ? tokens.inkButton : accent ?? tokens.surfaceCard;
+    final fg = selected
+        ? tokens.onInkButton
+        : accent != null
+        ? Colors.white
+        : tokens.ink;
     return Semantics(
       button: true,
       selected: selected,
@@ -138,7 +142,7 @@ class _NavItem extends StatelessWidget {
               color: bg,
               // Ring marks the selected tab in addition to the fill colour.
               border: selected
-                  ? Border.all(color: Colors.white, width: 2)
+                  ? Border.all(color: tokens.surfaceCard, width: 2)
                   : null,
             ),
             child: Icon(tab.icon, color: fg, size: 20),

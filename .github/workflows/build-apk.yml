@@ -76,11 +76,30 @@ jobs:
           KTS
           tail -5 android/build.gradle.kts
 
+      # Sign every build with the same key, so updates install over the top
+      # and Google sign-in (which checks the key's SHA-1) keeps working.
+      - name: Sign with the Convora release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CONVORA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Add the CONVORA_KEYSTORE_BASE64 and CONVORA_KEYSTORE_PASSWORD repository secrets."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/convora-release.jks
+          gradle=android/app/build.gradle.kts
+          sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.getByName("release")/' "$gradle"
+          sed -i 's/^    buildTypes {/    signingConfigs {\n        create("release") {\n            storeFile = file("convora-release.jks")\n            storePassword = System.getenv("CONVORA_KEYSTORE_PASSWORD")\n            keyAlias = "convora"\n            keyPassword = System.getenv("CONVORA_KEYSTORE_PASSWORD")\n        }\n    }\n\n    buildTypes {/' "$gradle"
+          grep -q 'signingConfigs.getByName("release")' "$gradle"
+          grep -q 'create("release")' "$gradle"
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
 
       - name: Build release APK
+        env:
+          CONVORA_KEYSTORE_PASSWORD: ${{ secrets.CONVORA_KEYSTORE_PASSWORD }}
         run: |
           flutter build apk --release --build-number ${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk convora.apk
@@ -101,4 +120,4 @@ jobs:
           files: convora.apk
           body: |
             Convora ${{ steps.version.outputs.app }}: onboarding, sign in, recording, AI transcripts and summaries.
-            Signed with the default debug key: enable "Install unknown apps" to sideload.
+            Signed with the Convora release key: enable "Install unknown apps" to sideload.

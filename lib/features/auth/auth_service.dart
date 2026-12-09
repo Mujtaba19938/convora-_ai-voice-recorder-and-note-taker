@@ -3,25 +3,35 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// The signed-in person, as the app sees them.
 @immutable
 class AppUser {
-  const new({required this.id, required this.email, this.name = ''});
+  const new({
+    required this.id,
+    required this.email,
+    this.name = '',
+    this.hasPassword = true,
+  });
 
   final String id;
   final String email;
   final String name;
+
+  /// Whether the account can sign in with a password (else Google only).
+  final bool hasPassword;
 
   @override
   bool operator ==(Object other) =>
       other is AppUser &&
       other.id == id &&
       other.email == email &&
-      other.name == name;
+      other.name == name &&
+      other.hasPassword == hasPassword;
 
   @override
-  int get hashCode => Object.hash(id, email, name);
+  int get hashCode => Object.hash(id, email, name, hasPassword);
 }
 
 /// A sign-in problem the user can act on.
@@ -77,6 +87,29 @@ final class AuthNetworkFailure extends AuthFailure {
   String get message => 'No connection. Check your internet and try again.';
 }
 
+/// The user closed the Google account picker; nothing to show.
+final class AuthCancelled extends AuthFailure {
+  const new();
+
+  @override
+  String get message => 'Sign-in was cancelled.';
+}
+
+final class AuthUseOtherMethod extends AuthFailure {
+  const new();
+
+  @override
+  String get message =>
+      'This email already has a password account. Log in with your password.';
+}
+
+final class AuthGoogleUnavailable extends AuthFailure {
+  const new();
+
+  @override
+  String get message => "Google sign-in isn't available on this device.";
+}
+
 final class AuthNotConfigured extends AuthFailure {
   const new();
 
@@ -115,13 +148,18 @@ abstract interface class AuthService {
 
   Future<AppUser> signIn({required String email, required String password});
 
+  /// Signs in or up with a Google account. Throws [AuthCancelled] when the
+  /// user closes the account picker.
+  Future<AppUser> signInWithGoogle();
+
   Future<void> sendPasswordReset(String email);
 
   Future<void> signOut();
 
-  /// Deletes the account; asks for the password because Firebase requires
-  /// a recent sign-in for this.
-  Future<void> deleteAccount(String password);
+  /// Deletes the account. Firebase requires a recent sign-in for this, so a
+  /// password account passes its [password]; a Google account passes null and
+  /// is asked to pick the account again.
+  Future<void> deleteAccount(String? password);
 
   /// A short-lived token proving who is signed in, for the AI backend.
   Future<String?> idToken();
@@ -129,9 +167,16 @@ abstract interface class AuthService {
 
 /// Firebase Authentication.
 class FirebaseAuthService implements AuthService {
-  new([FirebaseAuth? auth]) : _auth = auth ?? FirebaseAuth.instance;
+  new({required this.googleServerClientId, FirebaseAuth? auth})
+    : _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
+
+  /// The project's web OAuth client ID, which Google sign-in needs to issue
+  /// an ID token Firebase accepts.
+  final String googleServerClientId;
+
+  Future<void>? _googleReady;
 
   static AppUser? _toApp(User? user) => user == null
       ? null
@@ -139,7 +184,38 @@ class FirebaseAuthService implements AuthService {
           id: user.uid,
           email: user.email ?? '',
           name: user.displayName ?? '',
+          hasPassword: user.providerData.any((p) => p.providerId == 'password'),
         );
+
+  Future<GoogleSignInAccount> _pickGoogleAccount() async {
+    final google = GoogleSignIn.instance;
+    await (_googleReady ??= google.initialize(
+      serverClientId: googleServerClientId,
+    ));
+    if (!google.supportsAuthenticate()) throw const AuthGoogleUnavailable();
+    try {
+      return await google.authenticate();
+    } on GoogleSignInException catch (e, st) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthCancelled();
+      }
+      debugPrint('Google sign-in failed: ${e.code} ${e.description}\n$st');
+      throw switch (e.code) {
+        GoogleSignInExceptionCode.uiUnavailable =>
+          const AuthGoogleUnavailable(),
+        GoogleSignInExceptionCode.clientConfigurationError ||
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          const AuthNotConfigured(),
+        _ => AuthUnknownFailure(e.code.name),
+      };
+    }
+  }
+
+  AuthCredential _credentialFor(GoogleSignInAccount account) {
+    final idToken = account.authentication.idToken;
+    if (idToken == null) throw const AuthUnknownFailure('no-id-token');
+    return GoogleAuthProvider.credential(idToken: idToken);
+  }
 
   @override
   bool get isAvailable => true;
@@ -177,21 +253,58 @@ class FirebaseAuthService implements AuthService {
       });
 
   @override
+  Future<AppUser> signInWithGoogle() async {
+    final account = await _pickGoogleAccount();
+    return await _guard(() async {
+      final credential = await _auth.signInWithCredential(
+        _credentialFor(account),
+      );
+      return _toApp(credential.user)!;
+    });
+  }
+
+  @override
   Future<void> sendPasswordReset(String email) =>
       _guard(() => _auth.sendPasswordResetEmail(email: email.trim()));
 
   @override
-  Future<void> signOut() => _guard(_auth.signOut);
+  Future<void> signOut() async {
+    await _guard(_auth.signOut);
+    // So the account picker shows again next time.
+    if (_googleReady != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } on GoogleSignInException catch (e) {
+        debugPrint('Google sign-out failed: ${e.code}');
+      }
+    }
+  }
 
   @override
-  Future<void> deleteAccount(String password) => _guard(() async {
+  Future<void> deleteAccount(String? password) async {
     final user = _auth.currentUser;
     if (user == null) return;
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email ?? '', password: password),
-    );
-    await user.delete();
-  });
+    final AuthCredential credential;
+    if (password != null) {
+      credential = EmailAuthProvider.credential(
+        email: user.email ?? '',
+        password: password,
+      );
+    } else {
+      credential = _credentialFor(await _pickGoogleAccount());
+    }
+    await _guard(() async {
+      await user.reauthenticateWithCredential(credential);
+      await user.delete();
+    });
+    if (_googleReady != null) {
+      try {
+        await GoogleSignIn.instance.disconnect();
+      } on GoogleSignInException catch (e) {
+        debugPrint('Google disconnect failed: ${e.code}');
+      }
+    }
+  }
 
   @override
   Future<String?> idToken() async {
@@ -222,6 +335,7 @@ class FirebaseAuthService implements AuthService {
     'user-not-found' ||
     'invalid-login-credentials' => const AuthWrongCredentials(),
     'email-already-in-use' => const AuthEmailInUse(),
+    'account-exists-with-different-credential' => const AuthUseOtherMethod(),
     'weak-password' => const AuthWeakPassword(),
     'invalid-email' => const AuthInvalidEmail(),
     'too-many-requests' => const AuthTooManyAttempts(),
@@ -257,6 +371,9 @@ class UnconfiguredAuthService implements AuthService {
       Future.error(const AuthNotConfigured());
 
   @override
+  Future<AppUser> signInWithGoogle() => Future.error(const AuthNotConfigured());
+
+  @override
   Future<void> sendPasswordReset(String email) =>
       Future.error(const AuthNotConfigured());
 
@@ -264,7 +381,7 @@ class UnconfiguredAuthService implements AuthService {
   Future<void> signOut() async {}
 
   @override
-  Future<void> deleteAccount(String password) =>
+  Future<void> deleteAccount(String? password) =>
       Future.error(const AuthNotConfigured());
 
   @override
@@ -336,6 +453,25 @@ class FakeAuthService implements AuthService {
     return user;
   }
 
+  /// The account the fake Google picker returns; null means the user
+  /// cancels.
+  AppUser? googleAccount = const AppUser(
+    id: 'uid-google',
+    email: 'sara.google@example.com',
+    name: 'Sara Google',
+    hasPassword: false,
+  );
+
+  @override
+  Future<AppUser> signInWithGoogle() async {
+    calls.add('google');
+    _throwIfScripted();
+    final user = googleAccount;
+    if (user == null) throw const AuthCancelled();
+    _emit(user);
+    return user;
+  }
+
   @override
   Future<void> sendPasswordReset(String email) async {
     calls.add('reset:$email');
@@ -349,11 +485,13 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> deleteAccount(String password) async {
+  Future<void> deleteAccount(String? password) async {
     calls.add('delete');
     _throwIfScripted();
     final email = _user?.email;
-    if (accounts[email] != password) throw const AuthWrongCredentials();
+    if (password != null && accounts[email] != password) {
+      throw const AuthWrongCredentials();
+    }
     accounts.remove(email);
     _emit(null);
   }

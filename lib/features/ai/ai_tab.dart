@@ -98,7 +98,7 @@ class _SummaryCard extends StatelessWidget {
       child: GestureDetector(
         onTap: () => unawaited(context.push('/recording/${recording.id}')),
         child: GlassSurface(
-          tint: Colors.white.withValues(alpha: 0.8),
+          tint: AppTokens.of(context).surfaceCard.withValues(alpha: 0.8),
           radius: Radii.md,
           padding: const EdgeInsets.all(Space.lg),
           child: Column(
