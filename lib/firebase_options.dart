@@ -4,7 +4,9 @@
 //   flutterfire configure --project=convora-1f685 --platforms=android \
 //     --android-package-name=com.convora.convora --out=lib/firebase_options.dart
 // replaces it as is. These values identify the Firebase project; they are not
-// secrets. While apiKey is empty the app runs without sign-in.
+// secrets (they ship inside every Firebase app). Values come from the
+// project's google-services.json. With an empty apiKey the app runs
+// without sign-in.
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
@@ -28,9 +30,9 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: '',
-    appId: '',
-    messagingSenderId: '',
+    apiKey: 'AIzaSyCCWsR74QgAusquElQSz0VWVkFSMdIywjY',
+    appId: '1:635761779842:android:4b413fc90ae5a15202409b',
+    messagingSenderId: '635761779842',
     projectId: 'convora-1f685',
     storageBucket: 'convora-1f685.firebasestorage.app',
   );
