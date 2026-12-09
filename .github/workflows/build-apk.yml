@@ -63,6 +63,19 @@ jobs:
           test -n "$version"
           echo "app=$version" >> "$GITHUB_OUTPUT"
 
+      # Android lint's release check crashes inside the firebase_core plugin
+      # (NoSuchMethodError in its Java parser). It only lints, so skip it.
+      - name: Skip Android release lint
+        run: |
+          cat >> android/build.gradle.kts <<'KTS'
+
+          gradle.taskGraph.whenReady {
+              allTasks.filter { it.name.startsWith("lintVital") }
+                  .forEach { it.enabled = false }
+          }
+          KTS
+          tail -5 android/build.gradle.kts
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
