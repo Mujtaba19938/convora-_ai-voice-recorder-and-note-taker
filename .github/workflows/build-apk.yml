@@ -37,11 +37,13 @@ jobs:
           flutter create . --org com.convora --project-name convora --platforms android
           rm -f test/widget_test.dart
 
-      - name: Add microphone permission to the Android manifest
+      # RECORD_AUDIO for the mic; INTERNET for AI (release builds lack it).
+      - name: Add microphone and internet permissions to the Android manifest
         run: |
           manifest=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application#' "$manifest"
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$manifest"
           grep -q 'android.permission.RECORD_AUDIO' "$manifest"
+          grep -q 'android.permission.INTERNET' "$manifest"
           cat "$manifest"
 
       # permission_handler_android needs compileSdk 37; Flutter's template
@@ -59,7 +61,9 @@ jobs:
 
       - name: Build release APK
         run: |
-          flutter build apk --release --build-number ${{ github.run_number }}
+          flutter build apk --release --build-number ${{ github.run_number }} \
+            --dart-define=SUPABASE_URL="${{ vars.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_KEY="${{ vars.SUPABASE_PUBLISHABLE_KEY }}"
           cp build/app/outputs/flutter-apk/app-release.apk convora.apk
 
       - uses: actions/upload-artifact@v4
@@ -71,7 +75,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0-build.${{ github.run_number }}
+          tag_name: v0.3.0-build.${{ github.run_number }}
           name: Convora 0.2.0 (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: true

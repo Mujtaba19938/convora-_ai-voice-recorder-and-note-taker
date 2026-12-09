@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
+import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HistoryTab extends ConsumerWidget {
@@ -15,7 +18,6 @@ class HistoryTab extends ConsumerWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final items = ref.watch(recordingsProvider);
-    final playback = ref.watch(playbackServiceProvider);
 
     return SafeArea(
       bottom: false,
@@ -54,44 +56,7 @@ class HistoryTab extends ConsumerWidget {
                           onDismissed: (_) => ref
                               .read(recordingsProvider.notifier)
                               .remove(r.id),
-                          child: ValueListenableBuilder<String?>(
-                            valueListenable: playback.current,
-                            builder: (context, current, _) {
-                              final path = r.filePath;
-                              final playing = path != null && current == path;
-                              return ListTile(
-                                tileColor: Colors.white.withValues(alpha: 0.8),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(Radii.md),
-                                ),
-                                onTap: path == null
-                                    ? null
-                                    : () => unawaited(
-                                        playing
-                                            ? playback.stop()
-                                            : playback.play(path),
-                                      ),
-                                leading: CircleAvatar(
-                                  backgroundColor: tokens.brand,
-                                  foregroundColor: Colors.white,
-                                  child: Icon(
-                                    playing
-                                        ? Icons.stop_rounded
-                                        : Icons.play_arrow_rounded,
-                                    semanticLabel: playing ? 'Stop' : 'Play',
-                                  ),
-                                ),
-                                title: Text(r.name),
-                                subtitle: Text(formatLong(r.duration)),
-                                trailing: playing
-                                    ? Icon(
-                                        Icons.graphic_eq_rounded,
-                                        color: tokens.brand,
-                                      )
-                                    : null,
-                              );
-                            },
-                          ),
+                          child: _HistoryTile(recording: r),
                         );
                       },
                     ),
@@ -99,6 +64,66 @@ class HistoryTab extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HistoryTile extends ConsumerWidget {
+  const new({required this.recording});
+
+  final Recording recording;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = AppTokens.of(context);
+    final playback = ref.watch(playbackServiceProvider);
+    final r = recording;
+    final path = r.filePath;
+    return ListTile(
+      tileColor: Colors.white.withValues(alpha: 0.8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      onTap: () => unawaited(context.push('/recording/${r.id}')),
+      leading: CircleAvatar(
+        backgroundColor: tokens.brand.withValues(alpha: 0.12),
+        foregroundColor: tokens.brand,
+        child: Icon(
+          r.summary != null ? Icons.auto_awesome : Icons.mic_none_rounded,
+        ),
+      ),
+      title: Text(
+        r.summary?.title.isNotEmpty ?? false ? r.summary!.title : r.name,
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            r.summary?.title.isNotEmpty ?? false
+                ? '${r.name} · ${formatLong(r.duration)}'
+                : formatLong(r.duration),
+          ),
+          if (r.aiStatus != AiStatus.none) AiStatusChip(recording: r),
+        ],
+      ),
+      trailing: path == null
+          ? null
+          : ValueListenableBuilder<String?>(
+              valueListenable: playback.current,
+              builder: (context, current, _) {
+                final playing = current == path;
+                return IconButton(
+                  tooltip: playing ? 'Stop' : 'Play',
+                  color: tokens.brand,
+                  icon: Icon(
+                    playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                  ),
+                  onPressed: () => unawaited(
+                    playing ? playback.stop() : playback.play(path),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

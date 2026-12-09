@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,28 +25,30 @@ Future<SaveSheetResult> showSaveRecordingSheet(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final result =
-      await showModalBottomSheet<SaveSheetResult>(
+      await showModalBottomSheet<(SaveSheetResult, String?)>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         barrierColor: Colors.black.withValues(alpha: 0.05),
         builder: (_) => SaveRecordingSheet(path: path, duration: duration),
       ) ??
-      SaveSheetResult.dismissed;
+      (SaveSheetResult.dismissed, null);
   final repo = container.read(recordingsProvider.notifier);
   switch (result) {
-    case SaveSheetResult.saved:
-      break; // added by the sheet
-    case SaveSheetResult.cancelled:
+    case (SaveSheetResult.saved, final id):
+      // Added by the sheet.
+      if (id != null) startAiProcessing(container, id);
+    case (SaveSheetResult.cancelled, _):
       await repo.deleteOrphanAudio(path);
-    case SaveSheetResult.dismissed:
-      repo.add(
-        name: defaultRecordingName(DateTime.now()),
+    case (SaveSheetResult.dismissed, _):
+      final id = repo.add(
+        name: defaultRecordingName(container.read(clockProvider)()),
         duration: duration,
         filePath: path,
       );
+      startAiProcessing(container, id);
   }
-  return result;
+  return result.$1;
 }
 
 String defaultRecordingName(DateTime now) {
@@ -83,7 +87,9 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
   void initState() {
     super.initState();
     _playback = ref.read(playbackServiceProvider);
-    _name = TextEditingController(text: defaultRecordingName(DateTime.now()));
+    _name = TextEditingController(
+      text: defaultRecordingName(ref.read(clockProvider)()),
+    );
   }
 
   @override
@@ -108,14 +114,14 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
 
   void _save() {
     final name = _name.text.trim();
-    ref
+    final id = ref
         .read(recordingsProvider.notifier)
         .add(
           name: name.isEmpty ? 'Untitled recording' : name,
           duration: widget.duration,
           filePath: widget.path,
         );
-    Navigator.of(context).pop(SaveSheetResult.saved);
+    Navigator.of(context).pop((SaveSheetResult.saved, id));
   }
 
   @override
@@ -167,7 +173,8 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                     tooltip: 'Close',
                     size: 36,
                     onPressed: () =>
-                        Navigator.of(context).pop(SaveSheetResult.dismissed),
+                        Navigator.of(context)
+                            .pop((SaveSheetResult.dismissed, null)),
                   ),
                 ],
               ),
@@ -260,7 +267,8 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                       background: Palette.mist,
                       foreground: tokens.ink,
                       onPressed: () =>
-                          Navigator.of(context).pop(SaveSheetResult.cancelled),
+                          Navigator.of(context)
+                              .pop((SaveSheetResult.cancelled, null)),
                     ),
                   ),
                   const SizedBox(width: Space.sm),

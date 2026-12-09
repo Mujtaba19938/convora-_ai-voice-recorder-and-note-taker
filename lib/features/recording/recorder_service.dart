@@ -103,6 +103,9 @@ class RecordPluginRecorderService implements RecorderService {
     final config = RecordConfig(
       encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
       numChannels: 1,
+      // Speech: small files keep long recordings under the 25 MB upload cap.
+      bitRate: 64000,
+      sampleRate: 16000,
       device: device == null
           ? null
           : InputDevice(id: device.id, label: device.label),

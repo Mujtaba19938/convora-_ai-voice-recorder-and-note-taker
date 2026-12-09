@@ -1,0 +1,46 @@
+import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/theme/tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Short label for where a recording is in AI processing; empty for none.
+String aiStatusLabel(Recording r) => switch (r.aiStatus) {
+  AiStatus.none => '',
+  AiStatus.transcribing => 'Transcribing…',
+  AiStatus.summarizing => 'Summarizing…',
+  AiStatus.done => 'Summary ready',
+  AiStatus.failed => 'AI failed',
+};
+
+/// Icon + text chip, so status never relies on color alone.
+class AiStatusChip extends StatelessWidget {
+  const new({required this.recording, super.key});
+
+  final Recording recording;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme.labelSmall;
+    final status = recording.aiStatus;
+    if (status == AiStatus.none) return const SizedBox.shrink();
+    final color = status == AiStatus.failed ? tokens.recordDot : tokens.brand;
+    final icon = switch (status) {
+      AiStatus.transcribing || AiStatus.summarizing => SizedBox.square(
+        dimension: 10,
+        child: CircularProgressIndicator(strokeWidth: 1.6, color: color),
+      ),
+      AiStatus.done =>
+        Icon(Icons.auto_awesome, size: 12, color: color) as Widget,
+      _ => Icon(Icons.error_outline_rounded, size: 12, color: color),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        const SizedBox(width: Space.xs),
+        Text(aiStatusLabel(recording), style: text?.copyWith(color: color)),
+      ],
+    );
+  }
+}

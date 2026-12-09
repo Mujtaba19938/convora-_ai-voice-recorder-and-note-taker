@@ -1,0 +1,390 @@
+import 'dart:async';
+
+import 'package:convora/core/audio/playback_service.dart';
+import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/ai/ai_processor.dart';
+import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/theme/tokens.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum _View { summary, transcript }
+
+/// One recording: playback, its AI summary and its transcript.
+class RecordingDetailScreen extends ConsumerStatefulWidget {
+  const new({required this.id, super.key});
+
+  final String id;
+
+  @override
+  ConsumerState<RecordingDetailScreen> createState() =>
+      _RecordingDetailScreenState();
+}
+
+class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
+  _View _view = _View.summary;
+
+  void _copy(String value, String what) {
+    unawaited(Clipboard.setData(ClipboardData(text: value)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$what copied')));
+  }
+
+  void _retry() =>
+      unawaited(ref.read(aiProcessorProvider.notifier).process(widget.id));
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final recording = ref.watch(
+      recordingsProvider.select((all) {
+        for (final r in all) {
+          if (r.id == widget.id) return r;
+        }
+        return null;
+      }),
+    );
+
+    return Scaffold(
+      body: GradientBackground(
+        colors: tokens.homeGradient,
+        child: SafeArea(
+          child: recording == null
+              ? _Missing(onBack: () => context.pop())
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.md,
+                    Space.lg,
+                    Space.xxl,
+                  ),
+                  children: [
+                    Row(
+                      children: [
+                        CircleIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: 'Back',
+                          onPressed: () => context.pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.lg),
+                    _Header(recording: recording),
+                    const SizedBox(height: Space.lg),
+                    SegmentedButton<_View>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _View.summary,
+                          label: Text('Summary'),
+                          icon: Icon(Icons.auto_awesome),
+                        ),
+                        ButtonSegment(
+                          value: _View.transcript,
+                          label: Text('Transcript'),
+                          icon: Icon(Icons.notes_rounded),
+                        ),
+                      ],
+                      selected: {_view},
+                      onSelectionChanged: (s) =>
+                          setState(() => _view = s.first),
+                    ),
+                    const SizedBox(height: Space.lg),
+                    GlassSurface(
+                      tint: Colors.white.withValues(alpha: 0.85),
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: switch (_view) {
+                        _View.summary => _SummaryBody(
+                          recording: recording,
+                          onRetry: _retry,
+                          onCopy: (s) => _copy(s, 'Summary'),
+                        ),
+                        _View.transcript => _TranscriptBody(
+                          recording: recording,
+                          onRetry: _retry,
+                          onCopy: (s) => _copy(s, 'Transcript'),
+                        ),
+                      },
+                    ),
+                    if (recording.summary == null &&
+                        recording.aiStatus == AiStatus.none)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.md),
+                        child: Text(
+                          'Not processed yet.',
+                          style: text.bodySmall?.copyWith(
+                            color: tokens.inkMuted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const new({required this.recording});
+
+  final Recording recording;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final playback = ref.watch(playbackServiceProvider);
+    final path = recording.filePath;
+    final date = MaterialLocalizations.of(context)
+        .formatMediumDate(recording.createdAt);
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(recording.name, style: text.headlineSmall),
+              ),
+              const SizedBox(height: Space.xs),
+              Text(
+                '$date · ${formatLong(recording.duration)}',
+                style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
+              ),
+            ],
+          ),
+        ),
+        if (path != null)
+          ValueListenableBuilder<String?>(
+            valueListenable: playback.current,
+            builder: (context, current, _) {
+              final playing = current == path;
+              return CircleIconButton(
+                icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                tooltip: playing ? 'Stop' : 'Play',
+                background: tokens.brand,
+                foreground: Colors.white,
+                onPressed: () =>
+                    unawaited(playing ? playback.stop() : playback.play(path)),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _SummaryBody extends StatelessWidget {
+  const new({
+    required this.recording,
+    required this.onRetry,
+    required this.onCopy,
+  });
+
+  final Recording recording;
+  final VoidCallback onRetry;
+  final ValueChanged<String> onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final summary = recording.summary;
+    if (summary == null) {
+      return _Progress(recording: recording, onRetry: onRetry);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                summary.title.isEmpty ? recording.name : summary.title,
+                style: text.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Copy summary',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () => onCopy(summary.toPlainText()),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        Text(summary.overview, style: text.bodyMedium),
+        _Bullets(title: 'Key points', items: summary.keyPoints),
+        _Bullets(title: 'Action items', items: summary.actionItems),
+      ],
+    );
+  }
+}
+
+class _Bullets extends StatelessWidget {
+  const new({required this.title, required this.items});
+
+  final String title;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final tokens = AppTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(header: true, child: Text(title, style: text.titleSmall)),
+          const SizedBox(height: Space.sm),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7, right: Space.sm),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: tokens.brand,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: Text(item, style: text.bodyMedium)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TranscriptBody extends StatelessWidget {
+  const new({
+    required this.recording,
+    required this.onRetry,
+    required this.onCopy,
+  });
+
+  final Recording recording;
+  final VoidCallback onRetry;
+  final ValueChanged<String> onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final transcript = recording.transcript;
+    if (transcript == null) {
+      return _Progress(recording: recording, onRetry: onRetry);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Transcript', style: text.titleMedium)),
+            IconButton(
+              tooltip: 'Copy transcript',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () => onCopy(transcript),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        SelectableText(
+          transcript.isEmpty ? '(No speech found.)' : transcript,
+          style: text.bodyMedium?.copyWith(height: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+/// In-progress, failed or not-started state for a missing result.
+class _Progress extends ConsumerWidget {
+  const new({required this.recording, required this.onRetry});
+
+  final Recording recording;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final (String label, bool busy) = switch (recording.aiStatus) {
+      AiStatus.transcribing => ('Transcribing your recording…', true),
+      AiStatus.summarizing => ('Writing the summary…', true),
+      AiStatus.failed => (recording.aiError ?? 'Something went wrong.', false),
+      AiStatus.none || AiStatus.done => ('No AI results yet.', false),
+    };
+    return Column(
+      children: [
+        const SizedBox(height: Space.md),
+        if (busy)
+          CircularProgressIndicator(color: tokens.brand)
+        else
+          Icon(
+            recording.aiStatus == AiStatus.failed
+                ? Icons.error_outline_rounded
+                : Icons.auto_awesome,
+            color: recording.aiStatus == AiStatus.failed
+                ? tokens.recordDot
+                : tokens.brand,
+            size: 32,
+          ),
+        const SizedBox(height: Space.md),
+        Text(label, textAlign: TextAlign.center, style: text.bodyMedium),
+        if (!busy && recording.filePath != null) ...[
+          const SizedBox(height: Space.md),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(
+              recording.aiStatus == AiStatus.failed
+                  ? 'Try again'
+                  : 'Transcribe & summarize',
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.ink,
+              minimumSize: const Size(0, kMinTap),
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ],
+        const SizedBox(height: Space.md),
+      ],
+    );
+  }
+}
+
+class _Missing extends StatelessWidget {
+  const new({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('This recording was deleted.'),
+          const SizedBox(height: Space.md),
+          TextButton(onPressed: onBack, child: const Text('Go back')),
+        ],
+      ),
+    );
+  }
+}

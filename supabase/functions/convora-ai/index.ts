@@ -1,0 +1,265 @@
+// Convora AI backend: transcription (Groq Whisper) and summaries (Claude).
+//
+// Routes:
+//   POST /convora-ai/transcribe  multipart form, field "audio"
+//        -> { text, language, durationSec }
+//   POST /convora-ai/summarize   JSON { transcript, name? }
+//        -> { title, overview, keyPoints, actionItems }
+// Errors: { error: { code, message } }
+//
+// Secrets (set in the Supabase dashboard, never in the app):
+//   GROQ_API_KEY, ANTHROPIC_API_KEY
+// The app sends the project's publishable key in the `apikey` header.
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
+
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
+const MAX_TRANSCRIPT_CHARS = 400_000;
+const STT_MODEL = "whisper-large-v3-turbo";
+const SUMMARY_MODEL = "claude-opus-5-5";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+type ErrorCode =
+  | "bad_request"
+  | "unauthorized"
+  | "too_large"
+  | "not_configured"
+  | "stt_failed"
+  | "ai_failed"
+  | "refused"
+  | "not_found";
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+
+function fail(status: number, code: ErrorCode, message: string): Response {
+  return json({ error: { code, message } }, status);
+}
+
+/** Keys the app may present: the project's publishable key(s) or anon key. */
+function allowedKeys(): Set<string> {
+  const keys = new Set<string>();
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  if (anon) keys.add(anon);
+  const published = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (published) {
+    try {
+      for (const k of Object.values(JSON.parse(published) as Record<string, string>)) {
+        keys.add(k);
+      }
+    } catch {
+      // Malformed env: fall back to the anon key only.
+    }
+  }
+  return keys;
+}
+
+function authorized(req: Request): boolean {
+  const keys = allowedKeys();
+  if (keys.size === 0) return true; // local `supabase functions serve`
+  const presented = req.headers.get("apikey") ??
+    req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  return presented != null && keys.has(presented);
+}
+
+async function transcribe(req: Request): Promise<Response> {
+  const groqKey = Deno.env.get("GROQ_API_KEY");
+  if (!groqKey) {
+    return fail(503, "not_configured", "Transcription isn't set up yet.");
+  }
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > MAX_AUDIO_BYTES + 64 * 1024) {
+    return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
+  }
+
+  let audio: File;
+  try {
+    const form = await req.formData();
+    const value = form.get("audio");
+    if (!(value instanceof File)) {
+      return fail(400, "bad_request", "Missing audio file.");
+    }
+    audio = value;
+  } catch {
+    return fail(400, "bad_request", "Expected multipart form data.");
+  }
+  if (audio.size === 0) return fail(400, "bad_request", "Audio file is empty.");
+  if (audio.size > MAX_AUDIO_BYTES) {
+    return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
+  }
+
+  const upstream = new FormData();
+  upstream.append("file", audio, audio.name || "recording.m4a");
+  upstream.append("model", STT_MODEL);
+  upstream.append("response_format", "verbose_json");
+
+  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${groqKey}` },
+    body: upstream,
+  });
+  if (!res.ok) {
+    console.error(`groq transcription failed: HTTP ${res.status}`);
+    if (res.status === 401) {
+      return fail(503, "not_configured", "Transcription key was rejected.");
+    }
+    if (res.status === 413) {
+      return fail(413, "too_large", "Recording is too long to transcribe.");
+    }
+    if (res.status === 429) {
+      return fail(429, "stt_failed", "Transcription limit reached, try again shortly.");
+    }
+    return fail(502, "stt_failed", "Transcription failed.");
+  }
+  const data = await res.json() as {
+    text?: string;
+    language?: string;
+    duration?: number;
+  };
+  return json({
+    text: (data.text ?? "").trim(),
+    language: data.language ?? null,
+    durationSec: data.duration ?? null,
+  });
+}
+
+const SUMMARY_SCHEMA = {
+  type: "object",
+  properties: {
+    title: {
+      type: "string",
+      description: "A short title for the recording, at most 8 words.",
+    },
+    overview: {
+      type: "string",
+      description: "Two to four sentences on what the recording is about.",
+    },
+    keyPoints: {
+      type: "array",
+      items: { type: "string" },
+      description: "The main points, one sentence each.",
+    },
+    actionItems: {
+      type: "array",
+      items: { type: "string" },
+      description: "Tasks, decisions to act on or follow-ups that were said.",
+    },
+  },
+  required: ["title", "overview", "keyPoints", "actionItems"],
+  additionalProperties: false,
+} as const;
+
+const SYSTEM_PROMPT =
+  "You summarize transcripts of voice recordings for Convora, a note-taking app. " +
+  "The transcript comes from speech recognition, so it can contain misheard words; " +
+  "read through them for the intended meaning. " +
+  "Use only what was said. Leave keyPoints or actionItems empty rather than " +
+  "inventing anything, and keep at most 8 items in each. " +
+  "Write in the language the speaker used.";
+
+let anthropic: Anthropic | null = null;
+
+async function summarize(req: Request): Promise<Response> {
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return fail(503, "not_configured", "Summaries aren't set up yet.");
+
+  let body: { transcript?: unknown; name?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, "bad_request", "Expected a JSON body.");
+  }
+  const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
+  const name = typeof body.name === "string" ? body.name.slice(0, 200) : "";
+  if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
+  if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+    return fail(413, "too_large", "Transcript is too long to summarize.");
+  }
+
+  anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
+  try {
+    const response = await anthropic.beta.messages.create({
+      model: SUMMARY_MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: {
+        effort: "medium",
+        format: { type: "json_schema", schema: SUMMARY_SCHEMA },
+      },
+      system: SYSTEM_PROMPT,
+      messages: [{
+        role: "user",
+        content:
+          (name ? `Recording name: ${name}\n\n` : "") +
+          `<transcript>\n${transcript}\n</transcript>`,
+      }],
+    });
+
+    if (response.stop_reason === "refusal") {
+      return fail(422, "refused", "This recording couldn't be summarized.");
+    }
+    if (response.stop_reason === "max_tokens") {
+      return fail(502, "ai_failed", "The summary was cut off. Try again.");
+    }
+    const text = response.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("");
+    const parsed = JSON.parse(text) as {
+      title: string;
+      overview: string;
+      keyPoints: string[];
+      actionItems: string[];
+    };
+    return json(parsed);
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) {
+      console.error("anthropic: key rejected");
+      return fail(503, "not_configured", "Summary key was rejected.");
+    }
+    if (e instanceof Anthropic.RateLimitError) {
+      return fail(429, "ai_failed", "Summary limit reached, try again shortly.");
+    }
+    if (e instanceof Anthropic.APIError) {
+      console.error(`anthropic: HTTP ${e.status}`);
+      return fail(502, "ai_failed", "Summary failed.");
+    }
+    if (e instanceof SyntaxError) {
+      console.error("anthropic: unparseable structured output");
+      return fail(502, "ai_failed", "Summary failed.");
+    }
+    throw e;
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return fail(405, "bad_request", "Use POST.");
+  if (!authorized(req)) return fail(401, "unauthorized", "Missing or wrong app key.");
+
+  const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
+  try {
+    switch (route) {
+      case "transcribe":
+        return await transcribe(req);
+      case "summarize":
+        return await summarize(req);
+      default:
+        return fail(404, "not_found", "Unknown route.");
+    }
+  } catch (e) {
+    console.error(`unexpected error: ${e instanceof Error ? e.name : "unknown"}`);
+    return fail(500, "ai_failed", "Something went wrong.");
+  }
+});

@@ -1,4 +1,5 @@
 import 'package:convora/app.dart';
+import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/home/home_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,9 +79,76 @@ void main() {
     expect(fakes.store.saved.single.filePath, '/fake/recording_1.m4a');
     expect(fakes.store.saved.single.name, 'Team standup');
 
+    // Saving starts transcription and summarizing on its own.
+    expect(fakes.ai.calls, ['transcribe:/fake/recording_1.m4a', 'summarize']);
+    expect(fakes.store.saved.single.summary?.title, 'Beta launch plan');
+
     await tester.tap(find.bySemanticsLabel('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Team standup'), findsOneWidget);
+    expect(find.text('Beta launch plan'), findsOneWidget);
+    expect(find.textContaining('Team standup'), findsOneWidget);
+    expect(find.text('Summary ready'), findsOneWidget);
+
+    // Open the detail: summary first, transcript one tap away.
+    await tester.tap(find.text('Beta launch plan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Key points'), findsOneWidget);
+    expect(find.text('Beta ships Friday'), findsOneWidget);
+    expect(find.text('Prepare release notes'), findsOneWidget);
+
+    await tester.tap(find.text('Transcript').first);
+    await tester.pumpAndSettle();
+    expect(find.text('We agreed to ship the beta on Friday.'), findsOneWidget);
+  });
+
+  testWidgets('failed summary shows Try again, which recovers', (tester) async {
+    fakes.ai.summarizeError = const AiServerFailure('Summary failed.');
+    await pumpApp(tester);
+    await openRecorder(tester);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI failed'), findsOneWidget);
+
+    await tester.tap(find.text('Recording Dec 8'));
+    await tester.pumpAndSettle();
+    expect(find.text('Summary failed.'), findsOneWidget);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Key points'), findsOneWidget);
+    // The transcript was kept, so only the summary was retried.
+    expect(
+      fakes.ai.calls.where((c) => c.startsWith('transcribe')),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('AI tab lists summaries', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('AI'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Record something'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Record'));
+    await tester.pumpAndSettle();
+    await openRecorder(tester);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beta launch plan'), findsOneWidget);
+    expect(
+      find.text('The team agreed to ship the beta on Friday.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cancel in the save sheet deletes the audio', (tester) async {

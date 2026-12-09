@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:convora/features/ai/ai_models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,18 +15,31 @@ class Recording {
     required this.duration,
     required this.createdAt,
     this.filePath,
+    this.transcript,
+    this.summary,
+    this.aiStatus = AiStatus.none,
+    this.aiError,
   });
 
-  factory fromJson(Map<String, Object?> json) => Recording(
-    id: json['id']! as String,
-    name: json['name']! as String,
-    duration: Duration(milliseconds: json['durationMs']! as int),
-    createdAt: DateTime.fromMillisecondsSinceEpoch(
-      json['createdAtMs']! as int,
-      isUtc: true,
-    ).toLocal(),
-    filePath: json['filePath'] as String?,
-  );
+  factory fromJson(Map<String, Object?> json) {
+    final summary = json['summary'];
+    return Recording(
+      id: json['id']! as String,
+      name: json['name']! as String,
+      duration: Duration(milliseconds: json['durationMs']! as int),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        json['createdAtMs']! as int,
+        isUtc: true,
+      ).toLocal(),
+      filePath: json['filePath'] as String?,
+      transcript: json['transcript'] as String?,
+      summary: summary is Map<String, Object?>
+          ? AiSummary.fromJson(summary)
+          : null,
+      aiStatus: AiStatus.values.asNameMap()[json['aiStatus']] ?? AiStatus.none,
+      aiError: json['aiError'] as String?,
+    );
+  }
 
   final String id;
   final String name;
@@ -35,12 +49,46 @@ class Recording {
   /// Audio file (or blob URL on web); null for entries without audio.
   final String? filePath;
 
+  final String? transcript;
+  final AiSummary? summary;
+  final AiStatus aiStatus;
+
+  /// Why the last AI attempt failed, when [aiStatus] is failed.
+  final String? aiError;
+
+  /// Whether transcription or summarizing is running.
+  bool get isProcessing =>
+      aiStatus == AiStatus.transcribing || aiStatus == AiStatus.summarizing;
+
+  Recording copyWith({
+    String? name,
+    String? transcript,
+    AiSummary? summary,
+    AiStatus? aiStatus,
+    String? aiError,
+    bool clearError = false,
+  }) => Recording(
+    id: id,
+    name: name ?? this.name,
+    duration: duration,
+    createdAt: createdAt,
+    filePath: filePath,
+    transcript: transcript ?? this.transcript,
+    summary: summary ?? this.summary,
+    aiStatus: aiStatus ?? this.aiStatus,
+    aiError: clearError ? null : aiError ?? this.aiError,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'durationMs': duration.inMilliseconds,
     'createdAtMs': createdAt.toUtc().millisecondsSinceEpoch,
     'filePath': filePath,
+    'transcript': transcript,
+    'summary': summary?.toJson(),
+    'aiStatus': aiStatus.name,
+    'aiError': aiError,
   };
 }
 
@@ -139,7 +187,14 @@ class RecordingsRepository extends Notifier<List<Recording>> {
   }
 
   Future<void> _load() async {
-    final loaded = await _store.load();
+    final loaded = [
+      for (final r in await _store.load())
+        // Work that was running when the app was killed won't resume.
+        if (r.isProcessing)
+          r.copyWith(aiStatus: AiStatus.failed, aiError: 'Interrupted.')
+        else
+          r,
+    ];
     if (!ref.mounted) return;
     // Keep anything added while loading.
     final ids = {for (final r in state) r.id};
@@ -147,22 +202,42 @@ class RecordingsRepository extends Notifier<List<Recording>> {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
-  void add({
+  /// Adds a recording and returns its id.
+  String add({
     required String name,
     required Duration duration,
     String? filePath,
     DateTime? at,
   }) {
     final createdAt = at ?? DateTime.now();
+    final id = createdAt.microsecondsSinceEpoch.toString();
     state = [
       Recording(
-        id: createdAt.microsecondsSinceEpoch.toString(),
+        id: id,
         name: name,
         duration: duration,
         createdAt: createdAt,
         filePath: filePath,
       ),
       ...state,
+    ];
+    _persist();
+    return id;
+  }
+
+  Recording? byId(String id) {
+    for (final r in state) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  /// Replaces the recording [id] with `change(recording)`; no-op if it's gone.
+  void update(String id, Recording Function(Recording r) change) {
+    if (byId(id) == null) return;
+    state = [
+      for (final r in state)
+        if (r.id == id) change(r) else r,
     ];
     _persist();
   }
@@ -209,6 +284,6 @@ final weeklyActivityProvider = Provider<WeeklyActivity>((ref) {
   return WeeklyActivity(
     recordings: recent.length,
     recorded: recent.fold(Duration.zero, (sum, r) => sum + r.duration),
-    summaries: 0,
+    summaries: recent.where((r) => r.summary != null).length,
   );
 });

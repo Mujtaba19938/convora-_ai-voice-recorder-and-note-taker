@@ -1,4 +1,5 @@
 import 'package:convora/features/home/app_shell.dart';
+import 'package:convora/features/library/recording_detail_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,11 @@ GoRouter buildRouter() => GoRouter(
         transitionsBuilder: (context, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
+    ),
+    GoRoute(
+      path: '/recording/:id',
+      builder: (_, state) =>
+          RecordingDetailScreen(id: state.pathParameters['id']!),
     ),
   ],
 );
