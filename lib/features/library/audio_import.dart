@@ -8,6 +8,7 @@ import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -191,8 +192,8 @@ String voiceNoteName(AppLocalizations l, DateTime now) {
   try {
     date = DateFormat.MMMd(l.localeName).format(now);
   } on Object {
-    // Date names for this language aren't loaded yet.
-    date = DateFormat.MMMd('en').format(now);
+    // Date names for this language aren't loaded.
+    date = '${now.day}/${now.month}';
   }
   return l.voiceNoteName(date);
 }
@@ -218,6 +219,8 @@ class AudioImporter {
     final length = await _ref.read(audioProbeProvider).duration(path);
     final now = _ref.read(clockProvider)();
     final l = _ref.read(l10nProvider);
+    // Date names are bundled; load them in case nothing has yet.
+    await initializeDateFormatting(l.localeName);
     final id = _ref
         .read(recordingsProvider.notifier)
         .add(
