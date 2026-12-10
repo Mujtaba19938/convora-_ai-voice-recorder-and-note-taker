@@ -237,3 +237,56 @@ final class AiServerFailure extends AiFailure {
   /// The backend's error code, such as `ai_failed`, when it sent one.
   final String? code;
 }
+
+/// A stretch of the recording and the words spoken in it, from the
+/// transcriber; lets a transcript line play from where it was said.
+@immutable
+class TranscriptSegment {
+  const new({required this.start, required this.end, required this.text});
+
+  /// Reads the app's compact form, or the backend's seconds form.
+  /// Returns null for anything unusable.
+  static TranscriptSegment? tryParse(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final text = json['t'] ?? json['text'];
+    if (text is! String || text.trim().isEmpty) return null;
+    Duration? at(String ms, String sec) => switch ((json[ms], json[sec])) {
+      (final int v, _) => Duration(milliseconds: v),
+      (_, final num v) => Duration(milliseconds: (v * 1000).round()),
+      _ => null,
+    };
+    final start = at('s', 'start');
+    final end = at('e', 'end');
+    if (start == null || end == null || end < start) return null;
+    return TranscriptSegment(start: start, end: end, text: text.trim());
+  }
+
+  final Duration start;
+  final Duration end;
+  final String text;
+
+  Map<String, Object?> toJson() => {
+    's': start.inMilliseconds,
+    'e': end.inMilliseconds,
+    't': text,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is TranscriptSegment &&
+      other.start == start &&
+      other.end == end &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(start, end, text);
+}
+
+/// Reads a list of segments, skipping bad entries.
+List<TranscriptSegment> parseSegments(Object? json) => [
+  if (json is List)
+    for (final item in json) ?TranscriptSegment.tryParse(item),
+];
+
+/// What the transcriber heard: the text, and when each piece was said.
+typedef Transcription = ({String text, List<TranscriptSegment> segments});

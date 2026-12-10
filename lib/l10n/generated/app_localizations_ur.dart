@@ -1244,4 +1244,12 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get recordingActions => 'مزید اختیارات';
+
+  @override
+  String playFrom(String time) {
+    return '$time سے چلائیں';
+  }
+
+  @override
+  String get tapLineToPlay => 'کوئی لائن چلانے کے لیے اسے ٹیپ کریں۔';
 }

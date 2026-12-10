@@ -370,5 +370,7 @@
   "movedToFolder": "نُقل إلى {name}.",
   "folderEmpty": "لا شيء في هذا المجلد بعد.",
   "starredEmpty": "لا توجد تسجيلات مميّزة بعد. ميّز تسجيلًا بنجمة لتجده هنا بسرعة.",
-  "recordingActions": "إجراءات أخرى"
+  "recordingActions": "إجراءات أخرى",
+  "playFrom": "تشغيل من {time}",
+  "tapLineToPlay": "اضغط على سطر لتشغيله."
 }

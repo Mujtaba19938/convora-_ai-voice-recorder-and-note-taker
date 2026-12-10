@@ -33,12 +33,16 @@ class AiProcessor extends Notifier<Set<String>> {
       var transcript = recording.transcript;
       if (transcript == null) {
         _set(id, AiStatus.transcribing);
-        transcript = await ai.transcribe(
+        final heard = await ai.transcribe(
           path,
           language: ref.read(settingsProvider).spokenLanguage.code,
         );
         if (!ref.mounted) return;
-        _repo.update(id, (r) => r.copyWith(transcript: transcript));
+        transcript = heard.text;
+        _repo.update(
+          id,
+          (r) => r.copyWith(transcript: heard.text, segments: heard.segments),
+        );
       }
       if (transcript.trim().isEmpty) {
         _fail(id, ref.read(l10nProvider).errNoSpeech);

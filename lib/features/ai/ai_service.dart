@@ -18,7 +18,7 @@ import 'package:http/http.dart' as http;
 abstract interface class AiService {
   /// Transcribes the audio at [audioPath]. [language] is an ISO 639-1 code
   /// for the spoken language, or null to detect it.
-  Future<String> transcribe(String audioPath, {String? language});
+  Future<Transcription> transcribe(String audioPath, {String? language});
 
   /// Summarizes [transcript]. [recordedAt] lets the AI turn "Friday" or
   /// "kal" into a due date.
@@ -120,7 +120,7 @@ class HttpAiService implements AiService {
   }
 
   @override
-  Future<String> transcribe(String audioPath, {String? language}) async {
+  Future<Transcription> transcribe(String audioPath, {String? language}) async {
     final bytes = await _readAudio(audioPath);
     final request = http.MultipartRequest('POST', _route('transcribe'))
       ..headers.addAll(await _auth())
@@ -136,8 +136,9 @@ class HttpAiService implements AiService {
       () => _client.send(request).then(http.Response.fromStream),
       const Duration(seconds: 140),
     );
-    final text = (_decode(response)['text'] as String?)?.trim() ?? '';
-    return text;
+    final body = _decode(response);
+    final text = (body['text'] as String?)?.trim() ?? '';
+    return (text: text, segments: parseSegments(body['segments']));
   }
 
   @override
@@ -308,7 +309,7 @@ class UnconfiguredAiService implements AiService {
   const new();
 
   @override
-  Future<String> transcribe(String audioPath, {String? language}) =>
+  Future<Transcription> transcribe(String audioPath, {String? language}) =>
       Future.error(const AiNotConfigured());
 
   @override
@@ -333,6 +334,9 @@ class UnconfiguredAiService implements AiService {
 /// Scripted stand-in for tests.
 class FakeAiService implements AiService {
   String transcript = 'We agreed to ship the beta on Friday.';
+
+  /// The timed pieces the next transcribe call returns.
+  List<TranscriptSegment> segments = const [];
   AiSummary summary = const AiSummary(
     title: 'Beta launch plan',
     overview: 'The team agreed to ship the beta on Friday.',
@@ -363,7 +367,7 @@ class FakeAiService implements AiService {
   final transcribeLanguages = <String?>[];
 
   @override
-  Future<String> transcribe(String audioPath, {String? language}) async {
+  Future<Transcription> transcribe(String audioPath, {String? language}) async {
     calls.add('transcribe:$audioPath');
     transcribeLanguages.add(language);
     await gate?.future;
@@ -372,7 +376,7 @@ class FakeAiService implements AiService {
       transcribeError = null;
       throw error;
     }
-    return transcript;
+    return (text: transcript, segments: segments);
   }
 
   @override

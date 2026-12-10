@@ -25,6 +25,7 @@ class Recording {
     this.audioInCloud = false,
     this.starred = false,
     this.folder,
+    this.segments = const [],
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -47,6 +48,7 @@ class Recording {
       aiError: json['aiError'] as String?,
       audioInCloud: json['audioInCloud'] == true,
       starred: json['starred'] == true,
+      segments: parseSegments(json['segments']),
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -91,6 +93,10 @@ class Recording {
   /// The folder the user filed this recording in, or null for none.
   final String? folder;
 
+  /// When each piece of the transcriber's text was said; empty for
+  /// recordings transcribed before 1.0.
+  final List<TranscriptSegment> segments;
+
   /// Whether there's audio to play, here or in the backup.
   bool get hasAudio => filePath != null || audioInCloud;
 
@@ -114,6 +120,7 @@ class Recording {
     bool? starred,
     String? folder,
     bool clearFolder = false,
+    List<TranscriptSegment>? segments,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -130,6 +137,7 @@ class Recording {
     aiError: clearError ? null : aiError ?? this.aiError,
     starred: starred ?? this.starred,
     folder: clearFolder ? null : folder ?? this.folder,
+    segments: segments ?? (clearAi ? const [] : this.segments),
   );
 
   Map<String, Object?> toJson() => {
@@ -146,6 +154,7 @@ class Recording {
     'audioInCloud': audioInCloud,
     if (starred) 'starred': true,
     'folder': ?folder,
+    if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
   };
 
   /// What the backup keeps: everything but this device's file details.

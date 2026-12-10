@@ -370,5 +370,7 @@
   "movedToFolder": "{name} میں رکھ دی گئی۔",
   "folderEmpty": "اس فولڈر میں ابھی کچھ نہیں۔",
   "starredEmpty": "ابھی کوئی ستارے والی ریکارڈنگ نہیں۔ کسی پر ستارہ لگائیں تاکہ وہ یہاں جلدی ملے۔",
-  "recordingActions": "مزید اختیارات"
+  "recordingActions": "مزید اختیارات",
+  "playFrom": "{time} سے چلائیں",
+  "tapLineToPlay": "کوئی لائن چلانے کے لیے اسے ٹیپ کریں۔"
 }

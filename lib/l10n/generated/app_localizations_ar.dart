@@ -1249,4 +1249,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recordingActions => 'إجراءات أخرى';
+
+  @override
+  String playFrom(String time) {
+    return 'تشغيل من $time';
+  }
+
+  @override
+  String get tapLineToPlay => 'اضغط على سطر لتشغيله.';
 }

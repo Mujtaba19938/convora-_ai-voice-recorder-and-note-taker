@@ -2322,6 +2322,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More actions'**
   String get recordingActions;
+
+  /// No description provided for @playFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from {time}'**
+  String playFrom(String time);
+
+  /// No description provided for @tapLineToPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to play it.'**
+  String get tapLineToPlay;
 }
 
 class _AppLocalizationsDelegate

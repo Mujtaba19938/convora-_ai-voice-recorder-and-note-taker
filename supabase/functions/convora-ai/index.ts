@@ -4,7 +4,8 @@
 //   POST /convora-ai/transcribe  multipart form, field "audio", optional
 //        field "language" (ISO 639-1; omit to detect; a Hindi guess is
 //        redone as Urdu)
-//        -> { text, language, durationSec }
+//        -> { text, language, durationSec, segments: [{ start, end, text }] }
+//        (segments: Whisper's timed pieces in seconds, for tap-to-play)
 //   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
 //        useCases? } -> { title, overview, keyPoints, tasks: [{ text, due }],
 //        actionItems } (actionItems: the task texts, for apps before 0.12)
@@ -352,10 +353,34 @@ async function transcribe(req: Request): Promise<Response> {
     text: (result.text ?? "").trim(),
     language: result.language ?? null,
     durationSec: result.duration ?? null,
+    segments: timedSegments(result.segments),
   });
 }
 
-type WhisperResult = { text?: string; language?: string; duration?: number };
+type WhisperSegment = { start?: number; end?: number; text?: string };
+type WhisperResult = {
+  text?: string;
+  language?: string;
+  duration?: number;
+  segments?: WhisperSegment[];
+};
+
+/** Whisper's timed pieces, for tap-to-play: seconds to 0.1 s, no blanks. */
+function timedSegments(segments: WhisperSegment[] | undefined) {
+  const out: { start: number; end: number; text: string }[] = [];
+  for (const s of segments ?? []) {
+    const text = (s.text ?? "").trim();
+    if (!text || typeof s.start !== "number" || typeof s.end !== "number") {
+      continue;
+    }
+    out.push({
+      start: Math.round(s.start * 10) / 10,
+      end: Math.round(s.end * 10) / 10,
+      text,
+    });
+  }
+  return out;
+}
 
 /** One Groq Whisper call; an error Response when it fails. */
 async function whisper(

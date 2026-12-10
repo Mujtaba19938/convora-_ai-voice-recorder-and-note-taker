@@ -1257,4 +1257,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordingActions => 'More actions';
+
+  @override
+  String playFrom(String time) {
+    return 'Play from $time';
+  }
+
+  @override
+  String get tapLineToPlay => 'Tap a line to play it.';
 }

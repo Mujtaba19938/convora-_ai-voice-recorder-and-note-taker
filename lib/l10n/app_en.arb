@@ -644,5 +644,14 @@
   },
   "folderEmpty": "Nothing in this folder yet.",
   "starredEmpty": "No starred recordings yet. Star one to find it here quickly.",
-  "recordingActions": "More actions"
+  "recordingActions": "More actions",
+  "playFrom": "Play from {time}",
+  "@playFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tapLineToPlay": "Tap a line to play it."
 }

@@ -74,6 +74,23 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
     super.dispose();
   }
 
+  /// Plays this recording from [at], fetching its audio first if only
+  /// the backup has it.
+  Future<void> _playFrom(Duration at) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.audioDownloadFailed;
+    try {
+      final path = await ref
+          .read(recordingsProvider.notifier)
+          .ensureAudio(widget.id);
+      if (path != null) {
+        await ref.read(playbackServiceProvider).play(path, from: at);
+      }
+    } on CloudSyncFailure {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
   void _retry() =>
       unawaited(ref.read(aiProcessorProvider.notifier).process(widget.id));
 
@@ -193,6 +210,8 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                           recording: recording,
                           nav: _nav,
                           query: widget.query,
+                          playback: ref.watch(playbackServiceProvider),
+                          onPlayFrom: (at) => unawaited(_playFrom(at)),
                           onRetry: _retry,
                           onRedo: () => unawaited(_redo()),
                           onCopy: (s) =>
@@ -463,11 +482,19 @@ class _TranscriptBody extends StatefulWidget {
     required this.onRedo,
     required this.onCopy,
     required this.nav,
+    required this.playback,
+    required this.onPlayFrom,
     this.query = '',
   });
 
   final Recording recording;
   final String query;
+
+  /// What's playing, to mark the line being heard.
+  final PlaybackService playback;
+
+  /// Plays the recording from a line's start.
+  final ValueChanged<Duration> onPlayFrom;
 
   /// Where this view tells the screen about its search matches.
   final ValueNotifier<_MatchNav?> nav;
@@ -560,7 +587,19 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
 
+  /// The timed lines, when the shown text is the transcriber's own: a
+  /// rewritten transcript doesn't line up with the audio.
+  List<TranscriptSegment>? get _timed {
+    final r = widget.recording;
+    if (r.segments.isEmpty || !r.hasAudio) return null;
+    return r.originalTranscript == null || _showOriginal ? r.segments : null;
+  }
+
+  /// The text on screen: the timed lines one per line, or the transcript.
   String? get _shown {
+    if (_timed case final timed?) {
+      return [for (final s in timed) s.text].join('\n');
+    }
     final converted = widget.recording.transcript;
     final original = widget.recording.originalTranscript;
     return _showOriginal && original != null ? original : converted;
@@ -577,7 +616,9 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
     }
     final original = recording.originalTranscript;
     final transcript = _showOriginal && original != null ? original : converted;
-    final matches = findMatches(transcript, widget.query);
+    final timed = _timed;
+    final shown = _shown ?? transcript;
+    final matches = findMatches(shown, widget.query);
     if (matches.isEmpty) _publish(0, 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,8 +652,17 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
           ),
         ],
         const SizedBox(height: Space.sm),
-        if (matches.isNotEmpty)
-          _withMatches(context, transcript, matches)
+        if (timed != null) ...[
+          Text(
+            l.tapLineToPlay,
+            style: text.bodySmall?.copyWith(
+              color: AppTokens.of(context).inkMuted,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
+        if (matches.isNotEmpty || timed != null)
+          _withMatches(context, shown, matches, timed)
         else
           SelectableText(
             transcript.isEmpty ? l.noSpeechFound : transcript,
@@ -638,10 +688,13 @@ extension on _TranscriptBodyState {
     BuildContext context,
     String transcript,
     List<TextRange> matches,
+    List<TranscriptSegment>? timed,
   ) {
     final text = Theme.of(context).textTheme;
-    final current = _current.clamp(0, matches.length - 1);
-    _publish(current, matches.length);
+    final current = matches.isEmpty
+        ? -1
+        : _current.clamp(0, matches.length - 1);
+    if (matches.isNotEmpty) _publish(current, matches.length);
     final paragraphs = <Widget>[];
     var start = 0;
     for (final (i, line) in transcript.split('\n').indexed) {
@@ -655,24 +708,151 @@ extension on _TranscriptBodyState {
         }
       }
       final key = _keys.putIfAbsent(i, GlobalKey.new);
-      paragraphs.add(
-        Text.rich(
-          key: key,
-          TextSpan(
-            children: highlightSpans(context, line, here, current: picked),
-          ),
-          style: text.bodyMedium?.copyWith(height: 1.5),
+      final rich = Text.rich(
+        key: key,
+        TextSpan(
+          children: highlightSpans(context, line, here, current: picked),
         ),
+        style: text.bodyMedium?.copyWith(height: 1.5),
+      );
+      paragraphs.add(
+        timed == null
+            ? rich
+            : _TimedLine(
+                segment: timed[i],
+                playing: false,
+                onPlay: widget.onPlayFrom,
+                child: rich,
+              ),
       );
       start = end + 1;
     }
+    if (timed == null) {
+      return SelectionArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: paragraphs,
+        ),
+      );
+    }
+    final path = widget.recording.filePath;
+    // Only the playing mark follows playback; the lines stay as built.
     return SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: paragraphs,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          widget.playback.current,
+          widget.playback.position,
+        ]),
+        builder: (context, _) {
+          final playing = path != null && widget.playback.current.value == path;
+          final at = widget.playback.position.value;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, line) in paragraphs.indexed)
+                if (line is _TimedLine)
+                  line.marked(
+                    playing &&
+                        at >= timed[i].start &&
+                        (at < timed[i].end ||
+                            (i + 1 < timed.length && at < timed[i + 1].start)),
+                  )
+                else
+                  line,
+            ],
+          );
+        },
       ),
     );
   }
+}
+
+/// One timed line of the transcript: its start time, and a tap plays
+/// from there.
+class _TimedLine extends StatelessWidget {
+  const new({
+    required this.segment,
+    required this.playing,
+    required this.onPlay,
+    required this.child,
+  });
+
+  final TranscriptSegment segment;
+  final bool playing;
+  final ValueChanged<Duration> onPlay;
+  final Widget child;
+
+  /// This line, marked as the one being heard or not.
+  _TimedLine marked(bool playing) => playing == this.playing
+      ? this
+      : _TimedLine(
+          segment: segment,
+          playing: playing,
+          onPlay: onPlay,
+          child: child,
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final time = clockTime(segment.start);
+    return Semantics(
+      button: true,
+      selected: playing,
+      label: context.l10n.playFrom(time),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.md),
+          onTap: () => onPlay(segment.start),
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            constraints: const BoxConstraints(minHeight: kMinTap),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs,
+            ),
+            decoration: BoxDecoration(
+              color: playing ? tokens.brand.withValues(alpha: 0.14) : null,
+              borderRadius: BorderRadius.circular(Radii.md),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 52,
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        time,
+                        style: text.labelMedium?.copyWith(
+                          color: tokens.brand,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "1:05", or "1:02:05" past an hour.
+String clockTime(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final m = d.inMinutes % 60;
+  final s = two(d.inSeconds % 60);
+  return d.inHours > 0 ? '${d.inHours}:${two(m)}:$s' : '$m:$s';
 }
 
 /// The transcript's search matches and how to step between them.

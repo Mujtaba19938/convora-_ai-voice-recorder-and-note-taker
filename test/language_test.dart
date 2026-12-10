@@ -207,7 +207,10 @@ void main() {
         }),
       );
 
-      expect(await service.transcribe(audio.path, language: 'ur'), 'سلام');
+      expect(
+        (await service.transcribe(audio.path, language: 'ur')).text,
+        'سلام',
+      );
       await service.transcribe(audio.path);
 
       expect(bodies[0], contains('name="language"\r\n\r\nur\r\n'));
