@@ -52,10 +52,11 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final tab = ref.watch(selectedTabProvider);
-    // The pill would sit on the keyboard; typing doesn't need it.
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       extendBody: true,
+      // Tabs keep their full height and see the keyboard inset themselves:
+      // the chat input rides on the keyboard, which simply covers the pill.
+      resizeToAvoidBottomInset: false,
       body: GradientBackground(
         colors: tokens.homeGradient,
         child: Stack(
@@ -71,18 +72,17 @@ class AppShell extends ConsumerWidget {
                 ],
               ),
             ),
-            if (!typing)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
-                child: Center(
-                  child: _NavPill(
-                    selected: tab,
-                    onSelected: ref.read(selectedTabProvider.notifier).select,
-                  ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
+              child: Center(
+                child: _NavPill(
+                  selected: tab,
+                  onSelected: ref.read(selectedTabProvider.notifier).select,
                 ),
               ),
+            ),
           ],
         ),
       ),

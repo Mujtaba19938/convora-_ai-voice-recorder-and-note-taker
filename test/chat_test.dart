@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:convora/app.dart';
+import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -370,6 +372,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Asking about: Lecture'), findsOneWidget);
       expect(find.text('Key notes from this recording'), findsOneWidget);
+    });
+
+    Rect inputBar(WidgetTester tester) => tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(TextField),
+            matching: find.byType(GlassSurface),
+          )
+          .first,
+    );
+
+    testWidgets('the input sits above the nav pill with no keyboard', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final pill = tester.getRect(find.bySemanticsLabel('Record').last);
+      expect(inputBar(tester).bottom, lessThan(pill.top));
+    });
+
+    testWidgets('the input floats just above the keyboard', (tester) async {
+      await pumpApp(tester);
+      final pillBefore = tester.getRect(find.bySemanticsLabel('Record').last);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+
+      expect(inputBar(tester).bottom, 844 - 300 - Space.sm);
+      // The pill stays where it was, under the keyboard, instead of
+      // jumping out of the layout.
+      expect(tester.getRect(find.bySemanticsLabel('Record').last), pillBefore);
     });
 
     testWidgets('with nothing transcribed, asking is off', (tester) async {

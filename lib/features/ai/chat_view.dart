@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/chat_controller.dart';
@@ -20,12 +21,10 @@ class ChatView extends ConsumerStatefulWidget {
 
 class _ChatViewState extends ConsumerState<ChatView> {
   final _input = TextEditingController();
-  final _scroll = ScrollController();
 
   @override
   void dispose() {
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -34,14 +33,6 @@ class _ChatViewState extends ConsumerState<ChatView> {
     if (question.trim().isEmpty) return;
     ref.read(chatProvider.notifier).send(question);
     _input.clear();
-  }
-
-  /// Keeps the newest message in view as the answer grows.
-  void _followBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
-    });
   }
 
   Future<void> _pickScope(List<Recording> recordings) async {
@@ -67,15 +58,14 @@ class _ChatViewState extends ConsumerState<ChatView> {
     for (final r in recordings) {
       if (r.id == chat.scopeId) scope = r;
     }
-    ref.listen(chatProvider.select((c) => c.messages), (_, _) {
-      _followBottom();
-    });
-
     final canAsk = recordings.isNotEmpty;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final bottom = keyboard
-        ? Space.sm
-        : MediaQuery.paddingOf(context).bottom + navPillClearance;
+    // Rides on the keyboard as it animates in; otherwise clears the nav pill.
+    final bottom = math.max(
+      MediaQuery.viewInsetsOf(context).bottom + Space.sm,
+      MediaQuery.paddingOf(context).bottom + navPillClearance,
+    );
+    final count = chat.messages.length;
+    final hasError = chat.error != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,32 +89,35 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   focused: scope != null,
                   onSuggestion: _send,
                 )
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.lg,
-                    Space.md,
-                    Space.lg,
-                    Space.md,
+              : RepaintBoundary(
+                  // Reversed, so the newest message stays in view while the
+                  // keyboard opens and while an answer streams in.
+                  child: ListView.builder(
+                    reverse: true,
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.md,
+                      Space.lg,
+                      Space.md,
+                    ),
+                    itemCount: count + (hasError ? 1 : 0),
+                    itemBuilder: (context, i) {
+                      if (hasError && i == 0) {
+                        return _ErrorRow(
+                          message: chat.error!,
+                          onRetry: ref.read(chatProvider.notifier).retry,
+                        );
+                      }
+                      final index = count - 1 - (hasError ? i - 1 : i);
+                      final message = chat.messages[index];
+                      return message.isUser
+                          ? _UserBubble(message.text)
+                          : _AnswerCard(
+                              text: message.text,
+                              arriving: index == count - 1 && chat.streaming,
+                            );
+                    },
                   ),
-                  itemCount:
-                      chat.messages.length + (chat.error == null ? 0 : 1),
-                  itemBuilder: (context, i) {
-                    if (i == chat.messages.length) {
-                      return _ErrorRow(
-                        message: chat.error!,
-                        onRetry: ref.read(chatProvider.notifier).retry,
-                      );
-                    }
-                    final message = chat.messages[i];
-                    final last = i == chat.messages.length - 1;
-                    return message.isUser
-                        ? _UserBubble(message.text)
-                        : _AnswerCard(
-                            text: message.text,
-                            arriving: last && chat.streaming,
-                          );
-                  },
                 ),
         ),
         Padding(
