@@ -19,11 +19,9 @@ def render(size):
     img = Image.new('RGBA', (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.ellipse([0, 0, big - 1, big - 1], fill=g.SAGE)
-    # The glyph takes about half the circle's width, centred.
-    scale = big * 0.52 / g.WIDTH
-    ox = (big - g.WIDTH * scale) / 2
-    oy = (big - g.HEIGHT * scale) / 2
-    stroke = 2.2 * scale
+    # The bars take 44% of the icon's height, centred.
+    (ox, oy), scale = g.centre_transform(big, big * 0.44)
+    stroke = g.STROKE * scale
     white = (255, 255, 255, 255)
     for x, top, bottom in g.bars():
         px = ox + x * scale
@@ -32,8 +30,6 @@ def render(size):
         r = stroke / 2  # round caps
         d.ellipse([px - r, y1 - r, px + r, y1 + r], fill=white)
         d.ellipse([px - r, y2 - r, px + r, y2 + r], fill=white)
-    d.polygon([(ox + x * scale, oy + y * scale) for x, y in g.spark_points()],
-              fill=white)
     return img.resize((size, size), Image.LANCZOS)
 
 

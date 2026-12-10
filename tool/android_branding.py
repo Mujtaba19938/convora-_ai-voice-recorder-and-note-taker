@@ -2,7 +2,7 @@
 
 CI generates the Android project with `flutter create`, which uses Flutter's
 icon and the lowercase project name. This patches the generated project:
-- an adaptive launcher icon (Android 8+) drawn from the in-app logo glyph,
+- an adaptive launcher icon (Android 8+) drawn from the in-app logo's waveform bars,
   with a monochrome layer for Android 13 themed icons;
 - the legacy PNGs from tool/android_icons for older phones;
 - the label "Convora";
@@ -43,16 +43,13 @@ def vector(size, viewport, group):
     )
 
 
-# Status-bar icon: white glyph in 24dp (Android tints it).
+# Status-bar icon: white bars in 24dp, centred (Android tints it).
 write('drawable/ic_stat_convora.xml', vector(
-    24, 24, g.vector_group(2.2, '#FFFFFFFF', (2, 3), 1)))
+    24, 24, g.vector_group('#FFFFFFFF', 24, 18)))
 
-# Adaptive icon foreground: the glyph in the 66dp safe zone of 108dp.
-scale = 56 / g.WIDTH
+# Adaptive icon foreground: the bars centred in the 66dp safe zone of 108dp.
 write('drawable/ic_launcher_foreground.xml', vector(
-    108, 108, g.vector_group(
-        2.2, '#FFFFFFFF',
-        ((108 - g.WIDTH * scale) / 2, (108 - g.HEIGHT * scale) / 2), scale)))
+    108, 108, g.vector_group('#FFFFFFFF', 108, 46)))
 write('values/ic_launcher_background.xml',
       '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
       f'    <color name="ic_launcher_background">{g.SAGE}</color>\n'

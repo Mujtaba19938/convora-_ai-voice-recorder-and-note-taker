@@ -1,13 +1,13 @@
-"""The Convora glyph: four waveform bars and a spark.
+"""The Convora app-icon glyph: four waveform bars, centred.
 
-Same geometry as `_GlyphPainter` in lib/core/widgets/convora_logo.dart,
-drawn in a 20 x 18 box. Shared by the icon scripts.
+Bar positions and heights match `_GlyphPainter` in
+lib/core/widgets/convora_logo.dart (in its 20 x 18 box); the icon leaves out
+the logo's spark. Shared by the icon scripts.
 """
 
-WIDTH = 20.0
 HEIGHT = 18.0
 BAR_HEIGHTS = [0.35, 0.75, 1.0, 0.55]
-SPARK_RADIUS = 3.5
+STROKE = 2.2  # bar width, in glyph units
 SAGE = '#2F5D4E'  # Palette.sage700, the brand colour
 
 
@@ -22,55 +22,36 @@ def bars():
     return out
 
 
-def spark_centre():
-    return (WIDTH - SPARK_RADIUS, SPARK_RADIUS)
+def bars_box(stroke=STROKE):
+    """(left, top, right, bottom) of the bars, round caps included."""
+    b = bars()
+    r = stroke / 2
+    return (min(x for x, _, _ in b) - r, min(t for _, t, _ in b) - r,
+            max(x for x, _, _ in b) + r, max(e for _, _, e in b) + r)
 
 
-def spark_path_data():
-    """SVG / Android path data for the four-point star."""
-    cx, cy = spark_centre()
-    r = SPARK_RADIUS
-    return (
-        f'M{cx:g},{cy - r:g} Q{cx:g},{cy:g} {cx + r:g},{cy:g} '
-        f'Q{cx:g},{cy:g} {cx:g},{cy + r:g} '
-        f'Q{cx:g},{cy:g} {cx - r:g},{cy:g} '
-        f'Q{cx:g},{cy:g} {cx:g},{cy - r:g} Z'
-    )
+def centre_transform(canvas, target_height, stroke=STROKE):
+    """(translate, scale) that makes the bars `target_height` tall and puts
+    their centre at the centre of a square `canvas`."""
+    left, top, right, bottom = bars_box(stroke)
+    scale = target_height / (bottom - top)
+    tx = canvas / 2 - (left + right) / 2 * scale
+    ty = canvas / 2 - (top + bottom) / 2 * scale
+    return (tx, ty), scale
 
 
-def spark_points(steps=24):
-    """The star as a polygon, for raster drawing."""
-    cx, cy = spark_centre()
-    r = SPARK_RADIUS
-    corners = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
-    pts = []
-    for i in range(4):
-        a, b = corners[i], corners[(i + 1) % 4]
-        for s in range(steps):
-            t = s / steps
-            # Quadratic Bezier from a to b with the centre as control point.
-            x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * cx + t * t * b[0]
-            y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * cy + t * t * b[1]
-            pts.append((x, y))
-    return pts
-
-
-def vector_group(stroke_width, color, translate, scale):
-    """An Android vector-drawable <group> drawing the glyph."""
-    tx, ty = translate
+def vector_group(color, canvas, target_height):
+    """An Android vector-drawable <group> drawing the bars, centred."""
+    (tx, ty), scale = centre_transform(canvas, target_height)
     lines = [
-        f'<group android:translateX="{tx:g}" android:translateY="{ty:g}" '
-        f'android:scaleX="{scale:g}" android:scaleY="{scale:g}">'
+        f'<group android:translateX="{tx:.4g}" android:translateY="{ty:.4g}" '
+        f'android:scaleX="{scale:.4g}" android:scaleY="{scale:.4g}">'
     ]
     for x, top, bottom in bars():
         lines.append(
             f'  <path android:pathData="M{x:g},{top:g} L{x:g},{bottom:g}" '
-            f'android:strokeColor="{color}" android:strokeWidth="{stroke_width:g}" '
+            f'android:strokeColor="{color}" android:strokeWidth="{STROKE:g}" '
             'android:strokeLineCap="round"/>'
         )
-    lines.append(
-        f'  <path android:pathData="{spark_path_data()}" '
-        f'android:fillColor="{color}"/>'
-    )
     lines.append('</group>')
     return '\n    '.join(lines)
