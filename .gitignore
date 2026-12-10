@@ -8,3 +8,4 @@ build/
 coverage/
 signing/
 shots/
+__pycache__/

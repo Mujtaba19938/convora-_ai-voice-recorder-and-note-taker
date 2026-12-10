@@ -41,7 +41,7 @@ void main() {
         ..read(backgroundKeeperProvider);
     }
 
-    testWidgets('shows while recording, with the time and Stop', (
+    testWidgets('shows while recording, with the time, Pause and Stop', (
       tester,
     ) async {
       open();
@@ -53,9 +53,10 @@ void main() {
       );
       await tester.pump();
       expect(fakes.background.shown, (
-        title: 'Convora is recording',
+        title: 'Recording',
         text: '01:05',
-        stopLabel: 'Stop and save',
+        toggle: (id: NoticeButtons.pause, label: 'Pause'),
+        stopLabel: 'Stop',
         microphone: true,
       ));
 
@@ -66,7 +67,11 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(fakes.background.shown?.title, 'Recording paused');
+      expect(fakes.background.shown?.title, 'Paused');
+      expect(fakes.background.shown?.toggle, (
+        id: NoticeButtons.resume,
+        label: 'Resume',
+      ));
       expect(fakes.background.starts, 1);
 
       // Gone a little after the recording ends, when nothing else runs.
@@ -91,11 +96,9 @@ void main() {
           .update(id, (r) => r.copyWith(aiStatus: AiStatus.transcribing));
       keeper().track(null);
       await tester.pump(const Duration(minutes: 1));
-      expect(
-        fakes.background.shown?.title,
-        'Convora is working on your recording',
-      );
-      expect(fakes.background.shown?.text, 'Standup · Transcribing…');
+      expect(fakes.background.shown?.title, 'Transcribing');
+      expect(fakes.background.shown?.text, 'Standup');
+      expect(fakes.background.shown?.toggle, isNull);
       expect(fakes.background.shown?.stopLabel, isNull);
 
       container
@@ -167,7 +170,18 @@ void main() {
       await tester.pump();
       expect(fakes.background.shown?.text, '03:00');
 
-      fakes.background.pressStop();
+      // Pause and Resume from the notification drive the recording.
+      fakes.background.press(NoticeButtons.pause);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Paused'), findsOneWidget);
+      expect(fakes.background.shown?.title, 'Paused');
+      fakes.background.press(NoticeButtons.resume);
+      await tester.pump();
+      await tester.pump();
+      expect(fakes.background.shown?.title, 'Recording');
+
+      fakes.background.press(NoticeButtons.stop);
       await tester.pumpAndSettle();
 
       expect(find.text('Name This Recording'), findsNothing);

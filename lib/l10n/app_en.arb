@@ -433,11 +433,10 @@
   "showOriginal": "Original",
   "showConverted": "Converted",
   "transcribeAgain": "Transcribe again",
-  "bgRecordingTitle": "Convora is recording",
-  "bgPausedTitle": "Recording paused",
-  "bgStop": "Stop and save",
-  "bgWorkingTitle": "Convora is working on your recording",
-  "bgWorkingMany": "Convora is working on your recordings ({count})",
+  "bgRecordingTitle": "Recording",
+  "bgPausedTitle": "Paused",
+  "bgStop": "Stop",
+  "bgWorkingMany": "Working on {count} recordings",
   "@bgWorkingMany": {
     "placeholders": {
       "count": {
@@ -450,5 +449,10 @@
   "bgAllow": "Allow",
   "bgSetting": "Recording with the phone locked",
   "bgSettingOn": "Allowed. Some phones also need Convora set to \"No restrictions\" in battery settings.",
-  "bgSettingOff": "Not allowed: recording stops when the screen turns off. Tap to allow."
+  "bgSettingOff": "Not allowed: recording stops when the screen turns off. Tap to allow.",
+  "bgPause": "Pause",
+  "bgResume": "Resume",
+  "bgTranscribingTitle": "Transcribing",
+  "bgSummarizingTitle": "Summarizing",
+  "bgConvertingTitle": "Converting"
 }

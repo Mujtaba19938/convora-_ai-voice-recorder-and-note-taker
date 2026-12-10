@@ -939,20 +939,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get transcribeAgain => 'إعادة النسخ';
 
   @override
-  String get bgRecordingTitle => 'Convora يسجّل الآن';
+  String get bgRecordingTitle => 'جارٍ التسجيل';
 
   @override
-  String get bgPausedTitle => 'التسجيل متوقف مؤقتًا';
+  String get bgPausedTitle => 'متوقف مؤقتًا';
 
   @override
-  String get bgStop => 'إيقاف وحفظ';
-
-  @override
-  String get bgWorkingTitle => 'Convora يعالج تسجيلك';
+  String get bgStop => 'إيقاف';
 
   @override
   String bgWorkingMany(int count) {
-    return 'Convora يعالج تسجيلاتك ($count)';
+    return 'جارٍ العمل على $count تسجيلات';
   }
 
   @override
@@ -975,4 +972,19 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get bgSettingOff =>
       'غير مسموح: يتوقف التسجيل عند إطفاء الشاشة. اضغط للسماح.';
+
+  @override
+  String get bgPause => 'إيقاف مؤقت';
+
+  @override
+  String get bgResume => 'متابعة';
+
+  @override
+  String get bgTranscribingTitle => 'جارٍ النسخ';
+
+  @override
+  String get bgSummarizingTitle => 'جارٍ التلخيص';
+
+  @override
+  String get bgConvertingTitle => 'جارٍ التحويل';
 }

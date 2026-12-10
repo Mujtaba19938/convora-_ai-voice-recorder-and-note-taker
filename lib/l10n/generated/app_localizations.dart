@@ -1798,31 +1798,25 @@ abstract class AppLocalizations {
   /// No description provided for @bgRecordingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Convora is recording'**
+  /// **'Recording'**
   String get bgRecordingTitle;
 
   /// No description provided for @bgPausedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recording paused'**
+  /// **'Paused'**
   String get bgPausedTitle;
 
   /// No description provided for @bgStop.
   ///
   /// In en, this message translates to:
-  /// **'Stop and save'**
+  /// **'Stop'**
   String get bgStop;
-
-  /// No description provided for @bgWorkingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Convora is working on your recording'**
-  String get bgWorkingTitle;
 
   /// No description provided for @bgWorkingMany.
   ///
   /// In en, this message translates to:
-  /// **'Convora is working on your recordings ({count})'**
+  /// **'Working on {count} recordings'**
   String bgWorkingMany(int count);
 
   /// No description provided for @bgSheetTitle.
@@ -1860,6 +1854,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not allowed: recording stops when the screen turns off. Tap to allow.'**
   String get bgSettingOff;
+
+  /// No description provided for @bgPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get bgPause;
+
+  /// No description provided for @bgResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get bgResume;
+
+  /// No description provided for @bgTranscribingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing'**
+  String get bgTranscribingTitle;
+
+  /// No description provided for @bgSummarizingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarizing'**
+  String get bgSummarizingTitle;
+
+  /// No description provided for @bgConvertingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting'**
+  String get bgConvertingTitle;
 }
 
 class _AppLocalizationsDelegate

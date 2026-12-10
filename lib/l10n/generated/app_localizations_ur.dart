@@ -937,20 +937,17 @@ class AppLocalizationsUr extends AppLocalizations {
   String get transcribeAgain => 'دوبارہ ٹرانسکرائب کریں';
 
   @override
-  String get bgRecordingTitle => 'Convora ریکارڈ کر رہا ہے';
+  String get bgRecordingTitle => 'ریکارڈنگ جاری ہے';
 
   @override
-  String get bgPausedTitle => 'ریکارڈنگ رکی ہوئی ہے';
+  String get bgPausedTitle => 'رکی ہوئی ہے';
 
   @override
-  String get bgStop => 'روکیں اور محفوظ کریں';
-
-  @override
-  String get bgWorkingTitle => 'Convora آپ کی ریکارڈنگ پر کام کر رہا ہے';
+  String get bgStop => 'روکیں';
 
   @override
   String bgWorkingMany(int count) {
-    return 'Convora آپ کی ریکارڈنگز پر کام کر رہا ہے ($count)';
+    return '$count ریکارڈنگز پر کام جاری ہے';
   }
 
   @override
@@ -973,4 +970,19 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get bgSettingOff =>
       'اجازت نہیں: اسکرین بند ہونے پر ریکارڈنگ رک جاتی ہے۔ اجازت کے لیے ٹیپ کریں۔';
+
+  @override
+  String get bgPause => 'وقفہ';
+
+  @override
+  String get bgResume => 'جاری رکھیں';
+
+  @override
+  String get bgTranscribingTitle => 'ٹرانسکرائب ہو رہا ہے';
+
+  @override
+  String get bgSummarizingTitle => 'خلاصہ بن رہا ہے';
+
+  @override
+  String get bgConvertingTitle => 'تبدیل ہو رہا ہے';
 }

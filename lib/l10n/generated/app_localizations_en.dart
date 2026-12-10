@@ -949,20 +949,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcribeAgain => 'Transcribe again';
 
   @override
-  String get bgRecordingTitle => 'Convora is recording';
+  String get bgRecordingTitle => 'Recording';
 
   @override
-  String get bgPausedTitle => 'Recording paused';
+  String get bgPausedTitle => 'Paused';
 
   @override
-  String get bgStop => 'Stop and save';
-
-  @override
-  String get bgWorkingTitle => 'Convora is working on your recording';
+  String get bgStop => 'Stop';
 
   @override
   String bgWorkingMany(int count) {
-    return 'Convora is working on your recordings ($count)';
+    return 'Working on $count recordings';
   }
 
   @override
@@ -985,4 +982,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bgSettingOff =>
       'Not allowed: recording stops when the screen turns off. Tap to allow.';
+
+  @override
+  String get bgPause => 'Pause';
+
+  @override
+  String get bgResume => 'Resume';
+
+  @override
+  String get bgTranscribingTitle => 'Transcribing';
+
+  @override
+  String get bgSummarizingTitle => 'Summarizing';
+
+  @override
+  String get bgConvertingTitle => 'Converting';
 }

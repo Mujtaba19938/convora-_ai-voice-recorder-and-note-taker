@@ -64,6 +64,15 @@ jobs:
           grep -q 'foregroundServiceType="microphone|dataSync"' "$manifest"
           grep -q 'android:stopWithTask="true"' "$manifest"
 
+      # Convora's own icon, name and notification icon instead of Flutter's.
+      - name: Brand the Android app
+        run: |
+          python3 tool/android_branding.py android/app/src/main
+          grep -q 'android:label="Convora"' android/app/src/main/AndroidManifest.xml
+          grep -q 'com.convora.notification_icon' android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f android/app/src/main/res/drawable/ic_stat_convora.xml
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).

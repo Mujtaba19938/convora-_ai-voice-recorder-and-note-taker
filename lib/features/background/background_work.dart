@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -9,8 +10,22 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
-/// The id of the notification's Stop button.
-const String stopButtonId = 'stop';
+/// Ids of the notification's buttons.
+abstract final class NoticeButtons {
+  static const pause = 'pause';
+  static const resume = 'resume';
+  static const stop = 'stop';
+}
+
+/// A notification button: what it sends back, and what it says.
+typedef NoticeButton = ({String id, String label});
+
+/// The manifest meta-data that names the status-bar icon (see
+/// tool/android_branding.py).
+const String _iconMetaData = 'com.convora.notification_icon';
+
+/// Convora's sage, for the icon circle and accents.
+const Color _brand = Color(0xFF2F5D4E);
 
 /// Android's ongoing notification that lets Convora keep the microphone and
 /// network while the phone is locked.
@@ -20,13 +35,16 @@ abstract interface class BackgroundService {
     required String title,
     required String text,
     required bool microphone,
+    NoticeButton? toggle,
     String? stopLabel,
   });
 
-  /// Changes the notification; a null [stopLabel] hides the Stop button.
+  /// Changes the notification; a null [toggle] or [stopLabel] hides that
+  /// button.
   Future<void> update({
     required String title,
     required String text,
+    NoticeButton? toggle,
     String? stopLabel,
   });
 
@@ -35,8 +53,8 @@ abstract interface class BackgroundService {
   /// Whether Android still runs the service.
   Future<bool> isRunning();
 
-  /// Presses of the notification's Stop button.
-  Stream<void> get stopPresses;
+  /// Ids of pressed notification buttons; see [NoticeButtons].
+  Stream<String> get buttonPresses;
 }
 
 /// Runs in the service's own isolate; only passes button presses back.
@@ -84,18 +102,31 @@ class PluginBackgroundService implements BackgroundService {
     );
   }
 
-  final _presses = StreamController<void>.broadcast();
+  final _presses = StreamController<String>.broadcast();
 
   void _onData(Object data) {
-    if (data == stopButtonId) _presses.add(null);
+    if (data is String) _presses.add(data);
   }
 
   @override
-  Stream<void> get stopPresses => _presses.stream;
+  Stream<String> get buttonPresses => _presses.stream;
 
-  List<NotificationButton> _buttons(String? stopLabel) => [
+  static const _icon = NotificationIcon(
+    metaDataName: _iconMetaData,
+    backgroundColor: _brand,
+  );
+
+  List<NotificationButton> _buttons(
+    NoticeButton? toggle,
+    String? stopLabel,
+  ) => [
+    if (toggle != null) NotificationButton(id: toggle.id, text: toggle.label),
     if (stopLabel != null)
-      NotificationButton(id: stopButtonId, text: stopLabel),
+      NotificationButton(
+        id: NoticeButtons.stop,
+        text: stopLabel,
+        textColor: _brand,
+      ),
   ];
 
   @override
@@ -103,6 +134,7 @@ class PluginBackgroundService implements BackgroundService {
     required String title,
     required String text,
     required bool microphone,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {
     final result = await FlutterForegroundTask.startService(
@@ -112,7 +144,8 @@ class PluginBackgroundService implements BackgroundService {
       ],
       notificationTitle: title,
       notificationText: text,
-      notificationButtons: _buttons(stopLabel),
+      notificationIcon: _icon,
+      notificationButtons: _buttons(toggle, stopLabel),
       callback: backgroundTaskCallback,
     );
     if (result case ServiceRequestFailure(:final error)) {
@@ -124,12 +157,14 @@ class PluginBackgroundService implements BackgroundService {
   Future<void> update({
     required String title,
     required String text,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {
     final result = await FlutterForegroundTask.updateService(
       notificationTitle: title,
       notificationText: text,
-      notificationButtons: _buttons(stopLabel),
+      notificationIcon: _icon,
+      notificationButtons: _buttons(toggle, stopLabel),
     );
     if (result case ServiceRequestFailure(:final error)) {
       throw StateError('$error');
@@ -154,6 +189,7 @@ class NoBackgroundService implements BackgroundService {
     required String title,
     required String text,
     required bool microphone,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {}
 
@@ -161,6 +197,7 @@ class NoBackgroundService implements BackgroundService {
   Future<void> update({
     required String title,
     required String text,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {}
 
@@ -171,15 +208,22 @@ class NoBackgroundService implements BackgroundService {
   Future<bool> isRunning() async => false;
 
   @override
-  Stream<void> get stopPresses => const Stream.empty();
+  Stream<String> get buttonPresses => const Stream.empty();
 }
 
 /// Records what the app asked of the notification: for tests.
 class FakeBackgroundService implements BackgroundService {
-  final _presses = StreamController<void>.broadcast();
+  final _presses = StreamController<String>.broadcast();
 
   /// The notification as shown now; null when there is none.
-  ({String title, String text, String? stopLabel, bool microphone})? shown;
+  ({
+    String title,
+    String text,
+    NoticeButton? toggle,
+    String? stopLabel,
+    bool microphone,
+  })?
+  shown;
   int starts = 0;
   int stops = 0;
   bool failStart = false;
@@ -187,14 +231,15 @@ class FakeBackgroundService implements BackgroundService {
   /// Simulates Android stopping the service on its own.
   void killBySystem() => shown = null;
 
-  /// Simulates a press of the notification's Stop button.
-  void pressStop() => _presses.add(null);
+  /// Simulates a press of a notification button; see [NoticeButtons].
+  void press(String id) => _presses.add(id);
 
   @override
   Future<void> start({
     required String title,
     required String text,
     required bool microphone,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {
     starts++;
@@ -202,6 +247,7 @@ class FakeBackgroundService implements BackgroundService {
     shown = (
       title: title,
       text: text,
+      toggle: toggle,
       stopLabel: stopLabel,
       microphone: microphone,
     );
@@ -211,6 +257,7 @@ class FakeBackgroundService implements BackgroundService {
   Future<void> update({
     required String title,
     required String text,
+    NoticeButton? toggle,
     String? stopLabel,
   }) async {
     final now = shown;
@@ -218,6 +265,7 @@ class FakeBackgroundService implements BackgroundService {
     shown = (
       title: title,
       text: text,
+      toggle: toggle,
       stopLabel: stopLabel,
       microphone: now.microphone,
     );
@@ -233,7 +281,7 @@ class FakeBackgroundService implements BackgroundService {
   Future<bool> isRunning() async => shown != null;
 
   @override
-  Stream<void> get stopPresses => _presses.stream;
+  Stream<String> get buttonPresses => _presses.stream;
 }
 
 bool get _onAndroid =>
@@ -358,7 +406,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
   RecordingState? _recording;
   bool _running = false;
   bool _microphone = false;
-  ({String title, String text, String? stopLabel})? _last;
+  ({String title, String text, NoticeButton? toggle, String? stopLabel})? _last;
   Future<void> _queue = Future.value();
   Timer? _stopTimer;
 
@@ -382,8 +430,6 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
     return BackgroundJob.none;
   }
 
-  /// Called by the recording screen's controller on every change; null when
-  /// the screen closes.
   /// Starts the notification again if Android stopped it, e.g. on coming
   /// back to the app.
   void recheck() {
@@ -395,6 +441,8 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
     });
   }
 
+  /// Called by the recording screen's controller on every change; null when
+  /// the screen closes.
   void track(RecordingState? recording) {
     if (!ref.mounted) return;
     _recording = recording;
@@ -409,28 +457,36 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
         .where((r) => r.isProcessing)
         .toList();
     final BackgroundJob job;
-    final ({String title, String text, String? stopLabel})? notice;
+    final ({
+      String title,
+      String text,
+      NoticeButton? toggle,
+      String? stopLabel,
+    })?
+    notice;
     if (recording != null && recording.isActive) {
       final paused = !recording.isRecording;
       job = paused ? BackgroundJob.paused : BackgroundJob.recording;
       notice = (
         title: paused ? l.bgPausedTitle : l.bgRecordingTitle,
         text: formatClock(recording.elapsed),
+        toggle: paused
+            ? (id: NoticeButtons.resume, label: l.bgResume)
+            : (id: NoticeButtons.pause, label: l.bgPause),
         stopLabel: l.bgStop,
       );
     } else if (busy.isNotEmpty) {
       job = BackgroundJob.processing;
       final first = busy.first;
       final step = switch (first.aiStatus) {
-        AiStatus.rewriting => l.statusRewriting,
-        AiStatus.summarizing => l.statusSummarizing,
-        _ => l.statusTranscribing,
+        AiStatus.rewriting => l.bgConvertingTitle,
+        AiStatus.summarizing => l.bgSummarizingTitle,
+        _ => l.bgTranscribingTitle,
       };
       notice = (
-        title: busy.length == 1
-            ? l.bgWorkingTitle
-            : l.bgWorkingMany(busy.length),
-        text: '${first.name} · $step',
+        title: busy.length == 1 ? step : l.bgWorkingMany(busy.length),
+        text: busy.length == 1 ? first.name : '${first.name} · $step',
+        toggle: null,
         stopLabel: null,
       );
     } else {
@@ -442,7 +498,8 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
   }
 
   void _apply(
-    ({String title, String text, String? stopLabel})? notice, {
+    ({String title, String text, NoticeButton? toggle, String? stopLabel})?
+    notice, {
     required bool microphone,
   }) {
     if (notice == null) {
@@ -476,6 +533,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
         await _service.update(
           title: latest.title,
           text: latest.text,
+          toggle: latest.toggle,
           stopLabel: latest.stopLabel,
         );
       } else {
@@ -486,6 +544,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
           await _service.start(
             title: latest.title,
             text: latest.text,
+            toggle: latest.toggle,
             stopLabel: latest.stopLabel,
             microphone: microphone,
           );

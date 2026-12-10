@@ -26,7 +26,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   RecordingController get _controller =>
       ref.read(recordingControllerProvider.notifier);
 
-  StreamSubscription<void>? _stopPresses;
+  StreamSubscription<String>? _buttonPresses;
 
   /// Whether a stop is under way, so a second one is ignored.
   bool _stopping = false;
@@ -35,10 +35,10 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _stopPresses = ref
+    _buttonPresses = ref
         .read(backgroundServiceProvider)
-        .stopPresses
-        .listen((_) => unawaited(_stopFromNotification()));
+        .buttonPresses
+        .listen(_onNotificationButton);
     // Start once the provider is live; autoDispose keeps it scoped here.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_controller.start());
@@ -47,7 +47,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
 
   @override
   void dispose() {
-    unawaited(_stopPresses?.cancel());
+    unawaited(_buttonPresses?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -58,6 +58,17 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     if (state == AppLifecycleState.resumed) {
       ref.read(backgroundKeeperProvider.notifier).recheck();
       unawaited(_controller.retryIfBlocked());
+    }
+  }
+
+  void _onNotificationButton(String id) {
+    switch (id) {
+      case NoticeButtons.pause:
+        _controller.pause();
+      case NoticeButtons.resume:
+        _controller.resume();
+      case NoticeButtons.stop:
+        unawaited(_stopFromNotification());
     }
   }
 
