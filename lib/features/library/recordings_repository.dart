@@ -381,6 +381,10 @@ class RecordingsRepository extends Notifier<List<Recording>> {
 
   SyncState _sync = const SyncState();
   bool _loaded = false;
+  final _ready = Completer<void>();
+
+  /// Completes once the saved recordings have loaded.
+  Future<void> get ready => _ready.future;
   bool _syncing = false;
   bool _again = false;
   bool _pullWanted = false;
@@ -412,6 +416,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
       deleted: {...sync.deleted, ..._sync.deleted},
     );
     _loaded = true;
+    if (!_ready.isCompleted) _ready.complete();
     await _onUser(ref.read(authProvider));
   }
 
@@ -615,6 +620,25 @@ class RecordingsRepository extends Notifier<List<Recording>> {
       if (r.id == id) return r;
     }
     return null;
+  }
+
+  /// Replaces action item [index] of recording [id] with `change(item)`;
+  /// no-op if either is gone.
+  void updateTask(
+    String id,
+    int index,
+    ActionItem Function(ActionItem a) change,
+  ) {
+    final summary = byId(id)?.summary;
+    if (summary == null || index < 0 || index >= summary.actionItems.length) {
+      return;
+    }
+    final items = [...summary.actionItems];
+    items[index] = change(items[index]);
+    update(
+      id,
+      (r) => r.copyWith(summary: summary.copyWith(actionItems: items)),
+    );
   }
 
   /// Replaces the recording [id] with `change(recording)`; no-op if it's gone.

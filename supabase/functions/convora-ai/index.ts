@@ -5,8 +5,9 @@
 //        field "language" (ISO 639-1; omit to detect; a Hindi guess is
 //        redone as Urdu)
 //        -> { text, language, durationSec }
-//   POST /convora-ai/summarize   JSON { transcript, name?, style?, useCases? }
-//        -> { title, overview, keyPoints, actionItems }
+//   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
+//        useCases? } -> { title, overview, keyPoints, tasks: [{ text, due }],
+//        actionItems } (actionItems: the task texts, for apps before 0.12)
 //   POST /convora-ai/rewrite     JSON { transcript, target: roman_urdu |
 //        urdu | english } -> { text }
 //   POST /convora-ai/chat        JSON { messages, recordings, scope, today? }
@@ -527,13 +528,30 @@ const SUMMARY_SCHEMA = {
       items: { type: "string" },
       description: "The main points, one sentence each.",
     },
-    actionItems: {
+    tasks: {
       type: "array",
-      items: { type: "string" },
+      items: {
+        type: "object",
+        properties: {
+          text: {
+            type: "string",
+            description: "The task, decision to act on or follow-up, one sentence.",
+          },
+          due: {
+            anyOf: [{ type: "string" }, { type: "null" }],
+            description:
+              "When it is due, if the speaker said so: \"YYYY-MM-DD\", or " +
+              "\"YYYY-MM-DDTHH:MM\" (24-hour) when a time was said too. " +
+              "null when no day or time was said.",
+          },
+        },
+        required: ["text", "due"],
+        additionalProperties: false,
+      },
       description: "Tasks, decisions to act on or follow-ups that were said.",
     },
   },
-  required: ["title", "overview", "keyPoints", "actionItems"],
+  required: ["title", "overview", "keyPoints", "tasks"],
   additionalProperties: false,
 } as const;
 
@@ -584,8 +602,12 @@ const SYSTEM_PROMPT =
   "You summarize transcripts of voice recordings for Convora, a note-taking app. " +
   "The transcript comes from speech recognition, so it can contain misheard words; " +
   "read through them for the intended meaning. " +
-  "Use only what was said. Leave keyPoints or actionItems empty rather than " +
+  "Use only what was said. Leave keyPoints or tasks empty rather than " +
   "inventing anything, and keep at most 8 items in each. " +
+  "For each task's due date, resolve words like \"tomorrow\", \"Friday\", " +
+  "\"kal\", \"parson\" or \"next week\" against the date the recording was " +
+  "made (given below); \"kal\" about a task means tomorrow. Give a time only " +
+  "when one was said. Never guess a date that wasn't said. " +
   "Write in the language the speaker used.";
 
 let anthropic: Anthropic | null = null;
@@ -597,6 +619,7 @@ async function summarize(req: Request): Promise<Response> {
   let body: {
     transcript?: unknown;
     name?: unknown;
+    recordedAt?: unknown;
     style?: unknown;
     useCases?: unknown;
   };
@@ -607,6 +630,9 @@ async function summarize(req: Request): Promise<Response> {
   }
   const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
   const name = typeof body.name === "string" ? body.name.slice(0, 200) : "";
+  const recordedAt = typeof body.recordedAt === "string"
+    ? body.recordedAt.slice(0, 40)
+    : "";
   if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
   if (transcript.length > MAX_TRANSCRIPT_CHARS) {
     return fail(413, "too_large", "Transcript is too long to summarize.");
@@ -627,7 +653,9 @@ async function summarize(req: Request): Promise<Response> {
       messages: [{
         role: "user",
         content:
-          (name ? `Recording name: ${name}\n\n` : "") +
+          (name ? `Recording name: ${name}\n` : "") +
+          (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
+          (name || recordedAt ? "\n" : "") +
           `<transcript>\n${transcript}\n</transcript>`,
       }],
     });
@@ -645,9 +673,15 @@ async function summarize(req: Request): Promise<Response> {
       title: string;
       overview: string;
       keyPoints: string[];
-      actionItems: string[];
+      tasks: { text: string; due: string | null }[];
     };
-    return json(parsed);
+    const due = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+    const tasks = parsed.tasks.map((t) => ({
+      text: t.text,
+      due: typeof t.due === "string" && due.test(t.due) ? t.due : null,
+    }));
+    // actionItems keeps 0.11 apps working; newer apps read tasks.
+    return json({ ...parsed, tasks, actionItems: tasks.map((t) => t.text) });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) {
       console.error("anthropic: key rejected");

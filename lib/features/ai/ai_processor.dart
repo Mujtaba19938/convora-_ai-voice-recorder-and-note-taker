@@ -65,7 +65,11 @@ class AiProcessor extends Notifier<Set<String>> {
         }
       }
       _set(id, AiStatus.summarizing);
-      final summary = await ai.summarize(text, name: recording.name);
+      final summary = await ai.summarize(
+        text,
+        name: recording.name,
+        recordedAt: recording.createdAt,
+      );
       if (!ref.mounted) return;
       _repo.update(
         id,

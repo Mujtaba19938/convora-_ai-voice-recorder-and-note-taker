@@ -997,4 +997,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bgConvertingTitle => 'Converting';
+
+  @override
+  String get todosTitle => 'To-dos';
+
+  @override
+  String todosOpenCount(int count) {
+    return '$count open to-dos';
+  }
+
+  @override
+  String get todosEmpty =>
+      'No to-dos yet.\nAction items from your recordings show up here.';
+
+  @override
+  String get todosOverdue => 'Overdue';
+
+  @override
+  String get todosToday => 'Today';
+
+  @override
+  String get todosUpcoming => 'Upcoming';
+
+  @override
+  String get todosNoDate => 'No date';
+
+  @override
+  String todosDone(int count) {
+    return 'Done ($count)';
+  }
+
+  @override
+  String get dueToday => 'Today';
+
+  @override
+  String get dueTomorrow => 'Tomorrow';
+
+  @override
+  String dayAndTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String get markDone => 'Mark done';
+
+  @override
+  String get markNotDone => 'Mark not done';
+
+  @override
+  String get setReminder => 'Set reminder';
+
+  @override
+  String get changeReminder => 'Change reminder';
+
+  @override
+  String get removeReminder => 'Remove reminder';
+
+  @override
+  String reminderAt(String when) {
+    return 'Reminder: $when';
+  }
+
+  @override
+  String reminderSet(String when) {
+    return 'I\'ll remind you $when.';
+  }
+
+  @override
+  String get reminderInPast => 'Pick a time that hasn\'t passed yet.';
+
+  @override
+  String get remindersBlocked =>
+      'Notifications are off for Convora, so it can\'t remind you. Turn them on in settings.';
+
+  @override
+  String reminderFrom(String name) {
+    return 'From \"$name\"';
+  }
+
+  @override
+  String get remindersChannel => 'Reminders';
+
+  @override
+  String fromRecording(String name) {
+    return 'From $name';
+  }
 }

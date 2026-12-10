@@ -176,7 +176,7 @@ void main() {
         title: 'T',
         overview: 'O',
         keyPoints: ['k'],
-        actionItems: ['a'],
+        actionItems: [ActionItem(text: 'a')],
       );
       expect(s.toPlainText(), 'T\n\nO\n\nKey points\n• k\n\nAction items\n• a');
     });

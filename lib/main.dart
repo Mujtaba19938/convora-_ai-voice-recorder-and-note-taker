@@ -8,11 +8,17 @@ import 'package:convora/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settingsStore = SharedPrefsSettingsStore();
-  final (settings, auth) = await (settingsStore.load(), _initAuth()).wait;
+  final (settings, auth, _) = await (
+    settingsStore.load(),
+    _initAuth(),
+    // Dates on to-dos in Urdu and Arabic.
+    initializeDateFormatting(),
+  ).wait;
   runApp(
     ProviderScope(
       overrides: [

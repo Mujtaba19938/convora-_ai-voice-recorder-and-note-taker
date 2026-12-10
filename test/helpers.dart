@@ -7,6 +7,7 @@ import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -73,6 +74,7 @@ class Fakes {
   final probe = FakeAudioProbe();
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
+  final reminders = FakeReminderScheduler();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -90,5 +92,6 @@ class Fakes {
     audioProbeProvider.overrideWithValue(probe),
     backgroundServiceProvider.overrideWithValue(background),
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
+    reminderSchedulerProvider.overrideWithValue(reminders),
   ];
 }

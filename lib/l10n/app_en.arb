@@ -454,5 +454,80 @@
   "bgResume": "Resume",
   "bgTranscribingTitle": "Transcribing",
   "bgSummarizingTitle": "Summarizing",
-  "bgConvertingTitle": "Converting"
+  "bgConvertingTitle": "Converting",
+  "todosTitle": "To-dos",
+  "todosOpenCount": "{count} open to-dos",
+  "@todosOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todosEmpty": "No to-dos yet.\nAction items from your recordings show up here.",
+  "todosOverdue": "Overdue",
+  "todosToday": "Today",
+  "todosUpcoming": "Upcoming",
+  "todosNoDate": "No date",
+  "todosDone": "Done ({count})",
+  "@todosDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dueToday": "Today",
+  "dueTomorrow": "Tomorrow",
+  "dayAndTime": "{day}, {time}",
+  "@dayAndTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "markDone": "Mark done",
+  "markNotDone": "Mark not done",
+  "setReminder": "Set reminder",
+  "changeReminder": "Change reminder",
+  "removeReminder": "Remove reminder",
+  "reminderAt": "Reminder: {when}",
+  "@reminderAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderSet": "I'll remind you {when}.",
+  "@reminderSet": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderInPast": "Pick a time that hasn't passed yet.",
+  "remindersBlocked": "Notifications are off for Convora, so it can't remind you. Turn them on in settings.",
+  "reminderFrom": "From \"{name}\"",
+  "@reminderFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersChannel": "Reminders",
+  "fromRecording": "From {name}",
+  "@fromRecording": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -73,6 +73,17 @@ jobs:
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -f android/app/src/main/res/drawable/ic_stat_convora.xml
 
+      # To-do reminders: the plugin's receivers, desugaring, and keeping the
+      # notification icon through resource shrinking.
+      - name: Allow scheduled reminders
+        run: |
+          python3 tool/android_reminders.py android/app
+          grep -q 'ScheduledNotificationBootReceiver' android/app/src/main/AndroidManifest.xml
+          grep -q 'RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
+          grep -q 'isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
+          grep -q 'desugar_jdk_libs' android/app/build.gradle.kts
+          test -f android/app/src/main/res/raw/keep.xml
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).
@@ -146,5 +157,5 @@ jobs:
           make_latest: true
           files: convora.apk
           body: |
-            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, and recording with the phone locked.
+            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, recording with the phone locked, and to-dos with reminders.
             Signed with the Convora release key: enable "Install unknown apps" to sideload.

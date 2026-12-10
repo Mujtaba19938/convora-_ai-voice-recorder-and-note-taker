@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
+import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
+import 'package:convora/features/reminders/reminders.dart';
+import 'package:convora/features/reminders/todos_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
@@ -64,6 +69,7 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
             FadeTransition(opacity: animation, child: child),
       ),
     ),
+    GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
     GoRoute(
       path: '/recording/:id',
       builder: (_, state) =>
@@ -92,7 +98,15 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
       ..listenManual(
         settingsProvider.select((s) => s.onboardingDone),
         (_, _) => _refresh.value++,
-      );
+      )
+      // A tapped reminder opens its recording.
+      ..listenManual(reminderKeeperProvider, (_, id) {
+        if (id == null) return;
+        ref.read(reminderKeeperProvider.notifier).opened();
+        if (ref.read(recordingsProvider.notifier).byId(id) != null) {
+          unawaited(_router.push('/recording/$id'));
+        }
+      }, fireImmediately: true);
   }
 
   @override

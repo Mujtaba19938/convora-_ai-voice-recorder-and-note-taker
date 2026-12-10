@@ -987,4 +987,88 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bgConvertingTitle => 'جارٍ التحويل';
+
+  @override
+  String get todosTitle => 'المهام';
+
+  @override
+  String todosOpenCount(int count) {
+    return '$count مهام مفتوحة';
+  }
+
+  @override
+  String get todosEmpty => 'لا مهام بعد.\nستظهر هنا المهام من تسجيلاتك.';
+
+  @override
+  String get todosOverdue => 'متأخرة';
+
+  @override
+  String get todosToday => 'اليوم';
+
+  @override
+  String get todosUpcoming => 'القادمة';
+
+  @override
+  String get todosNoDate => 'بلا تاريخ';
+
+  @override
+  String todosDone(int count) {
+    return 'المنجزة ($count)';
+  }
+
+  @override
+  String get dueToday => 'اليوم';
+
+  @override
+  String get dueTomorrow => 'غدًا';
+
+  @override
+  String dayAndTime(String day, String time) {
+    return '$day، $time';
+  }
+
+  @override
+  String get markDone => 'وضع علامة كمنجزة';
+
+  @override
+  String get markNotDone => 'إلغاء علامة الإنجاز';
+
+  @override
+  String get setReminder => 'ضبط تذكير';
+
+  @override
+  String get changeReminder => 'تغيير التذكير';
+
+  @override
+  String get removeReminder => 'إزالة التذكير';
+
+  @override
+  String reminderAt(String when) {
+    return 'تذكير: $when';
+  }
+
+  @override
+  String reminderSet(String when) {
+    return 'سأذكّرك $when.';
+  }
+
+  @override
+  String get reminderInPast => 'اختر وقتًا لم يمضِ بعد.';
+
+  @override
+  String get remindersBlocked =>
+      'الإشعارات متوقفة لـ Convora، فلا يمكنه تذكيرك. فعّلها من الإعدادات.';
+
+  @override
+  String reminderFrom(String name) {
+    return 'من \"$name\"';
+  }
+
+  @override
+  String get remindersChannel => 'التذكيرات';
+
+  @override
+  String fromRecording(String name) {
+    return 'من $name';
+  }
 }

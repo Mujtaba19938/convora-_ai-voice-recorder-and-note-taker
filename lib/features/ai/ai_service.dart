@@ -20,7 +20,13 @@ abstract interface class AiService {
   /// for the spoken language, or null to detect it.
   Future<String> transcribe(String audioPath, {String? language});
 
-  Future<AiSummary> summarize(String transcript, {String? name});
+  /// Summarizes [transcript]. [recordedAt] lets the AI turn "Friday" or
+  /// "kal" into a due date.
+  Future<AiSummary> summarize(
+    String transcript, {
+    String? name,
+    DateTime? recordedAt,
+  });
 
   /// Writes [transcript] out again as [target]: `roman_urdu`, `urdu` or
   /// `english` (see [TranscriptScript.target]).
@@ -135,7 +141,11 @@ class HttpAiService implements AiService {
   }
 
   @override
-  Future<AiSummary> summarize(String transcript, {String? name}) async {
+  Future<AiSummary> summarize(
+    String transcript, {
+    String? name,
+    DateTime? recordedAt,
+  }) async {
     final headers = {...await _auth(), 'Content-Type': 'application/json'};
     final prefs = _preferences?.call();
     final response = await _send(
@@ -145,6 +155,7 @@ class HttpAiService implements AiService {
         body: jsonEncode({
           'transcript': transcript,
           'name': ?name,
+          if (recordedAt != null) 'recordedAt': chatDate(recordedAt),
           if (prefs != null) ...{
             'style': prefs.style.name,
             'useCases': [for (final u in prefs.useCases) u.name],
@@ -301,8 +312,11 @@ class UnconfiguredAiService implements AiService {
       Future.error(const AiNotConfigured());
 
   @override
-  Future<AiSummary> summarize(String transcript, {String? name}) =>
-      Future.error(const AiNotConfigured());
+  Future<AiSummary> summarize(
+    String transcript, {
+    String? name,
+    DateTime? recordedAt,
+  }) => Future.error(const AiNotConfigured());
 
   @override
   Future<String> rewrite(String transcript, String target) =>
@@ -323,7 +337,7 @@ class FakeAiService implements AiService {
     title: 'Beta launch plan',
     overview: 'The team agreed to ship the beta on Friday.',
     keyPoints: ['Beta ships Friday'],
-    actionItems: ['Prepare release notes'],
+    actionItems: [ActionItem(text: 'Prepare release notes')],
   );
 
   /// Thrown by the next call to the matching method, then cleared.
@@ -336,6 +350,9 @@ class FakeAiService implements AiService {
 
   /// What summarize was given, in order.
   final summarized = <String>[];
+
+  /// The recordedAt each summarize call was given.
+  final summarizedAt = <DateTime?>[];
 
   /// When set, calls wait for it to complete before answering.
   Completer<void>? gate;
@@ -359,9 +376,14 @@ class FakeAiService implements AiService {
   }
 
   @override
-  Future<AiSummary> summarize(String transcript, {String? name}) async {
+  Future<AiSummary> summarize(
+    String transcript, {
+    String? name,
+    DateTime? recordedAt,
+  }) async {
     calls.add('summarize');
     summarized.add(transcript);
+    summarizedAt.add(recordedAt);
     await gate?.future;
     final error = summarizeError;
     if (error != null) {

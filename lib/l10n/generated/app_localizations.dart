@@ -1884,6 +1884,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Converting'**
   String get bgConvertingTitle;
+
+  /// No description provided for @todosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To-dos'**
+  String get todosTitle;
+
+  /// No description provided for @todosOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open to-dos'**
+  String todosOpenCount(int count);
+
+  /// No description provided for @todosEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No to-dos yet.\nAction items from your recordings show up here.'**
+  String get todosEmpty;
+
+  /// No description provided for @todosOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get todosOverdue;
+
+  /// No description provided for @todosToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todosToday;
+
+  /// No description provided for @todosUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get todosUpcoming;
+
+  /// No description provided for @todosNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get todosNoDate;
+
+  /// No description provided for @todosDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ({count})'**
+  String todosDone(int count);
+
+  /// No description provided for @dueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dueToday;
+
+  /// No description provided for @dueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get dueTomorrow;
+
+  /// No description provided for @dayAndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {time}'**
+  String dayAndTime(String day, String time);
+
+  /// No description provided for @markDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get markDone;
+
+  /// No description provided for @markNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark not done'**
+  String get markNotDone;
+
+  /// No description provided for @setReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Set reminder'**
+  String get setReminder;
+
+  /// No description provided for @changeReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reminder'**
+  String get changeReminder;
+
+  /// No description provided for @removeReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove reminder'**
+  String get removeReminder;
+
+  /// No description provided for @reminderAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder: {when}'**
+  String reminderAt(String when);
+
+  /// No description provided for @reminderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll remind you {when}.'**
+  String reminderSet(String when);
+
+  /// No description provided for @reminderInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time that hasn\'t passed yet.'**
+  String get reminderInPast;
+
+  /// No description provided for @remindersBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for Convora, so it can\'t remind you. Turn them on in settings.'**
+  String get remindersBlocked;
+
+  /// No description provided for @reminderFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From \"{name}\"'**
+  String reminderFrom(String name);
+
+  /// No description provided for @remindersChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get remindersChannel;
+
+  /// No description provided for @fromRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String fromRecording(String name);
 }
 
 class _AppLocalizationsDelegate

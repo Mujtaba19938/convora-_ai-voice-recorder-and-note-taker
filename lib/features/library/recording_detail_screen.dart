@@ -10,6 +10,7 @@ import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
@@ -304,7 +305,15 @@ class _SummaryBody extends StatelessWidget {
         const SizedBox(height: Space.sm),
         Text(summary.overview, style: text.bodyMedium),
         _Bullets(title: context.l10n.keyPoints, items: summary.keyPoints),
-        _Bullets(title: context.l10n.actionItems, items: summary.actionItems),
+        if (summary.actionItems.isNotEmpty) ...[
+          const SizedBox(height: Space.lg),
+          Semantics(
+            header: true,
+            child: Text(context.l10n.actionItems, style: text.titleSmall),
+          ),
+          for (final (i, item) in summary.actionItems.indexed)
+            TodoTile(recordingId: recording.id, index: i, item: item),
+        ],
       ],
     );
   }

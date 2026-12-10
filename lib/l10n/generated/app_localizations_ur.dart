@@ -985,4 +985,89 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get bgConvertingTitle => 'تبدیل ہو رہا ہے';
+
+  @override
+  String get todosTitle => 'کرنے کے کام';
+
+  @override
+  String todosOpenCount(int count) {
+    return '$count کام باقی ہیں';
+  }
+
+  @override
+  String get todosEmpty =>
+      'ابھی کوئی کام نہیں۔\nآپ کی ریکارڈنگز کے کام یہاں نظر آئیں گے۔';
+
+  @override
+  String get todosOverdue => 'تاخیر ہو چکی';
+
+  @override
+  String get todosToday => 'آج';
+
+  @override
+  String get todosUpcoming => 'آنے والے';
+
+  @override
+  String get todosNoDate => 'کوئی تاریخ نہیں';
+
+  @override
+  String todosDone(int count) {
+    return 'مکمل ($count)';
+  }
+
+  @override
+  String get dueToday => 'آج';
+
+  @override
+  String get dueTomorrow => 'کل';
+
+  @override
+  String dayAndTime(String day, String time) {
+    return '$day، $time';
+  }
+
+  @override
+  String get markDone => 'مکمل کریں';
+
+  @override
+  String get markNotDone => 'نامکمل کریں';
+
+  @override
+  String get setReminder => 'یاد دہانی لگائیں';
+
+  @override
+  String get changeReminder => 'یاد دہانی بدلیں';
+
+  @override
+  String get removeReminder => 'یاد دہانی ہٹائیں';
+
+  @override
+  String reminderAt(String when) {
+    return 'یاد دہانی: $when';
+  }
+
+  @override
+  String reminderSet(String when) {
+    return 'آپ کو $when یاد دلایا جائے گا۔';
+  }
+
+  @override
+  String get reminderInPast => 'ایسا وقت چنیں جو ابھی گزرا نہ ہو۔';
+
+  @override
+  String get remindersBlocked =>
+      'Convora کے نوٹیفیکیشنز بند ہیں، اس لیے یاد دہانی نہیں ہو سکتی۔ ترتیبات میں انہیں آن کریں۔';
+
+  @override
+  String reminderFrom(String name) {
+    return '\"$name\" سے';
+  }
+
+  @override
+  String get remindersChannel => 'یاد دہانیاں';
+
+  @override
+  String fromRecording(String name) {
+    return '$name سے';
+  }
 }

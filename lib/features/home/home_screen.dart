@@ -3,6 +3,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/todos_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -40,11 +41,7 @@ class HomeTab extends ConsumerWidget {
               children: [
                 const ConvoraLogo(),
                 const Spacer(),
-                CircleIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  tooltip: l.notifications,
-                  onPressed: () {},
-                ),
+                const _TodosButton(),
                 const SizedBox(width: Space.sm),
                 _Avatar(name: userName),
               ],
@@ -63,6 +60,30 @@ class HomeTab extends ConsumerWidget {
             // Room for the floating nav pill.
             SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the to-dos, with a badge counting the open ones.
+class _TodosButton extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(openTodoCountProvider);
+    final l = context.l10n;
+    return Semantics(
+      label: open > 0 ? l.todosOpenCount(open) : null,
+      child: Badge(
+        isLabelVisible: open > 0,
+        label: Text('$open'),
+        offset: const Offset(-2, 2),
+        child: CircleIconButton(
+          icon: Icons.checklist_rounded,
+          tooltip: l.todosTitle,
+          onPressed: () => context.push('/todos'),
         ),
       ),
     );
