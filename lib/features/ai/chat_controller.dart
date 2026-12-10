@@ -5,6 +5,7 @@ import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -205,8 +206,9 @@ class ChatController extends Notifier<ChatState> {
             if (e is! AiFailure) {
               debugPrint('chat failed: $e\n$st');
             }
+            final l = ref.read(l10nProvider);
             _finish(
-              error: e is AiFailure ? e.message : 'Something went wrong.',
+              error: e is AiFailure ? e.localized(l) : l.somethingWentWrong,
             );
           },
           onDone: _finish,

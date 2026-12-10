@@ -1,0 +1,1677 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_ur.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+    Locale('ur'),
+  ];
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @somethingWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get somethingWentWrong;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @enterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get enterPassword;
+
+  /// No description provided for @termsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the Terms and Privacy Policy.'**
+  String get termsNotice;
+
+  /// No description provided for @working.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, working'**
+  String working(String label);
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String minutesShort(int minutes);
+
+  /// No description provided for @tabRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get tabRecord;
+
+  /// No description provided for @tabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get tabHistory;
+
+  /// No description provided for @tabAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get tabAi;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @statusTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing…'**
+  String get statusTranscribing;
+
+  /// No description provided for @statusSummarizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarizing…'**
+  String get statusSummarizing;
+
+  /// No description provided for @statusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary ready'**
+  String get statusDone;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'AI failed'**
+  String get statusFailed;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recordings yet.\nTap the mic on Record to start.'**
+  String get historyEmpty;
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning,'**
+  String get goodMorning;
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon,'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening,'**
+  String get goodEvening;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @welcomeToConvora.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Convora'**
+  String get welcomeToConvora;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @profileNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile, {name}'**
+  String profileNamed(String name);
+
+  /// No description provided for @startRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get startRecording;
+
+  /// No description provided for @tapToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start'**
+  String get tapToStart;
+
+  /// No description provided for @weeklyActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Weekly Activity'**
+  String get weeklyActivity;
+
+  /// No description provided for @statRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get statRecordings;
+
+  /// No description provided for @statRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get statRecorded;
+
+  /// No description provided for @summaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Summaries'**
+  String get summaries;
+
+  /// No description provided for @newChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get newChat;
+
+  /// No description provided for @chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chat;
+
+  /// No description provided for @summariesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Record something and Convora will transcribe and summarize it.'**
+  String get summariesEmpty;
+
+  /// No description provided for @allRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'All recordings'**
+  String get allRecordings;
+
+  /// No description provided for @chooseScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to ask about'**
+  String get chooseScope;
+
+  /// No description provided for @askingAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking about: {scope}'**
+  String askingAbout(String scope);
+
+  /// No description provided for @askAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about'**
+  String get askAbout;
+
+  /// No description provided for @withTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} with transcripts'**
+  String withTranscripts(int count);
+
+  /// No description provided for @suggestLastRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Key notes from my last recording'**
+  String get suggestLastRecording;
+
+  /// No description provided for @suggestThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Key notes from this week'**
+  String get suggestThisWeek;
+
+  /// No description provided for @suggestMyActions.
+  ///
+  /// In en, this message translates to:
+  /// **'List my action items'**
+  String get suggestMyActions;
+
+  /// No description provided for @suggestMostTalked.
+  ///
+  /// In en, this message translates to:
+  /// **'What did I talk about most?'**
+  String get suggestMostTalked;
+
+  /// No description provided for @suggestThisRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Key notes from this recording'**
+  String get suggestThisRecording;
+
+  /// No description provided for @suggestActions.
+  ///
+  /// In en, this message translates to:
+  /// **'List the action items'**
+  String get suggestActions;
+
+  /// No description provided for @suggestThreeBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize it in 3 bullets'**
+  String get suggestThreeBullets;
+
+  /// No description provided for @suggestOpenQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'What questions were left open?'**
+  String get suggestOpenQuestions;
+
+  /// No description provided for @chatEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your recordings'**
+  String get chatEmptyTitle;
+
+  /// No description provided for @chatNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record something first'**
+  String get chatNothingTitle;
+
+  /// No description provided for @chatEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get key notes, find what was decided, or pull out to-dos. Answers come only from what you recorded.'**
+  String get chatEmptyBody;
+
+  /// No description provided for @chatNothingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a recording is transcribed, you can ask about it here.'**
+  String get chatNothingBody;
+
+  /// No description provided for @youAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked'**
+  String get youAsked;
+
+  /// No description provided for @answerCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer copied'**
+  String get answerCopied;
+
+  /// No description provided for @copyAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy answer'**
+  String get copyAnswer;
+
+  /// No description provided for @readingRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your recordings…'**
+  String get readingRecordings;
+
+  /// No description provided for @nothingToAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to ask about yet'**
+  String get nothingToAsk;
+
+  /// No description provided for @errAiNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'AI isn\'t set up yet. Add the API keys to the Convora backend.'**
+  String get errAiNotConfigured;
+
+  /// No description provided for @errTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording is too long to transcribe.'**
+  String get errTooLong;
+
+  /// No description provided for @errTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much to read at once. Ask about one recording.'**
+  String get errTooMuch;
+
+  /// No description provided for @errNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the AI service. Check your connection.'**
+  String get errNetwork;
+
+  /// No description provided for @errSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again.'**
+  String get errSignedOut;
+
+  /// No description provided for @errRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI couldn\'t help with this one.'**
+  String get errRefused;
+
+  /// No description provided for @errAiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI request failed. Try again.'**
+  String get errAiFailed;
+
+  /// No description provided for @errTranscribeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription failed. Try again.'**
+  String get errTranscribeFailed;
+
+  /// No description provided for @errLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'AI limit reached, try again shortly.'**
+  String get errLimit;
+
+  /// No description provided for @errNoSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech was found in this recording.'**
+  String get errNoSpeech;
+
+  /// No description provided for @errSomethingTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errSomethingTryAgain;
+
+  /// No description provided for @errInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted.'**
+  String get errInterrupted;
+
+  /// No description provided for @authWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or password is wrong.'**
+  String get authWrongCredentials;
+
+  /// No description provided for @authEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Log in instead.'**
+  String get authEmailInUse;
+
+  /// No description provided for @authWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a longer password (at least 8 characters).'**
+  String get authWeakPassword;
+
+  /// No description provided for @authInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'That email address doesn\'t look right.'**
+  String get authInvalidEmail;
+
+  /// No description provided for @authTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get authTooManyAttempts;
+
+  /// No description provided for @authNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get authNetwork;
+
+  /// No description provided for @authCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get authCancelled;
+
+  /// No description provided for @authUseOtherMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has a password account. Log in with your password.'**
+  String get authUseOtherMethod;
+
+  /// No description provided for @authGoogleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in isn\'t available on this device.'**
+  String get authGoogleUnavailable;
+
+  /// No description provided for @authNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in isn\'t set up in this build yet.'**
+  String get authNotConfigured;
+
+  /// No description provided for @authUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign you in{detail}. Try again.'**
+  String authUnknown(String detail);
+
+  /// No description provided for @enterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get enterName;
+
+  /// No description provided for @enterValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get enterValidEmail;
+
+  /// No description provided for @useAtLeast8.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters'**
+  String get useAtLeast8;
+
+  /// No description provided for @enterEmailFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email above first.'**
+  String get enterEmailFirst;
+
+  /// No description provided for @resetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If {email} has an account, a reset link is on its way.'**
+  String resetSent(String email);
+
+  /// No description provided for @createAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Your\nAccount.'**
+  String get createAccountTitle;
+
+  /// No description provided for @welcomeBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome\nBack.'**
+  String get welcomeBackTitle;
+
+  /// No description provided for @signUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up to keep your recordings, transcripts and summaries tied to you.'**
+  String get signUpBody;
+
+  /// No description provided for @logInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to pick up where you left off.'**
+  String get logInBody;
+
+  /// No description provided for @signUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get signUp;
+
+  /// No description provided for @logIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get logIn;
+
+  /// No description provided for @nameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameField;
+
+  /// No description provided for @emailField.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailField;
+
+  /// No description provided for @atLeast8.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get atLeast8;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Recording'**
+  String get voiceRecording;
+
+  /// No description provided for @welcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Word Is\nCarefully Captured'**
+  String get welcomeHeadline;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts, summaries and action items from every meeting, lecture and voice note.'**
+  String get welcomeBody;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I Already Have An Account'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @exampleSummaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example summary: Team standup, 3 action items'**
+  String get exampleSummaryLabel;
+
+  /// No description provided for @exampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team standup'**
+  String get exampleTitle;
+
+  /// No description provided for @exampleActions.
+  ///
+  /// In en, this message translates to:
+  /// **'3 action items'**
+  String get exampleActions;
+
+  /// No description provided for @exampleItemShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship beta Friday'**
+  String get exampleItemShip;
+
+  /// No description provided for @exampleItemNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes'**
+  String get exampleItemNotes;
+
+  /// No description provided for @exampleTranscriptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example transcript'**
+  String get exampleTranscriptLabel;
+
+  /// No description provided for @transcript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get transcript;
+
+  /// No description provided for @exampleQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'“Okay, so the beta is ready. Let’s ship it on Friday and write the release notes tomorrow.”'**
+  String get exampleQuote;
+
+  /// No description provided for @allowMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone'**
+  String get allowMicrophone;
+
+  /// No description provided for @maybeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get maybeLater;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(int step, int total);
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @useCasesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Will You\nRecord Most.'**
+  String get useCasesTitle;
+
+  /// No description provided for @useCasesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick all that apply. We\'ll tailor summary templates and vocabulary to match.'**
+  String get useCasesBody;
+
+  /// No description provided for @styleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How Should\nSummaries Read.'**
+  String get styleTitle;
+
+  /// No description provided for @styleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this any time in Settings.'**
+  String get styleBody;
+
+  /// No description provided for @micAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone allowed. You’re ready to record.'**
+  String get micAllowed;
+
+  /// No description provided for @micNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed. Convora will ask again when you record.'**
+  String get micNotAllowed;
+
+  /// No description provided for @micBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone is blocked. Turn it on in system settings.'**
+  String get micBlocked;
+
+  /// No description provided for @micPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only used while you record. Audio stays on your phone until you ask for a summary.'**
+  String get micPrivacy;
+
+  /// No description provided for @micTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Convora\nHear You.'**
+  String get micTitle;
+
+  /// No description provided for @micBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora needs your microphone to record meetings, lectures and notes.'**
+  String get micBody;
+
+  /// No description provided for @qualityStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get qualityStandard;
+
+  /// No description provided for @qualityStandardDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'About 0.5 MB a minute. Best for speech.'**
+  String get qualityStandardDetail;
+
+  /// No description provided for @qualityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get qualityHigh;
+
+  /// No description provided for @qualityHighDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'About 1 MB a minute. Up to ~25 min for AI.'**
+  String get qualityHighDetail;
+
+  /// No description provided for @useMeetings.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings'**
+  String get useMeetings;
+
+  /// No description provided for @useMeetingsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Team calls & syncs'**
+  String get useMeetingsDetail;
+
+  /// No description provided for @useLectures.
+  ///
+  /// In en, this message translates to:
+  /// **'Lectures'**
+  String get useLectures;
+
+  /// No description provided for @useLecturesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes & talks'**
+  String get useLecturesDetail;
+
+  /// No description provided for @useInterviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Interviews'**
+  String get useInterviews;
+
+  /// No description provided for @useInterviewsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Research & hiring'**
+  String get useInterviewsDetail;
+
+  /// No description provided for @useVoiceNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Notes'**
+  String get useVoiceNotes;
+
+  /// No description provided for @useVoiceNotesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas on the go'**
+  String get useVoiceNotesDetail;
+
+  /// No description provided for @usePodcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get usePodcasts;
+
+  /// No description provided for @usePodcastsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Content & shows'**
+  String get usePodcastsDetail;
+
+  /// No description provided for @useSalesCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Calls'**
+  String get useSalesCalls;
+
+  /// No description provided for @useSalesCallsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Demos & deals'**
+  String get useSalesCallsDetail;
+
+  /// No description provided for @styleBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get styleBalanced;
+
+  /// No description provided for @styleBalancedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview, key points and action items.'**
+  String get styleBalancedDetail;
+
+  /// No description provided for @styleBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief'**
+  String get styleBrief;
+
+  /// No description provided for @styleBriefDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A few lines. Just the gist.'**
+  String get styleBriefDetail;
+
+  /// No description provided for @styleDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get styleDetailed;
+
+  /// No description provided for @styleDetailedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuller overview, more key points.'**
+  String get styleDetailedDetail;
+
+  /// No description provided for @styleActionFocused.
+  ///
+  /// In en, this message translates to:
+  /// **'Action-focused'**
+  String get styleActionFocused;
+
+  /// No description provided for @styleActionFocusedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Decisions, owners and next steps first.'**
+  String get styleActionFocusedDetail;
+
+  /// No description provided for @deleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all recordings?'**
+  String get deleteAllTitle;
+
+  /// No description provided for @deleteAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries.'**
+  String deleteAllBody(int count);
+
+  /// No description provided for @deleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get deleteAll;
+
+  /// No description provided for @allDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'All recordings deleted'**
+  String get allDeleted;
+
+  /// No description provided for @summaryStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary style'**
+  String get summaryStyle;
+
+  /// No description provided for @signOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutTitle;
+
+  /// No description provided for @signOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recordings stay on this device. Sign in again to keep using Convora.'**
+  String get signOutBody;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted'**
+  String get accountDeleted;
+
+  /// No description provided for @signedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get signedInAs;
+
+  /// No description provided for @yourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get yourName;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes your account and the recordings on this device.'**
+  String get deleteAccountSubtitle;
+
+  /// No description provided for @autoProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe & summarize automatically'**
+  String get autoProcess;
+
+  /// No description provided for @autoProcessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Right after you save. When off, start it from a recording\'s page.'**
+  String get autoProcessBody;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How your audio is handled'**
+  String get privacyTitle;
+
+  /// No description provided for @privacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio goes to Convora\'s server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.'**
+  String get privacyBody;
+
+  /// No description provided for @sectionLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get sectionLanguage;
+
+  /// No description provided for @appLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get appLanguage;
+
+  /// No description provided for @phoneLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone\'s language'**
+  String get phoneLanguage;
+
+  /// No description provided for @spokenLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language you speak'**
+  String get spokenLanguage;
+
+  /// No description provided for @spokenLanguageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to transcribe your recordings. Picking it makes transcripts more accurate.'**
+  String get spokenLanguageBody;
+
+  /// No description provided for @detectAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect automatically'**
+  String get detectAutomatically;
+
+  /// No description provided for @sectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get sectionAppearance;
+
+  /// No description provided for @sectionRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get sectionRecording;
+
+  /// No description provided for @audioQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality'**
+  String get audioQuality;
+
+  /// No description provided for @sectionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get sectionStorage;
+
+  /// No description provided for @recordingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 recording} other{{count} recordings}}'**
+  String recordingCount(int count);
+
+  /// No description provided for @audioSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} of audio'**
+  String audioSize(String size);
+
+  /// No description provided for @sizeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the size'**
+  String get sizeError;
+
+  /// No description provided for @measuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get measuring;
+
+  /// No description provided for @deleteAllRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all recordings'**
+  String get deleteAllRecordings;
+
+  /// No description provided for @sectionAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get sectionAbout;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String version(String version);
+
+  /// No description provided for @micAllowedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get micAllowedShort;
+
+  /// No description provided for @micNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed yet. Convora asks when you record.'**
+  String get micNotYet;
+
+  /// No description provided for @micBlockedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked. Turn it on in system settings.'**
+  String get micBlockedShort;
+
+  /// No description provided for @checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get checking;
+
+  /// No description provided for @micBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by your browser'**
+  String get micBrowser;
+
+  /// No description provided for @microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get microphone;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get darkMode;
+
+  /// No description provided for @on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get on;
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @nameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the Record tab'**
+  String get nameHint;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your Convora account and every recording, transcript and summary on this device.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @confirmWithPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm.'**
+  String get confirmWithPassword;
+
+  /// No description provided for @confirmWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your Google account to confirm.'**
+  String get confirmWithGoogle;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get deleting;
+
+  /// No description provided for @switchMicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch microphone?'**
+  String get switchMicTitle;
+
+  /// No description provided for @switchMicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording will restart using {device}. What has been recorded so far will be discarded.'**
+  String switchMicBody(String device);
+
+  /// No description provided for @keepCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep current'**
+  String get keepCurrent;
+
+  /// No description provided for @switchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get switchAction;
+
+  /// No description provided for @elapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed {time}'**
+  String elapsed(String time);
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resume;
+
+  /// No description provided for @micNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access needed'**
+  String get micNeededTitle;
+
+  /// No description provided for @micNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora needs your microphone to record. Audio stays on your device.'**
+  String get micNeededBody;
+
+  /// No description provided for @micOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone is turned off'**
+  String get micOffTitle;
+
+  /// No description provided for @micOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is blocked for Convora. Turn it on in Settings, then come back to start recording.'**
+  String get micOffBody;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @recorderStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorder stopped unexpectedly.'**
+  String get recorderStopped;
+
+  /// No description provided for @waitingForMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for microphone'**
+  String get waitingForMic;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @defaultMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Default mic'**
+  String get defaultMic;
+
+  /// No description provided for @micNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone: {name}'**
+  String micNamed(String name);
+
+  /// No description provided for @chooseMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose microphone'**
+  String get chooseMic;
+
+  /// No description provided for @heroLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-Powered Recording Made Simple'**
+  String get heroLabel;
+
+  /// No description provided for @heroLead.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-Powered\nRecording Made\n'**
+  String get heroLead;
+
+  /// No description provided for @heroAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get heroAccent;
+
+  /// No description provided for @recordingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recordingNow;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @recErrCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check microphone access ({error}).'**
+  String recErrCheck(String error);
+
+  /// No description provided for @recErrStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start recording ({error}).'**
+  String recErrStart(String error);
+
+  /// No description provided for @recErrSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the recording ({error}).'**
+  String recErrSave(String error);
+
+  /// No description provided for @recErrRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorder error ({error}).'**
+  String recErrRecorder(String error);
+
+  /// No description provided for @defaultRecordingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording {date}'**
+  String defaultRecordingName(String date);
+
+  /// No description provided for @untitledRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled recording'**
+  String get untitledRecording;
+
+  /// No description provided for @nameThisRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Name This Recording'**
+  String get nameThisRecording;
+
+  /// No description provided for @stopPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop preview'**
+  String get stopPreview;
+
+  /// No description provided for @playPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Play preview'**
+  String get playPreview;
+
+  /// No description provided for @recordingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording name'**
+  String get recordingName;
+
+  /// No description provided for @summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summary;
+
+  /// No description provided for @summaryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary copied'**
+  String get summaryCopied;
+
+  /// No description provided for @transcriptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript copied'**
+  String get transcriptCopied;
+
+  /// No description provided for @askAboutRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this recording'**
+  String get askAboutRecording;
+
+  /// No description provided for @notProcessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not processed yet.'**
+  String get notProcessed;
+
+  /// No description provided for @copySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy summary'**
+  String get copySummary;
+
+  /// No description provided for @keyPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Key points'**
+  String get keyPoints;
+
+  /// No description provided for @actionItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Action items'**
+  String get actionItems;
+
+  /// No description provided for @copyTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy transcript'**
+  String get copyTranscript;
+
+  /// No description provided for @noSpeechFound.
+  ///
+  /// In en, this message translates to:
+  /// **'(No speech found.)'**
+  String get noSpeechFound;
+
+  /// No description provided for @transcribingRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing your recording…'**
+  String get transcribingRecording;
+
+  /// No description provided for @writingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the summary…'**
+  String get writingSummary;
+
+  /// No description provided for @noAiResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI results yet.'**
+  String get noAiResults;
+
+  /// No description provided for @transcribeAndSummarize.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe & summarize'**
+  String get transcribeAndSummarize;
+
+  /// No description provided for @recordingDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording was deleted.'**
+  String get recordingDeleted;
+
+  /// No description provided for @goBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get goBack;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en', 'ur'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ur':
+      return AppLocalizationsUr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

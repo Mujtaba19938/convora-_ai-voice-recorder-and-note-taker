@@ -9,6 +9,7 @@ import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,8 +34,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
 
   void _copy(String value, String what) {
     unawaited(Clipboard.setData(ClipboardData(text: value)));
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$what copied')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(what)));
   }
 
   /// Opens the AI chat pointed at this recording.
@@ -83,7 +83,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                       children: [
                         CircleIconButton(
                           icon: Icons.arrow_back_rounded,
-                          tooltip: 'Back',
+                          tooltip: context.l10n.back,
                           onPressed: () => context.pop(),
                         ),
                       ],
@@ -92,16 +92,16 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                     _Header(recording: recording),
                     const SizedBox(height: Space.lg),
                     SegmentedButton<_View>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: _View.summary,
-                          label: Text('Summary'),
-                          icon: Icon(Icons.auto_awesome),
+                          label: Text(context.l10n.summary),
+                          icon: const Icon(Icons.auto_awesome),
                         ),
                         ButtonSegment(
                           value: _View.transcript,
-                          label: Text('Transcript'),
-                          icon: Icon(Icons.notes_rounded),
+                          label: Text(context.l10n.transcript),
+                          icon: const Icon(Icons.notes_rounded),
                         ),
                       ],
                       selected: {_view},
@@ -117,12 +117,13 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                         _View.summary => _SummaryBody(
                           recording: recording,
                           onRetry: _retry,
-                          onCopy: (s) => _copy(s, 'Summary'),
+                          onCopy: (s) => _copy(s, context.l10n.summaryCopied),
                         ),
                         _View.transcript => _TranscriptBody(
                           recording: recording,
                           onRetry: _retry,
-                          onCopy: (s) => _copy(s, 'Transcript'),
+                          onCopy: (s) =>
+                              _copy(s, context.l10n.transcriptCopied),
                         ),
                       },
                     ),
@@ -131,7 +132,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                       FilledButton.tonalIcon(
                         onPressed: () => _askAbout(recording.id),
                         icon: const Icon(Icons.forum_outlined),
-                        label: const Text('Ask about this recording'),
+                        label: Text(context.l10n.askAboutRecording),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(kMinTap + 8),
                           shape: const StadiumBorder(),
@@ -143,7 +144,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: Space.md),
                         child: Text(
-                          'Not processed yet.',
+                          context.l10n.notProcessed,
                           style: text.bodySmall?.copyWith(
                             color: tokens.inkMuted,
                           ),
@@ -196,7 +197,7 @@ class _Header extends ConsumerWidget {
               final playing = current == path;
               return CircleIconButton(
                 icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                tooltip: playing ? 'Stop' : 'Play',
+                tooltip: playing ? context.l10n.stop : context.l10n.play,
                 background: tokens.brand,
                 foreground: Colors.white,
                 onPressed: () =>
@@ -239,16 +240,21 @@ class _SummaryBody extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Copy summary',
+              tooltip: context.l10n.copySummary,
               icon: const Icon(Icons.copy_rounded),
-              onPressed: () => onCopy(summary.toPlainText()),
+              onPressed: () => onCopy(
+                summary.toPlainText(
+                  keyPointsHeading: context.l10n.keyPoints,
+                  actionItemsHeading: context.l10n.actionItems,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: Space.sm),
         Text(summary.overview, style: text.bodyMedium),
-        _Bullets(title: 'Key points', items: summary.keyPoints),
-        _Bullets(title: 'Action items', items: summary.actionItems),
+        _Bullets(title: context.l10n.keyPoints, items: summary.keyPoints),
+        _Bullets(title: context.l10n.actionItems, items: summary.actionItems),
       ],
     );
   }
@@ -279,7 +285,10 @@ class _Bullets extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 7, right: Space.sm),
+                    padding: const EdgeInsetsDirectional.only(
+                      top: 7,
+                      end: Space.sm,
+                    ),
                     child: Container(
                       width: 6,
                       height: 6,
@@ -322,9 +331,11 @@ class _TranscriptBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Transcript', style: text.titleMedium)),
+            Expanded(
+              child: Text(context.l10n.transcript, style: text.titleMedium),
+            ),
             IconButton(
-              tooltip: 'Copy transcript',
+              tooltip: context.l10n.copyTranscript,
               icon: const Icon(Icons.copy_rounded),
               onPressed: () => onCopy(transcript),
             ),
@@ -332,7 +343,7 @@ class _TranscriptBody extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         SelectableText(
-          transcript.isEmpty ? '(No speech found.)' : transcript,
+          transcript.isEmpty ? context.l10n.noSpeechFound : transcript,
           style: text.bodyMedium?.copyWith(height: 1.5),
         ),
       ],
@@ -351,11 +362,12 @@ class _Progress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final (String label, bool busy) = switch (recording.aiStatus) {
-      AiStatus.transcribing => ('Transcribing your recording…', true),
-      AiStatus.summarizing => ('Writing the summary…', true),
-      AiStatus.failed => (recording.aiError ?? 'Something went wrong.', false),
-      AiStatus.none || AiStatus.done => ('No AI results yet.', false),
+      AiStatus.transcribing => (l.transcribingRecording, true),
+      AiStatus.summarizing => (l.writingSummary, true),
+      AiStatus.failed => (aiErrorText(l, recording.aiError), false),
+      AiStatus.none || AiStatus.done => (l.noAiResults, false),
     };
     return Column(
       children: [
@@ -381,8 +393,8 @@ class _Progress extends ConsumerWidget {
             icon: const Icon(Icons.refresh_rounded),
             label: Text(
               recording.aiStatus == AiStatus.failed
-                  ? 'Try again'
-                  : 'Transcribe & summarize',
+                  ? l.tryAgain
+                  : l.transcribeAndSummarize,
             ),
             style: FilledButton.styleFrom(
               backgroundColor: tokens.inkButton,
@@ -409,9 +421,9 @@ class _Missing extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('This recording was deleted.'),
+          Text(context.l10n.recordingDeleted),
           const SizedBox(height: Space.md),
-          TextButton(onPressed: onBack, child: const Text('Go back')),
+          TextButton(onPressed: onBack, child: Text(context.l10n.goBack)),
         ],
       ),
     );

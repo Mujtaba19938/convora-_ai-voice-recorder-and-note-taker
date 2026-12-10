@@ -102,4 +102,36 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// [theme] for Arabic-script languages: no letter tracking, which pulls
+  /// joined letters apart, and default line height for their taller marks.
+  static ThemeData forArabicScript(ThemeData theme) {
+    TextStyle? loosen(TextStyle? s) =>
+        s?.copyWith(letterSpacing: 0, height: s.height == null ? null : 1.3);
+    final t = theme.textTheme;
+    return theme.copyWith(
+      textTheme: TextTheme(
+        displayLarge: loosen(t.displayLarge),
+        displayMedium: loosen(t.displayMedium),
+        displaySmall: loosen(t.displaySmall),
+        headlineLarge: loosen(t.headlineLarge),
+        headlineMedium: loosen(t.headlineMedium),
+        headlineSmall: loosen(t.headlineSmall),
+        titleLarge: loosen(t.titleLarge),
+        titleMedium: loosen(t.titleMedium),
+        titleSmall: loosen(t.titleSmall),
+        bodyLarge: loosen(t.bodyLarge),
+        bodyMedium: loosen(t.bodyMedium),
+        bodySmall: loosen(t.bodySmall),
+        labelLarge: loosen(t.labelLarge),
+        labelMedium: loosen(t.labelMedium),
+        labelSmall: loosen(t.labelSmall),
+      ),
+    );
+  }
+
+  /// [value] as letter spacing, or none for right-to-left (Arabic-script)
+  /// text.
+  static double tracking(BuildContext context, double value) =>
+      Directionality.of(context) == TextDirection.rtl ? 0 : value;
 }

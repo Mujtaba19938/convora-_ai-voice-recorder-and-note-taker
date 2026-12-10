@@ -5,6 +5,8 @@ import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
+import 'package:convora/theme/app_theme.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,14 +88,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
+    final l = context.l10n;
     final (String primary, VoidCallback? onPrimary) = switch (_step) {
-      0 => ('Continue', _useCases.isEmpty ? null : () => unawaited(_goTo(1))),
-      1 => ('Continue', () => unawaited(_goTo(2))),
+      0 => (
+        l.continueAction,
+        _useCases.isEmpty ? null : () => unawaited(_goTo(1)),
+      ),
+      1 => (l.continueAction, () => unawaited(_goTo(2))),
       _ => (
         switch (_mic) {
-          MicPermission.granted => 'Continue',
-          MicPermission.permanentlyDenied => 'Open settings',
-          _ => 'Allow microphone',
+          MicPermission.granted => l.continueAction,
+          MicPermission.permanentlyDenied => l.openSettings,
+          _ => l.allowMicrophone,
         },
         () => unawaited(_micAction()),
       ),
@@ -144,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             style: TextButton.styleFrom(
                               foregroundColor: tokens.ink,
                             ),
-                            child: const Text('Maybe later'),
+                            child: Text(l.maybeLater),
                           )
                         : null,
                   ),
@@ -171,17 +177,18 @@ class _TopBar extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     const total = OnboardingScreen.stepCount;
+    final l = context.l10n;
     return Row(
       children: [
         CircleIconButton(
           icon: Icons.arrow_back_rounded,
-          tooltip: 'Back',
+          tooltip: l.back,
           onPressed: onBack,
         ),
         const SizedBox(width: Space.lg),
         Expanded(
           child: Semantics(
-            label: 'Step ${step + 1} of $total',
+            label: l.stepOf(step + 1, total),
             excludeSemantics: true,
             child: Row(
               children: [
@@ -221,7 +228,7 @@ class _TopBar extends StatelessWidget {
             foregroundColor: tokens.ink,
             minimumSize: const Size(kMinTap, kMinTap),
           ),
-          child: const Text('Skip'),
+          child: Text(l.skip),
         ),
       ],
     );
@@ -249,7 +256,7 @@ class _StepHeader extends StatelessWidget {
               color: tokens.headline,
               fontWeight: FontWeight.w500,
               height: 1.15,
-              letterSpacing: -0.6,
+              letterSpacing: AppTheme.tracking(context, -0.6),
             ),
           ),
         ),
@@ -281,15 +288,11 @@ class _UseCaseStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return CustomScrollView(
       slivers: [
-        const SliverToBoxAdapter(
-          child: _StepHeader(
-            title: 'What Will You\nRecord Most.',
-            subtitle:
-                "Pick all that apply. We'll tailor summary templates and "
-                'vocabulary to match.',
-          ),
+        SliverToBoxAdapter(
+          child: _StepHeader(title: l.useCasesTitle, subtitle: l.useCasesBody),
         ),
         SliverGrid.count(
           crossAxisCount: 2,
@@ -300,8 +303,8 @@ class _UseCaseStep extends StatelessWidget {
             for (final u in UseCase.values)
               _ChoiceCard(
                 icon: _useCaseIcons[u]!,
-                title: u.label,
-                detail: u.detail,
+                title: u.label(l),
+                detail: u.detail(l),
                 selected: selected.contains(u),
                 multiSelect: true,
                 onTap: () => onToggle(u),
@@ -329,19 +332,17 @@ class _StyleStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return ListView(
       children: [
-        const _StepHeader(
-          title: 'How Should\nSummaries Read.',
-          subtitle: 'You can change this any time in Settings.',
-        ),
+        _StepHeader(title: l.styleTitle, subtitle: l.styleBody),
         for (final s in SummaryStyle.values) ...[
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 76),
             child: _ChoiceCard(
               icon: _styleIcons[s]!,
-              title: s.label,
-              detail: s.detail,
+              title: s.label(l),
+              detail: s.detail(l),
               selected: s == selected,
               multiSelect: false,
               horizontal: true,
@@ -364,34 +365,17 @@ class _MicStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final (String note, Color color) = switch (status) {
-      MicPermission.granted => (
-        'Microphone allowed. You’re ready to record.',
-        tokens.brand,
-      ),
-      MicPermission.denied => (
-        'Not allowed. Convora will ask again when you record.',
-        tokens.recordDot,
-      ),
-      MicPermission.permanentlyDenied => (
-        'Microphone is blocked. Turn it on in system settings.',
-        tokens.recordDot,
-      ),
-      null => (
-        'Only used while you record. Audio stays on your phone until you '
-            'ask for a summary.',
-        tokens.inkMuted,
-      ),
+      MicPermission.granted => (l.micAllowed, tokens.brand),
+      MicPermission.denied => (l.micNotAllowed, tokens.recordDot),
+      MicPermission.permanentlyDenied => (l.micBlocked, tokens.recordDot),
+      null => (l.micPrivacy, tokens.inkMuted),
     };
     final granted = status == MicPermission.granted;
     return ListView(
       children: [
-        const _StepHeader(
-          title: 'Let Convora\nHear You.',
-          subtitle:
-              'Convora needs your microphone to record meetings, lectures '
-              'and notes.',
-        ),
+        _StepHeader(title: l.micTitle, subtitle: l.micBody),
         const SizedBox(height: Space.lg),
         Center(
           child: ExcludeSemantics(

@@ -1,0 +1,858 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get continueAction => 'متابعة';
+
+  @override
+  String get openSettings => 'فتح الإعدادات';
+
+  @override
+  String get tryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get stop => 'إيقاف';
+
+  @override
+  String get play => 'تشغيل';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get somethingWentWrong => 'حدث خطأ ما.';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get enterPassword => 'أدخل كلمة المرور';
+
+  @override
+  String get termsNotice => 'بالمتابعة، فإنك توافق على الشروط وسياسة الخصوصية.';
+
+  @override
+  String working(String label) {
+    return '$label، جارٍ التنفيذ';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get tabRecord => 'تسجيل';
+
+  @override
+  String get tabHistory => 'السجل';
+
+  @override
+  String get tabAi => 'الذكاء الاصطناعي';
+
+  @override
+  String get tabSettings => 'الإعدادات';
+
+  @override
+  String get statusTranscribing => 'جارٍ النسخ…';
+
+  @override
+  String get statusSummarizing => 'جارٍ التلخيص…';
+
+  @override
+  String get statusDone => 'الملخص جاهز';
+
+  @override
+  String get statusFailed => 'فشلت المعالجة';
+
+  @override
+  String get historyEmpty =>
+      'لا توجد تسجيلات بعد.\nاضغط على الميكروفون في تبويب التسجيل للبدء.';
+
+  @override
+  String get goodMorning => 'صباح الخير،';
+
+  @override
+  String get goodAfternoon => 'طاب يومك،';
+
+  @override
+  String get goodEvening => 'مساء الخير،';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get welcomeToConvora => 'مرحبًا بك في Convora';
+
+  @override
+  String get profile => 'الملف الشخصي';
+
+  @override
+  String profileNamed(String name) {
+    return 'الملف الشخصي، $name';
+  }
+
+  @override
+  String get startRecording => 'ابدأ التسجيل';
+
+  @override
+  String get tapToStart => 'اضغط للبدء';
+
+  @override
+  String get weeklyActivity => 'نشاطك الأسبوعي';
+
+  @override
+  String get statRecordings => 'تسجيلات';
+
+  @override
+  String get statRecorded => 'مدة التسجيل';
+
+  @override
+  String get summaries => 'الملخصات';
+
+  @override
+  String get newChat => 'محادثة جديدة';
+
+  @override
+  String get chat => 'محادثة';
+
+  @override
+  String get summariesEmpty => 'سجّل شيئًا وسيقوم Convora بنسخه وتلخيصه.';
+
+  @override
+  String get allRecordings => 'كل التسجيلات';
+
+  @override
+  String get chooseScope => 'اختر ما تريد السؤال عنه';
+
+  @override
+  String askingAbout(String scope) {
+    return 'السؤال عن: $scope';
+  }
+
+  @override
+  String get askAbout => 'اسأل عن';
+
+  @override
+  String withTranscripts(int count) {
+    return '$count مع نصوص';
+  }
+
+  @override
+  String get suggestLastRecording => 'النقاط الرئيسية من آخر تسجيل لي';
+
+  @override
+  String get suggestThisWeek => 'النقاط الرئيسية من هذا الأسبوع';
+
+  @override
+  String get suggestMyActions => 'اذكر المهام المطلوبة مني';
+
+  @override
+  String get suggestMostTalked => 'ما أكثر ما تحدثت عنه؟';
+
+  @override
+  String get suggestThisRecording => 'النقاط الرئيسية من هذا التسجيل';
+
+  @override
+  String get suggestActions => 'اذكر المهام المطلوبة';
+
+  @override
+  String get suggestThreeBullets => 'لخّصه في 3 نقاط';
+
+  @override
+  String get suggestOpenQuestions => 'ما الأسئلة التي بقيت دون إجابة؟';
+
+  @override
+  String get chatEmptyTitle => 'اسأل عن تسجيلاتك';
+
+  @override
+  String get chatNothingTitle => 'سجّل شيئًا أولًا';
+
+  @override
+  String get chatEmptyBody =>
+      'احصل على النقاط الرئيسية، واعرف ما تم الاتفاق عليه، أو استخرج المهام. الإجابات من تسجيلاتك فقط.';
+
+  @override
+  String get chatNothingBody => 'بعد نسخ أي تسجيل، يمكنك السؤال عنه هنا.';
+
+  @override
+  String get youAsked => 'سألت';
+
+  @override
+  String get answerCopied => 'تم نسخ الإجابة';
+
+  @override
+  String get copyAnswer => 'نسخ الإجابة';
+
+  @override
+  String get readingRecordings => 'جارٍ قراءة تسجيلاتك…';
+
+  @override
+  String get nothingToAsk => 'لا يوجد ما تسأل عنه بعد';
+
+  @override
+  String get errAiNotConfigured =>
+      'لم يتم إعداد الذكاء الاصطناعي بعد. أضف مفاتيح API إلى خادم Convora.';
+
+  @override
+  String get errTooLong => 'هذا التسجيل أطول من أن يُنسخ.';
+
+  @override
+  String get errTooMuch =>
+      'المحتوى أكبر من أن يُقرأ دفعة واحدة. اسأل عن تسجيل واحد.';
+
+  @override
+  String get errNetwork => 'تعذّر الوصول إلى الخدمة. تحقق من اتصالك.';
+
+  @override
+  String get errSignedOut => 'يرجى تسجيل الدخول مجددًا.';
+
+  @override
+  String get errRefused => 'لم يتمكن الذكاء الاصطناعي من المساعدة في هذا.';
+
+  @override
+  String get errAiFailed => 'فشل الطلب. حاول مرة أخرى.';
+
+  @override
+  String get errTranscribeFailed => 'فشل النسخ. حاول مرة أخرى.';
+
+  @override
+  String get errLimit => 'تم بلوغ الحد، حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get errNoSpeech => 'لم يُعثر على كلام في هذا التسجيل.';
+
+  @override
+  String get errSomethingTryAgain => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get errInterrupted => 'توقّفت المعالجة.';
+
+  @override
+  String get authWrongCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authEmailInUse =>
+      'يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول بدلًا من ذلك.';
+
+  @override
+  String get authWeakPassword => 'اختر كلمة مرور أطول (8 أحرف على الأقل).';
+
+  @override
+  String get authInvalidEmail => 'يبدو أن عنوان البريد الإلكتروني غير صحيح.';
+
+  @override
+  String get authTooManyAttempts =>
+      'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.';
+
+  @override
+  String get authNetwork => 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get authCancelled => 'تم إلغاء تسجيل الدخول.';
+
+  @override
+  String get authUseOtherMethod =>
+      'لهذا البريد حساب بكلمة مرور بالفعل. سجّل الدخول بكلمة المرور.';
+
+  @override
+  String get authGoogleUnavailable =>
+      'تسجيل الدخول عبر Google غير متاح على هذا الجهاز.';
+
+  @override
+  String get authNotConfigured => 'تسجيل الدخول غير مُعَدّ في هذا الإصدار بعد.';
+
+  @override
+  String authUnknown(String detail) {
+    return 'تعذّر تسجيل دخولك$detail. حاول مرة أخرى.';
+  }
+
+  @override
+  String get enterName => 'أدخل اسمك';
+
+  @override
+  String get enterValidEmail => 'أدخل بريدًا إلكترونيًا صحيحًا';
+
+  @override
+  String get useAtLeast8 => 'استخدم 8 أحرف على الأقل';
+
+  @override
+  String get enterEmailFirst => 'أدخل بريدك الإلكتروني أعلاه أولًا.';
+
+  @override
+  String resetSent(String email) {
+    return 'إذا كان لـ $email حساب، فسيصلك رابط إعادة التعيين.';
+  }
+
+  @override
+  String get createAccountTitle => 'أنشئ\nحسابك.';
+
+  @override
+  String get welcomeBackTitle => 'مرحبًا\nبعودتك.';
+
+  @override
+  String get signUpBody =>
+      'أنشئ حسابًا لتبقى تسجيلاتك ونصوصها وملخصاتها مرتبطة بك.';
+
+  @override
+  String get logInBody => 'سجّل الدخول لتكمل من حيث توقفت.';
+
+  @override
+  String get signUp => 'إنشاء حساب';
+
+  @override
+  String get logIn => 'تسجيل الدخول';
+
+  @override
+  String get nameField => 'الاسم';
+
+  @override
+  String get emailField => 'البريد الإلكتروني';
+
+  @override
+  String get atLeast8 => '8 أحرف على الأقل';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get orDivider => 'أو';
+
+  @override
+  String get continueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get voiceRecording => 'تسجيل صوتي';
+
+  @override
+  String get welcomeHeadline => 'كل كلمة\nتُلتقط بعناية';
+
+  @override
+  String get welcomeBody =>
+      'نصوص وملخصات ومهام من كل اجتماع ومحاضرة وملاحظة صوتية.';
+
+  @override
+  String get getStarted => 'ابدأ الآن';
+
+  @override
+  String get alreadyHaveAccount => 'لديّ حساب بالفعل';
+
+  @override
+  String get exampleSummaryLabel => 'ملخص تجريبي: اجتماع الفريق اليومي، 3 مهام';
+
+  @override
+  String get exampleTitle => 'اجتماع الفريق اليومي';
+
+  @override
+  String get exampleActions => '3 مهام';
+
+  @override
+  String get exampleItemShip => 'الإطلاق يوم الجمعة';
+
+  @override
+  String get exampleItemNotes => 'ملاحظات الإصدار';
+
+  @override
+  String get exampleTranscriptLabel => 'نص تجريبي';
+
+  @override
+  String get transcript => 'النص';
+
+  @override
+  String get exampleQuote =>
+      '«حسنًا، النسخة التجريبية جاهزة. لنطلقها يوم الجمعة ونكتب ملاحظات الإصدار غدًا.»';
+
+  @override
+  String get allowMicrophone => 'السماح بالميكروفون';
+
+  @override
+  String get maybeLater => 'ربما لاحقًا';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'الخطوة $step من $total';
+  }
+
+  @override
+  String get skip => 'تخطٍّ';
+
+  @override
+  String get useCasesTitle => 'ما الذي ستسجّله\nأكثر؟';
+
+  @override
+  String get useCasesBody =>
+      'اختر كل ما ينطبق. سنكيّف قوالب الملخصات والمفردات وفقًا لذلك.';
+
+  @override
+  String get styleTitle => 'كيف تريد\nأن تكون الملخصات؟';
+
+  @override
+  String get styleBody => 'يمكنك تغيير ذلك في أي وقت من الإعدادات.';
+
+  @override
+  String get micAllowed => 'تم السماح بالميكروفون. أنت جاهز للتسجيل.';
+
+  @override
+  String get micNotAllowed =>
+      'لم يُسمح بذلك. سيطلب Convora الإذن مجددًا عند التسجيل.';
+
+  @override
+  String get micBlocked => 'الميكروفون محظور. فعّله من إعدادات النظام.';
+
+  @override
+  String get micPrivacy =>
+      'يُستخدم أثناء التسجيل فقط. يبقى الصوت على هاتفك حتى تطلب ملخصًا.';
+
+  @override
+  String get micTitle => 'دع Convora\nيسمعك.';
+
+  @override
+  String get micBody =>
+      'يحتاج Convora إلى الميكروفون لتسجيل الاجتماعات والمحاضرات والملاحظات.';
+
+  @override
+  String get qualityStandard => 'عادية';
+
+  @override
+  String get qualityStandardDetail =>
+      'نحو 0.5 ميغابايت في الدقيقة. الأفضل للكلام.';
+
+  @override
+  String get qualityHigh => 'عالية';
+
+  @override
+  String get qualityHighDetail =>
+      'نحو 1 ميغابايت في الدقيقة. حتى 25 دقيقة تقريبًا للمعالجة.';
+
+  @override
+  String get useMeetings => 'الاجتماعات';
+
+  @override
+  String get useMeetingsDetail => 'مكالمات الفريق واللقاءات';
+
+  @override
+  String get useLectures => 'المحاضرات';
+
+  @override
+  String get useLecturesDetail => 'الدروس والندوات';
+
+  @override
+  String get useInterviews => 'المقابلات';
+
+  @override
+  String get useInterviewsDetail => 'الأبحاث والتوظيف';
+
+  @override
+  String get useVoiceNotes => 'الملاحظات الصوتية';
+
+  @override
+  String get useVoiceNotesDetail => 'أفكار أثناء التنقل';
+
+  @override
+  String get usePodcasts => 'البودكاست';
+
+  @override
+  String get usePodcastsDetail => 'المحتوى والبرامج';
+
+  @override
+  String get useSalesCalls => 'مكالمات المبيعات';
+
+  @override
+  String get useSalesCallsDetail => 'العروض والصفقات';
+
+  @override
+  String get styleBalanced => 'متوازن';
+
+  @override
+  String get styleBalancedDetail => 'نظرة عامة ونقاط رئيسية ومهام.';
+
+  @override
+  String get styleBrief => 'موجز';
+
+  @override
+  String get styleBriefDetail => 'بضعة أسطر. الخلاصة فقط.';
+
+  @override
+  String get styleDetailed => 'مفصّل';
+
+  @override
+  String get styleDetailedDetail => 'نظرة أشمل ونقاط رئيسية أكثر.';
+
+  @override
+  String get styleActionFocused => 'يركّز على المهام';
+
+  @override
+  String get styleActionFocusedDetail =>
+      'القرارات والمسؤولون والخطوات التالية أولًا.';
+
+  @override
+  String get deleteAllTitle => 'حذف كل التسجيلات؟';
+
+  @override
+  String deleteAllBody(int count) {
+    return 'سيؤدي هذا إلى حذف التسجيلات ($count) نهائيًا مع الصوت والنصوص والملخصات.';
+  }
+
+  @override
+  String get deleteAll => 'حذف الكل';
+
+  @override
+  String get allDeleted => 'تم حذف كل التسجيلات';
+
+  @override
+  String get summaryStyle => 'نمط الملخص';
+
+  @override
+  String get signOutTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get signOutBody =>
+      'تبقى تسجيلاتك على هذا الجهاز. سجّل الدخول مجددًا لمواصلة استخدام Convora.';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get accountDeleted => 'تم حذف الحساب';
+
+  @override
+  String get signedInAs => 'تم تسجيل الدخول باسم';
+
+  @override
+  String get yourName => 'اسمك';
+
+  @override
+  String get notSet => 'غير محدد';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'يزيل حسابك والتسجيلات الموجودة على هذا الجهاز.';
+
+  @override
+  String get autoProcess => 'النسخ والتلخيص تلقائيًا';
+
+  @override
+  String get autoProcessBody =>
+      'مباشرة بعد الحفظ. عند إيقافه، ابدأه من صفحة التسجيل.';
+
+  @override
+  String get privacyTitle => 'كيف يُعالَج صوتك';
+
+  @override
+  String get privacyBody =>
+      'يُرسَل الصوت إلى خادم Convora للمعالجة فقط: يقوم Groq بنسخه ويكتب Claude الملخص. لا يُحفظ شيء على الخادم؛ تبقى التسجيلات والنصوص والملخصات على هذا الجهاز.';
+
+  @override
+  String get sectionLanguage => 'اللغة';
+
+  @override
+  String get appLanguage => 'لغة التطبيق';
+
+  @override
+  String get phoneLanguage => 'لغة الهاتف';
+
+  @override
+  String get spokenLanguage => 'اللغة التي تتحدث بها';
+
+  @override
+  String get spokenLanguageBody =>
+      'تُستخدم لنسخ تسجيلاتك. اختيارها يجعل النصوص أدق.';
+
+  @override
+  String get detectAutomatically => 'اكتشاف تلقائي';
+
+  @override
+  String get sectionAppearance => 'المظهر';
+
+  @override
+  String get sectionRecording => 'التسجيل';
+
+  @override
+  String get audioQuality => 'جودة الصوت';
+
+  @override
+  String get sectionStorage => 'التخزين';
+
+  @override
+  String recordingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تسجيل',
+      few: '$count تسجيلات',
+      two: 'تسجيلان',
+      one: 'تسجيل واحد',
+      zero: 'لا توجد تسجيلات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String audioSize(String size) {
+    return '$size من الصوت';
+  }
+
+  @override
+  String get sizeError => 'تعذّرت قراءة الحجم';
+
+  @override
+  String get measuring => 'جارٍ القياس…';
+
+  @override
+  String get deleteAllRecordings => 'حذف كل التسجيلات';
+
+  @override
+  String get sectionAbout => 'حول';
+
+  @override
+  String version(String version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String get micAllowedShort => 'مسموح';
+
+  @override
+  String get micNotYet => 'غير مسموح بعد. سيطلب Convora الإذن عند التسجيل.';
+
+  @override
+  String get micBlockedShort => 'محظور. فعّله من إعدادات النظام.';
+
+  @override
+  String get checking => 'جارٍ التحقق…';
+
+  @override
+  String get micBrowser => 'يديره المتصفح';
+
+  @override
+  String get microphone => 'الميكروفون';
+
+  @override
+  String get darkMode => 'الوضع الداكن';
+
+  @override
+  String get on => 'مفعّل';
+
+  @override
+  String get off => 'متوقف';
+
+  @override
+  String get nameHint => 'يظهر في تبويب التسجيل';
+
+  @override
+  String get deleteAccountWarning =>
+      'سيؤدي هذا إلى حذف حسابك في Convora وكل تسجيل ونص وملخص على هذا الجهاز نهائيًا.';
+
+  @override
+  String get confirmWithPassword => 'أدخل كلمة المرور للتأكيد.';
+
+  @override
+  String get confirmWithGoogle => 'اختر حساب Google للتأكيد.';
+
+  @override
+  String get deleteAccountTitle => 'حذف حسابك؟';
+
+  @override
+  String get deleting => 'جارٍ الحذف…';
+
+  @override
+  String get switchMicTitle => 'تبديل الميكروفون؟';
+
+  @override
+  String switchMicBody(String device) {
+    return 'سيُعاد بدء التسجيل باستخدام $device. وسيتم تجاهل ما سُجّل حتى الآن.';
+  }
+
+  @override
+  String get keepCurrent => 'الإبقاء على الحالي';
+
+  @override
+  String get switchAction => 'تبديل';
+
+  @override
+  String elapsed(String time) {
+    return 'المدة $time';
+  }
+
+  @override
+  String get pause => 'إيقاف مؤقت';
+
+  @override
+  String get resume => 'استئناف';
+
+  @override
+  String get micNeededTitle => 'مطلوب الوصول إلى الميكروفون';
+
+  @override
+  String get micNeededBody =>
+      'يحتاج Convora إلى الميكروفون للتسجيل. يبقى الصوت على جهازك.';
+
+  @override
+  String get micOffTitle => 'الميكروفون متوقف';
+
+  @override
+  String get micOffBody =>
+      'الوصول إلى الميكروفون محظور لـ Convora. فعّله من الإعدادات، ثم عُد لبدء التسجيل.';
+
+  @override
+  String get errorTitle => 'حدث خطأ ما';
+
+  @override
+  String get recorderStopped => 'توقّف المسجّل بشكل غير متوقع.';
+
+  @override
+  String get waitingForMic => 'في انتظار الميكروفون';
+
+  @override
+  String get notNow => 'ليس الآن';
+
+  @override
+  String get defaultMic => 'الميكروفون الافتراضي';
+
+  @override
+  String micNamed(String name) {
+    return 'الميكروفون: $name';
+  }
+
+  @override
+  String get chooseMic => 'اختر الميكروفون';
+
+  @override
+  String get heroLabel => 'تسجيل بالذكاء الاصطناعي ببساطة';
+
+  @override
+  String get heroLead => 'تسجيل\nبالذكاء الاصطناعي\n';
+
+  @override
+  String get heroAccent => 'ببساطة';
+
+  @override
+  String get recordingNow => 'جارٍ التسجيل';
+
+  @override
+  String get paused => 'متوقف مؤقتًا';
+
+  @override
+  String recErrCheck(String error) {
+    return 'تعذّر التحقق من الوصول إلى الميكروفون ($error).';
+  }
+
+  @override
+  String recErrStart(String error) {
+    return 'تعذّر بدء التسجيل ($error).';
+  }
+
+  @override
+  String recErrSave(String error) {
+    return 'تعذّر حفظ التسجيل ($error).';
+  }
+
+  @override
+  String recErrRecorder(String error) {
+    return 'خطأ في المسجّل ($error).';
+  }
+
+  @override
+  String defaultRecordingName(String date) {
+    return 'تسجيل $date';
+  }
+
+  @override
+  String get untitledRecording => 'تسجيل بلا عنوان';
+
+  @override
+  String get nameThisRecording => 'سمِّ هذا التسجيل';
+
+  @override
+  String get stopPreview => 'إيقاف المعاينة';
+
+  @override
+  String get playPreview => 'تشغيل المعاينة';
+
+  @override
+  String get recordingName => 'اسم التسجيل';
+
+  @override
+  String get summary => 'الملخص';
+
+  @override
+  String get summaryCopied => 'تم نسخ الملخص';
+
+  @override
+  String get transcriptCopied => 'تم نسخ النص';
+
+  @override
+  String get askAboutRecording => 'اسأل عن هذا التسجيل';
+
+  @override
+  String get notProcessed => 'لم تتم المعالجة بعد.';
+
+  @override
+  String get copySummary => 'نسخ الملخص';
+
+  @override
+  String get keyPoints => 'النقاط الرئيسية';
+
+  @override
+  String get actionItems => 'المهام المطلوبة';
+
+  @override
+  String get copyTranscript => 'نسخ النص';
+
+  @override
+  String get noSpeechFound => '(لم يُعثر على كلام.)';
+
+  @override
+  String get transcribingRecording => 'جارٍ نسخ تسجيلك…';
+
+  @override
+  String get writingSummary => 'جارٍ كتابة الملخص…';
+
+  @override
+  String get noAiResults => 'لا توجد نتائج بعد.';
+
+  @override
+  String get transcribeAndSummarize => 'النسخ والتلخيص';
+
+  @override
+  String get recordingDeleted => 'تم حذف هذا التسجيل.';
+
+  @override
+  String get goBack => 'رجوع';
+}

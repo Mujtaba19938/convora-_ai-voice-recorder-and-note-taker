@@ -10,7 +10,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 export 'package:convora/core/audio/playback_service.dart'
     show FakePlaybackService;
 export 'package:convora/features/ai/ai_service.dart' show FakeAiService;
-export 'package:convora/features/ai/chat_controller.dart' show InMemoryChatStore;
+export 'package:convora/features/ai/chat_controller.dart'
+    show InMemoryChatStore;
 export 'package:convora/features/auth/auth_service.dart'
     show AppUser, FakeAuthService;
 export 'package:convora/features/library/recordings_repository.dart'

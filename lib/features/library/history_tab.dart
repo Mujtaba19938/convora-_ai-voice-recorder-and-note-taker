@@ -5,6 +5,7 @@ import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ class HistoryTab extends ConsumerWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final items = ref.watch(recordingsProvider);
+    final l = context.l10n;
 
     return SafeArea(
       bottom: false,
@@ -29,14 +31,14 @@ class HistoryTab extends ConsumerWidget {
             const SizedBox(height: Space.xl),
             Semantics(
               header: true,
-              child: Text('History', style: text.headlineMedium),
+              child: Text(l.tabHistory, style: text.headlineMedium),
             ),
             const SizedBox(height: Space.lg),
             Expanded(
               child: items.isEmpty
                   ? Center(
                       child: Text(
-                        'No recordings yet.\nTap the mic on Record to start.',
+                        l.historyEmpty,
                         textAlign: TextAlign.center,
                         style: text.bodyMedium?.copyWith(
                           color: tokens.inkMuted,
@@ -113,7 +115,7 @@ class _HistoryTile extends ConsumerWidget {
               builder: (context, current, _) {
                 final playing = current == path;
                 return IconButton(
-                  tooltip: playing ? 'Stop' : 'Play',
+                  tooltip: playing ? context.l10n.stop : context.l10n.play,
                   color: tokens.brand,
                   icon: Icon(
                     playing ? Icons.stop_rounded : Icons.play_arrow_rounded,

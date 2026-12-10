@@ -1,7 +1,8 @@
 // Convora AI backend: transcription (Groq Whisper) and summaries (Claude).
 //
 // Routes:
-//   POST /convora-ai/transcribe  multipart form, field "audio"
+//   POST /convora-ai/transcribe  multipart form, field "audio", optional
+//        field "language" (ISO 639-1; omit to detect)
 //        -> { text, language, durationSec }
 //   POST /convora-ai/summarize   JSON { transcript, name?, style?, useCases? }
 //        -> { title, overview, keyPoints, actionItems }
@@ -23,6 +24,11 @@ const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
 const MAX_TRANSCRIPT_CHARS = 400_000;
 const STT_MODEL = "whisper-large-v3-turbo";
 const SUMMARY_MODEL = "claude-opus-5-5";
+// Spoken languages the app offers; anything else is detected instead.
+const STT_LANGUAGES = new Set([
+  "en", "ur", "ar", "hi", "bn", "fa", "pa", "tr", "id", "ms", "es", "fr",
+  "de", "pt", "zh",
+]);
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -113,6 +119,7 @@ async function transcribe(req: Request): Promise<Response> {
   }
 
   let audio: File;
+  let language: string | null = null;
   try {
     const form = await req.formData();
     const value = form.get("audio");
@@ -120,6 +127,8 @@ async function transcribe(req: Request): Promise<Response> {
       return fail(400, "bad_request", "Missing audio file.");
     }
     audio = value;
+    const lang = form.get("language");
+    if (typeof lang === "string" && STT_LANGUAGES.has(lang)) language = lang;
   } catch {
     return fail(400, "bad_request", "Expected multipart form data.");
   }
@@ -132,6 +141,7 @@ async function transcribe(req: Request): Promise<Response> {
   upstream.append("file", audio, audio.name || "recording.m4a");
   upstream.append("model", STT_MODEL);
   upstream.append("response_format", "verbose_json");
+  if (language) upstream.append("language", language);
 
   const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
     method: "POST",

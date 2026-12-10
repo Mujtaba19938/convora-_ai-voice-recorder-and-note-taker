@@ -32,8 +32,11 @@ class AiSummary {
     'actionItems': actionItems,
   };
 
-  /// Plain-text version for copying.
-  String toPlainText() {
+  /// Plain-text version for copying, with the list headings given.
+  String toPlainText({
+    String keyPointsHeading = 'Key points',
+    String actionItemsHeading = 'Action items',
+  }) {
     final b = StringBuffer()
       ..writeln(title)
       ..writeln()
@@ -41,7 +44,7 @@ class AiSummary {
     if (keyPoints.isNotEmpty) {
       b
         ..writeln()
-        ..writeln('Key points');
+        ..writeln(keyPointsHeading);
       for (final p in keyPoints) {
         b.writeln('• $p');
       }
@@ -49,7 +52,7 @@ class AiSummary {
     if (actionItems.isNotEmpty) {
       b
         ..writeln()
-        ..writeln('Action items');
+        ..writeln(actionItemsHeading);
       for (final a in actionItems) {
         b.writeln('• $a');
       }
@@ -94,8 +97,11 @@ final class AiNetworkFailure extends AiFailure {
 }
 
 final class AiServerFailure extends AiFailure {
-  const new(this.message);
+  const new(this.message, {this.code});
 
   @override
   final String message;
+
+  /// The backend's error code, such as `ai_failed`, when it sent one.
+  final String? code;
 }

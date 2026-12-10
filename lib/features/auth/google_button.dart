@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +42,7 @@ class _GoogleButtonState extends ConsumerState<GoogleSignInButton> {
     } on AuthCancelled {
       // The user closed the picker.
     } on AuthFailure catch (e) {
-      widget.onError(e.message);
+      if (mounted) widget.onError(e.localized(context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -66,7 +67,7 @@ class _GoogleButtonState extends ConsumerState<GoogleSignInButton> {
       ),
       child: _busy
           ? Semantics(
-              label: 'Continue with Google, working',
+              label: context.l10n.working(context.l10n.continueWithGoogle),
               child: SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(
@@ -75,14 +76,14 @@ class _GoogleButtonState extends ConsumerState<GoogleSignInButton> {
                 ),
               ),
             )
-          : const Row(
+          : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ExcludeSemantics(child: GoogleLogo(size: 20)),
-                SizedBox(width: Space.md),
+                const ExcludeSemantics(child: GoogleLogo(size: 20)),
+                const SizedBox(width: Space.md),
                 Flexible(
                   child: Text(
-                    'Continue with Google',
+                    context.l10n.continueWithGoogle,
                     textAlign: TextAlign.center,
                   ),
                 ),

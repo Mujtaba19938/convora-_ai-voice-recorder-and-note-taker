@@ -1,3 +1,4 @@
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +38,7 @@ class InkPillButton extends StatelessWidget {
       ),
       child: busy
           ? Semantics(
-              label: '$label, working',
+              label: context.l10n.working(label),
               child: SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(

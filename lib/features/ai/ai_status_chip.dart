@@ -1,15 +1,16 @@
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Short label for where a recording is in AI processing; empty for none.
-String aiStatusLabel(Recording r) => switch (r.aiStatus) {
+String aiStatusLabel(AppLocalizations l, Recording r) => switch (r.aiStatus) {
   AiStatus.none => '',
-  AiStatus.transcribing => 'Transcribing…',
-  AiStatus.summarizing => 'Summarizing…',
-  AiStatus.done => 'Summary ready',
-  AiStatus.failed => 'AI failed',
+  AiStatus.transcribing => l.statusTranscribing,
+  AiStatus.summarizing => l.statusSummarizing,
+  AiStatus.done => l.statusDone,
+  AiStatus.failed => l.statusFailed,
 };
 
 /// Icon + text chip, so status never relies on color alone.
@@ -39,7 +40,10 @@ class AiStatusChip extends StatelessWidget {
       children: [
         icon,
         const SizedBox(width: Space.xs),
-        Text(aiStatusLabel(recording), style: text?.copyWith(color: color)),
+        Text(
+          aiStatusLabel(context.l10n, recording),
+          style: text?.copyWith(color: color),
+        ),
       ],
     );
   }

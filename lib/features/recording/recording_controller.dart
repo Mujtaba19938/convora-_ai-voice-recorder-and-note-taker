@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -102,7 +103,7 @@ class RecordingController extends Notifier<RecordingState> {
     try {
       permission = await _service.ensurePermission();
     } on Object catch (e) {
-      _fail('Could not check microphone access ($e).');
+      _fail(ref.read(l10nProvider).recErrCheck('$e'));
       return;
     }
     if (!ref.mounted) return;
@@ -131,7 +132,7 @@ class RecordingController extends Notifier<RecordingState> {
         quality: ref.read(settingsProvider).audioQuality,
       );
     } on Object catch (e) {
-      if (ref.mounted) _fail('Could not start recording ($e).');
+      if (ref.mounted) _fail(ref.read(l10nProvider).recErrStart('$e'));
       return;
     }
     if (!ref.mounted) {
@@ -211,7 +212,7 @@ class RecordingController extends Notifier<RecordingState> {
       _recorderOpen = false;
       path = await _service.stop();
     } on Object catch (e) {
-      if (ref.mounted) _fail('Could not save the recording ($e).');
+      if (ref.mounted) _fail(ref.read(l10nProvider).recErrSave('$e'));
     }
     return (path: path, duration: _accumulated);
   }
@@ -264,7 +265,7 @@ class RecordingController extends Notifier<RecordingState> {
     try {
       await action();
     } on Object catch (e) {
-      if (ref.mounted) _fail('Recorder error ($e).');
+      if (ref.mounted) _fail(ref.read(l10nProvider).recErrRecorder('$e'));
     }
   }
 }

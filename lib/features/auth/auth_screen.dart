@@ -6,6 +6,8 @@ import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
+import 'package:convora/theme/app_theme.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,18 +23,20 @@ class AuthScreen extends ConsumerStatefulWidget {
 
   static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  static String? validateName(String? value) =>
-      (value ?? '').trim().isEmpty ? 'Enter your name' : null;
+  static String? validateName(AppLocalizations l, String? value) =>
+      (value ?? '').trim().isEmpty ? l.enterName : null;
 
-  static String? validateEmail(String? value) =>
-      _email.hasMatch((value ?? '').trim()) ? null : 'Enter a valid email';
+  static String? validateEmail(AppLocalizations l, String? value) =>
+      _email.hasMatch((value ?? '').trim()) ? null : l.enterValidEmail;
 
-  static String? validatePassword(String? value, AuthMode mode) {
+  static String? validatePassword(
+    AppLocalizations l,
+    String? value,
+    AuthMode mode,
+  ) {
     final v = value ?? '';
-    if (v.isEmpty) return 'Enter your password';
-    if (mode == AuthMode.signUp && v.length < 8) {
-      return 'Use at least 8 characters';
-    }
+    if (v.isEmpty) return l.enterPassword;
+    if (mode == AuthMode.signUp && v.length < 8) return l.useAtLeast8;
     return null;
   }
 
@@ -103,7 +107,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       // Signed in: the router moves on to the app.
       settings.completeOnboarding();
     } on AuthFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.localized(context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -115,8 +119,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _info = null;
     });
     final email = _email.text.trim();
-    if (AuthScreen.validateEmail(email) != null) {
-      setState(() => _error = 'Enter your email above first.');
+    final l = context.l10n;
+    if (AuthScreen.validateEmail(l, email) != null) {
+      setState(() => _error = l.enterEmailFirst);
       _emailFocus.requestFocus();
       return;
     }
@@ -124,12 +129,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       await ref.read(authServiceProvider).sendPasswordReset(email);
       if (mounted) {
-        setState(
-          () => _info = 'If $email has an account, a reset link is on its way.',
-        );
+        setState(() => _info = l.resetSent(email));
       }
     } on AuthFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.localized(context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -139,6 +142,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final available = ref.watch(authServiceProvider).isAvailable;
 
     return Scaffold(
@@ -157,7 +161,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 children: [
                   CircleIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
+                    tooltip: l.back,
                     onPressed: () => context.go('/welcome'),
                   ),
                   const Spacer(),
@@ -170,21 +174,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               Semantics(
                 header: true,
                 child: Text(
-                  _signUp ? 'Create Your\nAccount.' : 'Welcome\nBack.',
+                  _signUp ? l.createAccountTitle : l.welcomeBackTitle,
                   style: text.headlineLarge?.copyWith(
                     color: tokens.headline,
                     fontWeight: FontWeight.w500,
                     height: 1.15,
-                    letterSpacing: -0.6,
+                    letterSpacing: AppTheme.tracking(context, -0.6),
                   ),
                 ),
               ),
               const SizedBox(height: Space.sm),
               Text(
-                _signUp
-                    ? 'Sign up to keep your recordings, transcripts and '
-                          'summaries tied to you.'
-                    : 'Log in to pick up where you left off.',
+                _signUp ? l.signUpBody : l.logInBody,
                 style: text.bodyLarge?.copyWith(
                   color: tokens.inkMuted,
                   height: 1.4,
@@ -201,9 +202,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   side: BorderSide(color: tokens.cardBorder),
                   minimumSize: const Size.fromHeight(kMinTap),
                 ),
-                segments: const [
-                  ButtonSegment(value: AuthMode.signUp, label: Text('Sign up')),
-                  ButtonSegment(value: AuthMode.logIn, label: Text('Log in')),
+                segments: [
+                  ButtonSegment(value: AuthMode.signUp, label: Text(l.signUp)),
+                  ButtonSegment(value: AuthMode.logIn, label: Text(l.logIn)),
                 ],
                 selected: {_mode},
                 onSelectionChanged: _busy ? null : (s) => _setMode(s.first),
@@ -228,8 +229,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.name],
                             maxLength: 40,
-                            decoration: _field('Name', Icons.person_outline),
-                            validator: AuthScreen.validateName,
+                            decoration: _field(
+                              l.nameField,
+                              Icons.person_outline,
+                            ),
+                            validator: (v) => AuthScreen.validateName(l, v),
                             onFieldSubmitted: (_) => _emailFocus.requestFocus(),
                           ),
                           const SizedBox(height: Space.sm),
@@ -242,8 +246,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           textInputAction: TextInputAction.next,
                           autocorrect: false,
                           autofillHints: const [AutofillHints.email],
-                          decoration: _field('Email', Icons.mail_outline),
-                          validator: AuthScreen.validateEmail,
+                          decoration: _field(l.emailField, Icons.mail_outline),
+                          validator: (v) => AuthScreen.validateEmail(l, v),
                           onFieldSubmitted: (_) =>
                               _passwordFocus.requestFocus(),
                         ),
@@ -262,15 +266,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             else
                               AutofillHints.password,
                           ],
-                          decoration: _field('Password', Icons.lock_outline)
+                          decoration: _field(l.password, Icons.lock_outline)
                               .copyWith(
-                                helperText: _signUp
-                                    ? 'At least 8 characters'
-                                    : null,
+                                helperText: _signUp ? l.atLeast8 : null,
                                 suffixIcon: IconButton(
                                   tooltip: _showPassword
-                                      ? 'Hide password'
-                                      : 'Show password',
+                                      ? l.hidePassword
+                                      : l.showPassword,
                                   icon: Icon(
                                     _showPassword
                                         ? Icons.visibility_off_outlined
@@ -282,7 +284,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                               ),
                           validator: (v) =>
-                              AuthScreen.validatePassword(v, _mode),
+                              AuthScreen.validatePassword(l, v, _mode),
                           onFieldSubmitted: (_) => unawaited(_submit()),
                         ),
                         if (!_signUp)
@@ -295,7 +297,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               style: TextButton.styleFrom(
                                 foregroundColor: tokens.brand,
                               ),
-                              child: const Text('Forgot password?'),
+                              child: Text(l.forgotPassword),
                             ),
                           ),
                       ],
@@ -306,7 +308,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               if (!available) ...[
                 const SizedBox(height: Space.md),
                 _Notice(
-                  text: const AuthNotConfigured().message,
+                  text: const AuthNotConfigured().localized(l),
                   color: tokens.inkMuted,
                   icon: Icons.info_outline_rounded,
                 ),
@@ -329,7 +331,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ],
               const SizedBox(height: Space.xl),
               InkPillButton(
-                label: _signUp ? 'Create account' : 'Log in',
+                label: _signUp ? l.createAccount : l.logIn,
                 busy: _busy,
                 onPressed: () => unawaited(_submit()),
               ),
@@ -347,7 +349,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ],
               const SizedBox(height: Space.md),
               Text(
-                'By continuing you agree to the Terms and Privacy Policy.',
+                l.termsNotice,
                 textAlign: TextAlign.center,
                 style: text.bodySmall?.copyWith(color: tokens.inkMuted),
               ),
@@ -409,7 +411,7 @@ class _OrDivider extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.md),
           child: Text(
-            'or',
+            context.l10n.orDivider,
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: tokens.inkMuted),
           ),

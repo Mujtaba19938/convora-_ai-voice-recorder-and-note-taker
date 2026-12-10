@@ -3,6 +3,8 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/auth/google_button.dart';
+import 'package:convora/l10n/l10n.dart';
+import 'package:convora/theme/app_theme.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,30 +36,29 @@ class WelcomeScreen extends StatelessWidget {
                         child: ConvoraLogo(),
                       ),
                       const SizedBox(height: Space.xxl - 4),
-                      const Align(
+                      Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: AccentPill(
                           icon: Icons.mic_none_rounded,
-                          label: 'Voice Recording',
+                          label: context.l10n.voiceRecording,
                         ),
                       ),
                       const SizedBox(height: Space.lg),
                       Semantics(
                         header: true,
                         child: Text(
-                          'Every Word Is\nCarefully Captured',
+                          context.l10n.welcomeHeadline,
                           style: text.displaySmall?.copyWith(
                             color: tokens.headline,
                             fontWeight: FontWeight.w500,
                             height: 1.12,
-                            letterSpacing: -0.8,
+                            letterSpacing: AppTheme.tracking(context, -0.8),
                           ),
                         ),
                       ),
                       const SizedBox(height: Space.md),
                       Text(
-                        'Transcripts, summaries and action items from every '
-                        'meeting, lecture and voice note.',
+                        context.l10n.welcomeBody,
                         style: text.bodyLarge?.copyWith(
                           color: tokens.inkMuted,
                           height: 1.4,
@@ -80,7 +81,7 @@ class WelcomeScreen extends StatelessWidget {
                       const Spacer(),
                       const SizedBox(height: Space.xl),
                       InkPillButton(
-                        label: 'Get started',
+                        label: context.l10n.getStarted,
                         onPressed: () => context.go('/onboarding'),
                       ),
                       const SizedBox(height: Space.sm),
@@ -97,11 +98,10 @@ class WelcomeScreen extends StatelessWidget {
                           minimumSize: const Size.fromHeight(kMinTap),
                           textStyle: text.titleSmall,
                         ),
-                        child: const Text('I Already Have An Account'),
+                        child: Text(context.l10n.alreadyHaveAccount),
                       ),
                       Text(
-                        'By continuing you agree to the Terms and Privacy '
-                        'Policy.',
+                        context.l10n.termsNotice,
                         textAlign: TextAlign.center,
                         style: text.bodySmall?.copyWith(color: tokens.inkMuted),
                       ),
@@ -165,7 +165,7 @@ class _PlayerPill extends StatelessWidget {
     return ExcludeSemantics(
       child: _Raised(
         radius: Radii.pill,
-        padding: const EdgeInsets.fromLTRB(
+        padding: const EdgeInsetsDirectional.fromSTEB(
           Space.sm - 2,
           Space.sm - 2,
           Space.lg,
@@ -218,8 +218,9 @@ class _SummaryPreview extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     const white = Colors.white;
+    final l = context.l10n;
     return Semantics(
-      label: 'Example summary: Team standup, 3 action items',
+      label: l.exampleSummaryLabel,
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -238,11 +239,11 @@ class _SummaryPreview extends StatelessWidget {
               const Icon(Icons.auto_awesome, color: white, size: 18),
               const SizedBox(height: Space.sm),
               Text(
-                'Team standup',
+                l.exampleTitle,
                 style: text.titleMedium?.copyWith(color: white),
               ),
               Text(
-                '3 action items',
+                l.exampleActions,
                 style: text.bodySmall?.copyWith(
                   color: white.withValues(alpha: 0.75),
                 ),
@@ -255,9 +256,9 @@ class _SummaryPreview extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final item in const [
-                        'Ship beta Friday',
-                        'Release notes',
+                      for (final item in [
+                        l.exampleItemShip,
+                        l.exampleItemNotes,
                       ])
                         Padding(
                           padding: const EdgeInsets.only(bottom: Space.xs),
@@ -303,7 +304,7 @@ class _TranscriptPreview extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     return Semantics(
-      label: 'Example transcript',
+      label: context.l10n.exampleTranscriptLabel,
       excludeSemantics: true,
       child: _Raised(
         radius: Radii.lg,
@@ -314,14 +315,13 @@ class _TranscriptPreview extends StatelessWidget {
             Icon(Icons.notes_rounded, color: tokens.brand, size: 18),
             const SizedBox(height: Space.sm),
             Text(
-              'Transcript',
+              context.l10n.transcript,
               style: text.titleMedium?.copyWith(color: tokens.ink),
             ),
             const SizedBox(height: Space.xs),
             Expanded(
               child: Text(
-                '“Okay, so the beta is ready. Let’s ship it on Friday and '
-                'write the release notes tomorrow.”',
+                context.l10n.exampleQuote,
                 maxLines: 5,
                 overflow: TextOverflow.ellipsis,
                 style: text.bodySmall?.copyWith(

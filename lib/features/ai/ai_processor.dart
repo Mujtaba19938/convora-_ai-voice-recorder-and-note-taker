@@ -4,6 +4,7 @@ import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,12 +32,15 @@ class AiProcessor extends Notifier<Set<String>> {
       var transcript = recording.transcript;
       if (transcript == null) {
         _set(id, AiStatus.transcribing);
-        transcript = await ai.transcribe(path);
+        transcript = await ai.transcribe(
+          path,
+          language: ref.read(settingsProvider).spokenLanguage.code,
+        );
         if (!ref.mounted) return;
         _repo.update(id, (r) => r.copyWith(transcript: transcript));
       }
       if (transcript.trim().isEmpty) {
-        _fail(id, 'No speech was found in this recording.');
+        _fail(id, ref.read(l10nProvider).errNoSpeech);
         return;
       }
       _set(id, AiStatus.summarizing);
@@ -51,10 +55,12 @@ class AiProcessor extends Notifier<Set<String>> {
         ),
       );
     } on AiFailure catch (e) {
-      if (ref.mounted) _fail(id, e.message);
+      if (ref.mounted) _fail(id, e.localized(ref.read(l10nProvider)));
     } on Object catch (e, st) {
       debugPrint('AI processing failed for $id: $e\n$st');
-      if (ref.mounted) _fail(id, 'Something went wrong. Try again.');
+      if (ref.mounted) {
+        _fail(id, ref.read(l10nProvider).errSomethingTryAgain);
+      }
     } finally {
       if (ref.mounted) state = {...state}..remove(id);
     }

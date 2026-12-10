@@ -1,0 +1,403 @@
+{
+  "@@locale": "en",
+  "back": "Back",
+  "cancel": "Cancel",
+  "save": "Save",
+  "continueAction": "Continue",
+  "openSettings": "Open settings",
+  "tryAgain": "Try again",
+  "retry": "Retry",
+  "stop": "Stop",
+  "play": "Play",
+  "close": "Close",
+  "send": "Send",
+  "somethingWentWrong": "Something went wrong.",
+  "password": "Password",
+  "enterPassword": "Enter your password",
+  "termsNotice": "By continuing you agree to the Terms and Privacy Policy.",
+  "working": "{label}, working",
+  "@working": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{minutes}m",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "tabRecord": "Record",
+  "tabHistory": "History",
+  "tabAi": "AI",
+  "tabSettings": "Settings",
+  "statusTranscribing": "Transcribing…",
+  "statusSummarizing": "Summarizing…",
+  "statusDone": "Summary ready",
+  "statusFailed": "AI failed",
+  "historyEmpty": "No recordings yet.\nTap the mic on Record to start.",
+  "goodMorning": "Good morning,",
+  "goodAfternoon": "Good afternoon,",
+  "goodEvening": "Good evening,",
+  "notifications": "Notifications",
+  "welcomeToConvora": "Welcome to Convora",
+  "profile": "Profile",
+  "profileNamed": "Profile, {name}",
+  "@profileNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startRecording": "Start recording",
+  "tapToStart": "Tap to start",
+  "weeklyActivity": "Your Weekly Activity",
+  "statRecordings": "Recording",
+  "statRecorded": "Recorded",
+  "summaries": "Summaries",
+  "newChat": "New chat",
+  "chat": "Chat",
+  "summariesEmpty": "Record something and Convora will transcribe and summarize it.",
+  "allRecordings": "All recordings",
+  "chooseScope": "Choose what to ask about",
+  "askingAbout": "Asking about: {scope}",
+  "@askingAbout": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "askAbout": "Ask about",
+  "withTranscripts": "{count} with transcripts",
+  "@withTranscripts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "suggestLastRecording": "Key notes from my last recording",
+  "suggestThisWeek": "Key notes from this week",
+  "suggestMyActions": "List my action items",
+  "suggestMostTalked": "What did I talk about most?",
+  "suggestThisRecording": "Key notes from this recording",
+  "suggestActions": "List the action items",
+  "suggestThreeBullets": "Summarize it in 3 bullets",
+  "suggestOpenQuestions": "What questions were left open?",
+  "chatEmptyTitle": "Ask about your recordings",
+  "chatNothingTitle": "Record something first",
+  "chatEmptyBody": "Get key notes, find what was decided, or pull out to-dos. Answers come only from what you recorded.",
+  "chatNothingBody": "Once a recording is transcribed, you can ask about it here.",
+  "youAsked": "You asked",
+  "answerCopied": "Answer copied",
+  "copyAnswer": "Copy answer",
+  "readingRecordings": "Reading your recordings…",
+  "nothingToAsk": "Nothing to ask about yet",
+  "errAiNotConfigured": "AI isn't set up yet. Add the API keys to the Convora backend.",
+  "errTooLong": "This recording is too long to transcribe.",
+  "errTooMuch": "Too much to read at once. Ask about one recording.",
+  "errNetwork": "Couldn't reach the AI service. Check your connection.",
+  "errSignedOut": "Please sign in again.",
+  "errRefused": "The AI couldn't help with this one.",
+  "errAiFailed": "The AI request failed. Try again.",
+  "errTranscribeFailed": "Transcription failed. Try again.",
+  "errLimit": "AI limit reached, try again shortly.",
+  "errNoSpeech": "No speech was found in this recording.",
+  "errSomethingTryAgain": "Something went wrong. Try again.",
+  "errInterrupted": "Interrupted.",
+  "authWrongCredentials": "Email or password is wrong.",
+  "authEmailInUse": "An account with this email already exists. Log in instead.",
+  "authWeakPassword": "Choose a longer password (at least 8 characters).",
+  "authInvalidEmail": "That email address doesn't look right.",
+  "authTooManyAttempts": "Too many attempts. Wait a minute and try again.",
+  "authNetwork": "No connection. Check your internet and try again.",
+  "authCancelled": "Sign-in was cancelled.",
+  "authUseOtherMethod": "This email already has a password account. Log in with your password.",
+  "authGoogleUnavailable": "Google sign-in isn't available on this device.",
+  "authNotConfigured": "Sign-in isn't set up in this build yet.",
+  "authUnknown": "Couldn't sign you in{detail}. Try again.",
+  "@authUnknown": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "enterName": "Enter your name",
+  "enterValidEmail": "Enter a valid email",
+  "useAtLeast8": "Use at least 8 characters",
+  "enterEmailFirst": "Enter your email above first.",
+  "resetSent": "If {email} has an account, a reset link is on its way.",
+  "@resetSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "createAccountTitle": "Create Your\nAccount.",
+  "welcomeBackTitle": "Welcome\nBack.",
+  "signUpBody": "Sign up to keep your recordings, transcripts and summaries tied to you.",
+  "logInBody": "Log in to pick up where you left off.",
+  "signUp": "Sign up",
+  "logIn": "Log in",
+  "nameField": "Name",
+  "emailField": "Email",
+  "atLeast8": "At least 8 characters",
+  "hidePassword": "Hide password",
+  "showPassword": "Show password",
+  "forgotPassword": "Forgot password?",
+  "createAccount": "Create account",
+  "orDivider": "or",
+  "continueWithGoogle": "Continue with Google",
+  "voiceRecording": "Voice Recording",
+  "welcomeHeadline": "Every Word Is\nCarefully Captured",
+  "welcomeBody": "Transcripts, summaries and action items from every meeting, lecture and voice note.",
+  "getStarted": "Get started",
+  "alreadyHaveAccount": "I Already Have An Account",
+  "exampleSummaryLabel": "Example summary: Team standup, 3 action items",
+  "exampleTitle": "Team standup",
+  "exampleActions": "3 action items",
+  "exampleItemShip": "Ship beta Friday",
+  "exampleItemNotes": "Release notes",
+  "exampleTranscriptLabel": "Example transcript",
+  "transcript": "Transcript",
+  "exampleQuote": "“Okay, so the beta is ready. Let’s ship it on Friday and write the release notes tomorrow.”",
+  "allowMicrophone": "Allow microphone",
+  "maybeLater": "Maybe later",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skip": "Skip",
+  "useCasesTitle": "What Will You\nRecord Most.",
+  "useCasesBody": "Pick all that apply. We'll tailor summary templates and vocabulary to match.",
+  "styleTitle": "How Should\nSummaries Read.",
+  "styleBody": "You can change this any time in Settings.",
+  "micAllowed": "Microphone allowed. You’re ready to record.",
+  "micNotAllowed": "Not allowed. Convora will ask again when you record.",
+  "micBlocked": "Microphone is blocked. Turn it on in system settings.",
+  "micPrivacy": "Only used while you record. Audio stays on your phone until you ask for a summary.",
+  "micTitle": "Let Convora\nHear You.",
+  "micBody": "Convora needs your microphone to record meetings, lectures and notes.",
+  "qualityStandard": "Standard",
+  "qualityStandardDetail": "About 0.5 MB a minute. Best for speech.",
+  "qualityHigh": "High",
+  "qualityHighDetail": "About 1 MB a minute. Up to ~25 min for AI.",
+  "useMeetings": "Meetings",
+  "useMeetingsDetail": "Team calls & syncs",
+  "useLectures": "Lectures",
+  "useLecturesDetail": "Classes & talks",
+  "useInterviews": "Interviews",
+  "useInterviewsDetail": "Research & hiring",
+  "useVoiceNotes": "Voice Notes",
+  "useVoiceNotesDetail": "Ideas on the go",
+  "usePodcasts": "Podcasts",
+  "usePodcastsDetail": "Content & shows",
+  "useSalesCalls": "Sales Calls",
+  "useSalesCallsDetail": "Demos & deals",
+  "styleBalanced": "Balanced",
+  "styleBalancedDetail": "Overview, key points and action items.",
+  "styleBrief": "Brief",
+  "styleBriefDetail": "A few lines. Just the gist.",
+  "styleDetailed": "Detailed",
+  "styleDetailedDetail": "Fuller overview, more key points.",
+  "styleActionFocused": "Action-focused",
+  "styleActionFocusedDetail": "Decisions, owners and next steps first.",
+  "deleteAllTitle": "Delete all recordings?",
+  "deleteAllBody": "This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries.",
+  "@deleteAllBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAll": "Delete all",
+  "allDeleted": "All recordings deleted",
+  "summaryStyle": "Summary style",
+  "signOutTitle": "Sign out?",
+  "signOutBody": "Your recordings stay on this device. Sign in again to keep using Convora.",
+  "signOut": "Sign out",
+  "accountDeleted": "Account deleted",
+  "signedInAs": "Signed in as",
+  "yourName": "Your name",
+  "notSet": "Not set",
+  "deleteAccount": "Delete account",
+  "deleteAccountSubtitle": "Removes your account and the recordings on this device.",
+  "autoProcess": "Transcribe & summarize automatically",
+  "autoProcessBody": "Right after you save. When off, start it from a recording's page.",
+  "privacyTitle": "How your audio is handled",
+  "privacyBody": "Audio goes to Convora's server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.",
+  "sectionLanguage": "Language",
+  "appLanguage": "App language",
+  "phoneLanguage": "Phone's language",
+  "spokenLanguage": "Language you speak",
+  "spokenLanguageBody": "Used to transcribe your recordings. Picking it makes transcripts more accurate.",
+  "detectAutomatically": "Detect automatically",
+  "sectionAppearance": "Appearance",
+  "sectionRecording": "Recording",
+  "audioQuality": "Audio quality",
+  "sectionStorage": "Storage",
+  "recordingCount": "{count, plural, =1{1 recording} other{{count} recordings}}",
+  "@recordingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "audioSize": "{size} of audio",
+  "@audioSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeError": "Couldn't read the size",
+  "measuring": "Measuring…",
+  "deleteAllRecordings": "Delete all recordings",
+  "sectionAbout": "About",
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "micAllowedShort": "Allowed",
+  "micNotYet": "Not allowed yet. Convora asks when you record.",
+  "micBlockedShort": "Blocked. Turn it on in system settings.",
+  "checking": "Checking…",
+  "micBrowser": "Managed by your browser",
+  "microphone": "Microphone",
+  "darkMode": "Dark mode",
+  "on": "On",
+  "off": "Off",
+  "nameHint": "Shown on the Record tab",
+  "deleteAccountWarning": "This permanently deletes your Convora account and every recording, transcript and summary on this device.",
+  "confirmWithPassword": "Enter your password to confirm.",
+  "confirmWithGoogle": "Pick your Google account to confirm.",
+  "deleteAccountTitle": "Delete your account?",
+  "deleting": "Deleting…",
+  "switchMicTitle": "Switch microphone?",
+  "switchMicBody": "Recording will restart using {device}. What has been recorded so far will be discarded.",
+  "@switchMicBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepCurrent": "Keep current",
+  "switchAction": "Switch",
+  "elapsed": "Elapsed {time}",
+  "@elapsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pause": "Pause",
+  "resume": "Resume",
+  "micNeededTitle": "Microphone access needed",
+  "micNeededBody": "Convora needs your microphone to record. Audio stays on your device.",
+  "micOffTitle": "Microphone is turned off",
+  "micOffBody": "Microphone access is blocked for Convora. Turn it on in Settings, then come back to start recording.",
+  "errorTitle": "Something went wrong",
+  "recorderStopped": "The recorder stopped unexpectedly.",
+  "waitingForMic": "Waiting for microphone",
+  "notNow": "Not now",
+  "defaultMic": "Default mic",
+  "micNamed": "Microphone: {name}",
+  "@micNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseMic": "Choose microphone",
+  "heroLabel": "AI-Powered Recording Made Simple",
+  "heroLead": "AI-Powered\nRecording Made\n",
+  "heroAccent": "Simple",
+  "recordingNow": "Recording",
+  "paused": "Paused",
+  "recErrCheck": "Could not check microphone access ({error}).",
+  "@recErrCheck": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recErrStart": "Could not start recording ({error}).",
+  "@recErrStart": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recErrSave": "Could not save the recording ({error}).",
+  "@recErrSave": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recErrRecorder": "Recorder error ({error}).",
+  "@recErrRecorder": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultRecordingName": "Recording {date}",
+  "@defaultRecordingName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "untitledRecording": "Untitled recording",
+  "nameThisRecording": "Name This Recording",
+  "stopPreview": "Stop preview",
+  "playPreview": "Play preview",
+  "recordingName": "Recording name",
+  "summary": "Summary",
+  "summaryCopied": "Summary copied",
+  "transcriptCopied": "Transcript copied",
+  "askAboutRecording": "Ask about this recording",
+  "notProcessed": "Not processed yet.",
+  "copySummary": "Copy summary",
+  "keyPoints": "Key points",
+  "actionItems": "Action items",
+  "copyTranscript": "Copy transcript",
+  "noSpeechFound": "(No speech found.)",
+  "transcribingRecording": "Transcribing your recording…",
+  "writingSummary": "Writing the summary…",
+  "noAiResults": "No AI results yet.",
+  "transcribeAndSummarize": "Transcribe & summarize",
+  "recordingDeleted": "This recording was deleted.",
+  "goBack": "Go back"
+}

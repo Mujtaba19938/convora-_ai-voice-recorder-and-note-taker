@@ -1,0 +1,864 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get stop => 'Stop';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get somethingWentWrong => 'Something went wrong.';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get enterPassword => 'Enter your password';
+
+  @override
+  String get termsNotice =>
+      'By continuing you agree to the Terms and Privacy Policy.';
+
+  @override
+  String working(String label) {
+    return '$label, working';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String get tabRecord => 'Record';
+
+  @override
+  String get tabHistory => 'History';
+
+  @override
+  String get tabAi => 'AI';
+
+  @override
+  String get tabSettings => 'Settings';
+
+  @override
+  String get statusTranscribing => 'Transcribing…';
+
+  @override
+  String get statusSummarizing => 'Summarizing…';
+
+  @override
+  String get statusDone => 'Summary ready';
+
+  @override
+  String get statusFailed => 'AI failed';
+
+  @override
+  String get historyEmpty =>
+      'No recordings yet.\nTap the mic on Record to start.';
+
+  @override
+  String get goodMorning => 'Good morning,';
+
+  @override
+  String get goodAfternoon => 'Good afternoon,';
+
+  @override
+  String get goodEvening => 'Good evening,';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get welcomeToConvora => 'Welcome to Convora';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String profileNamed(String name) {
+    return 'Profile, $name';
+  }
+
+  @override
+  String get startRecording => 'Start recording';
+
+  @override
+  String get tapToStart => 'Tap to start';
+
+  @override
+  String get weeklyActivity => 'Your Weekly Activity';
+
+  @override
+  String get statRecordings => 'Recording';
+
+  @override
+  String get statRecorded => 'Recorded';
+
+  @override
+  String get summaries => 'Summaries';
+
+  @override
+  String get newChat => 'New chat';
+
+  @override
+  String get chat => 'Chat';
+
+  @override
+  String get summariesEmpty =>
+      'Record something and Convora will transcribe and summarize it.';
+
+  @override
+  String get allRecordings => 'All recordings';
+
+  @override
+  String get chooseScope => 'Choose what to ask about';
+
+  @override
+  String askingAbout(String scope) {
+    return 'Asking about: $scope';
+  }
+
+  @override
+  String get askAbout => 'Ask about';
+
+  @override
+  String withTranscripts(int count) {
+    return '$count with transcripts';
+  }
+
+  @override
+  String get suggestLastRecording => 'Key notes from my last recording';
+
+  @override
+  String get suggestThisWeek => 'Key notes from this week';
+
+  @override
+  String get suggestMyActions => 'List my action items';
+
+  @override
+  String get suggestMostTalked => 'What did I talk about most?';
+
+  @override
+  String get suggestThisRecording => 'Key notes from this recording';
+
+  @override
+  String get suggestActions => 'List the action items';
+
+  @override
+  String get suggestThreeBullets => 'Summarize it in 3 bullets';
+
+  @override
+  String get suggestOpenQuestions => 'What questions were left open?';
+
+  @override
+  String get chatEmptyTitle => 'Ask about your recordings';
+
+  @override
+  String get chatNothingTitle => 'Record something first';
+
+  @override
+  String get chatEmptyBody =>
+      'Get key notes, find what was decided, or pull out to-dos. Answers come only from what you recorded.';
+
+  @override
+  String get chatNothingBody =>
+      'Once a recording is transcribed, you can ask about it here.';
+
+  @override
+  String get youAsked => 'You asked';
+
+  @override
+  String get answerCopied => 'Answer copied';
+
+  @override
+  String get copyAnswer => 'Copy answer';
+
+  @override
+  String get readingRecordings => 'Reading your recordings…';
+
+  @override
+  String get nothingToAsk => 'Nothing to ask about yet';
+
+  @override
+  String get errAiNotConfigured =>
+      'AI isn\'t set up yet. Add the API keys to the Convora backend.';
+
+  @override
+  String get errTooLong => 'This recording is too long to transcribe.';
+
+  @override
+  String get errTooMuch => 'Too much to read at once. Ask about one recording.';
+
+  @override
+  String get errNetwork =>
+      'Couldn\'t reach the AI service. Check your connection.';
+
+  @override
+  String get errSignedOut => 'Please sign in again.';
+
+  @override
+  String get errRefused => 'The AI couldn\'t help with this one.';
+
+  @override
+  String get errAiFailed => 'The AI request failed. Try again.';
+
+  @override
+  String get errTranscribeFailed => 'Transcription failed. Try again.';
+
+  @override
+  String get errLimit => 'AI limit reached, try again shortly.';
+
+  @override
+  String get errNoSpeech => 'No speech was found in this recording.';
+
+  @override
+  String get errSomethingTryAgain => 'Something went wrong. Try again.';
+
+  @override
+  String get errInterrupted => 'Interrupted.';
+
+  @override
+  String get authWrongCredentials => 'Email or password is wrong.';
+
+  @override
+  String get authEmailInUse =>
+      'An account with this email already exists. Log in instead.';
+
+  @override
+  String get authWeakPassword =>
+      'Choose a longer password (at least 8 characters).';
+
+  @override
+  String get authInvalidEmail => 'That email address doesn\'t look right.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get authNetwork => 'No connection. Check your internet and try again.';
+
+  @override
+  String get authCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String get authUseOtherMethod =>
+      'This email already has a password account. Log in with your password.';
+
+  @override
+  String get authGoogleUnavailable =>
+      'Google sign-in isn\'t available on this device.';
+
+  @override
+  String get authNotConfigured => 'Sign-in isn\'t set up in this build yet.';
+
+  @override
+  String authUnknown(String detail) {
+    return 'Couldn\'t sign you in$detail. Try again.';
+  }
+
+  @override
+  String get enterName => 'Enter your name';
+
+  @override
+  String get enterValidEmail => 'Enter a valid email';
+
+  @override
+  String get useAtLeast8 => 'Use at least 8 characters';
+
+  @override
+  String get enterEmailFirst => 'Enter your email above first.';
+
+  @override
+  String resetSent(String email) {
+    return 'If $email has an account, a reset link is on its way.';
+  }
+
+  @override
+  String get createAccountTitle => 'Create Your\nAccount.';
+
+  @override
+  String get welcomeBackTitle => 'Welcome\nBack.';
+
+  @override
+  String get signUpBody =>
+      'Sign up to keep your recordings, transcripts and summaries tied to you.';
+
+  @override
+  String get logInBody => 'Log in to pick up where you left off.';
+
+  @override
+  String get signUp => 'Sign up';
+
+  @override
+  String get logIn => 'Log in';
+
+  @override
+  String get nameField => 'Name';
+
+  @override
+  String get emailField => 'Email';
+
+  @override
+  String get atLeast8 => 'At least 8 characters';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get voiceRecording => 'Voice Recording';
+
+  @override
+  String get welcomeHeadline => 'Every Word Is\nCarefully Captured';
+
+  @override
+  String get welcomeBody =>
+      'Transcripts, summaries and action items from every meeting, lecture and voice note.';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get alreadyHaveAccount => 'I Already Have An Account';
+
+  @override
+  String get exampleSummaryLabel =>
+      'Example summary: Team standup, 3 action items';
+
+  @override
+  String get exampleTitle => 'Team standup';
+
+  @override
+  String get exampleActions => '3 action items';
+
+  @override
+  String get exampleItemShip => 'Ship beta Friday';
+
+  @override
+  String get exampleItemNotes => 'Release notes';
+
+  @override
+  String get exampleTranscriptLabel => 'Example transcript';
+
+  @override
+  String get transcript => 'Transcript';
+
+  @override
+  String get exampleQuote =>
+      '“Okay, so the beta is ready. Let’s ship it on Friday and write the release notes tomorrow.”';
+
+  @override
+  String get allowMicrophone => 'Allow microphone';
+
+  @override
+  String get maybeLater => 'Maybe later';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get useCasesTitle => 'What Will You\nRecord Most.';
+
+  @override
+  String get useCasesBody =>
+      'Pick all that apply. We\'ll tailor summary templates and vocabulary to match.';
+
+  @override
+  String get styleTitle => 'How Should\nSummaries Read.';
+
+  @override
+  String get styleBody => 'You can change this any time in Settings.';
+
+  @override
+  String get micAllowed => 'Microphone allowed. You’re ready to record.';
+
+  @override
+  String get micNotAllowed =>
+      'Not allowed. Convora will ask again when you record.';
+
+  @override
+  String get micBlocked =>
+      'Microphone is blocked. Turn it on in system settings.';
+
+  @override
+  String get micPrivacy =>
+      'Only used while you record. Audio stays on your phone until you ask for a summary.';
+
+  @override
+  String get micTitle => 'Let Convora\nHear You.';
+
+  @override
+  String get micBody =>
+      'Convora needs your microphone to record meetings, lectures and notes.';
+
+  @override
+  String get qualityStandard => 'Standard';
+
+  @override
+  String get qualityStandardDetail => 'About 0.5 MB a minute. Best for speech.';
+
+  @override
+  String get qualityHigh => 'High';
+
+  @override
+  String get qualityHighDetail => 'About 1 MB a minute. Up to ~25 min for AI.';
+
+  @override
+  String get useMeetings => 'Meetings';
+
+  @override
+  String get useMeetingsDetail => 'Team calls & syncs';
+
+  @override
+  String get useLectures => 'Lectures';
+
+  @override
+  String get useLecturesDetail => 'Classes & talks';
+
+  @override
+  String get useInterviews => 'Interviews';
+
+  @override
+  String get useInterviewsDetail => 'Research & hiring';
+
+  @override
+  String get useVoiceNotes => 'Voice Notes';
+
+  @override
+  String get useVoiceNotesDetail => 'Ideas on the go';
+
+  @override
+  String get usePodcasts => 'Podcasts';
+
+  @override
+  String get usePodcastsDetail => 'Content & shows';
+
+  @override
+  String get useSalesCalls => 'Sales Calls';
+
+  @override
+  String get useSalesCallsDetail => 'Demos & deals';
+
+  @override
+  String get styleBalanced => 'Balanced';
+
+  @override
+  String get styleBalancedDetail => 'Overview, key points and action items.';
+
+  @override
+  String get styleBrief => 'Brief';
+
+  @override
+  String get styleBriefDetail => 'A few lines. Just the gist.';
+
+  @override
+  String get styleDetailed => 'Detailed';
+
+  @override
+  String get styleDetailedDetail => 'Fuller overview, more key points.';
+
+  @override
+  String get styleActionFocused => 'Action-focused';
+
+  @override
+  String get styleActionFocusedDetail =>
+      'Decisions, owners and next steps first.';
+
+  @override
+  String get deleteAllTitle => 'Delete all recordings?';
+
+  @override
+  String deleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'recordings',
+      one: 'recording',
+    );
+    return 'This permanently deletes $count $_temp0, with their audio, transcripts and summaries.';
+  }
+
+  @override
+  String get deleteAll => 'Delete all';
+
+  @override
+  String get allDeleted => 'All recordings deleted';
+
+  @override
+  String get summaryStyle => 'Summary style';
+
+  @override
+  String get signOutTitle => 'Sign out?';
+
+  @override
+  String get signOutBody =>
+      'Your recordings stay on this device. Sign in again to keep using Convora.';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get accountDeleted => 'Account deleted';
+
+  @override
+  String get signedInAs => 'Signed in as';
+
+  @override
+  String get yourName => 'Your name';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Removes your account and the recordings on this device.';
+
+  @override
+  String get autoProcess => 'Transcribe & summarize automatically';
+
+  @override
+  String get autoProcessBody =>
+      'Right after you save. When off, start it from a recording\'s page.';
+
+  @override
+  String get privacyTitle => 'How your audio is handled';
+
+  @override
+  String get privacyBody =>
+      'Audio goes to Convora\'s server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.';
+
+  @override
+  String get sectionLanguage => 'Language';
+
+  @override
+  String get appLanguage => 'App language';
+
+  @override
+  String get phoneLanguage => 'Phone\'s language';
+
+  @override
+  String get spokenLanguage => 'Language you speak';
+
+  @override
+  String get spokenLanguageBody =>
+      'Used to transcribe your recordings. Picking it makes transcripts more accurate.';
+
+  @override
+  String get detectAutomatically => 'Detect automatically';
+
+  @override
+  String get sectionAppearance => 'Appearance';
+
+  @override
+  String get sectionRecording => 'Recording';
+
+  @override
+  String get audioQuality => 'Audio quality';
+
+  @override
+  String get sectionStorage => 'Storage';
+
+  @override
+  String recordingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recordings',
+      one: '1 recording',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String audioSize(String size) {
+    return '$size of audio';
+  }
+
+  @override
+  String get sizeError => 'Couldn\'t read the size';
+
+  @override
+  String get measuring => 'Measuring…';
+
+  @override
+  String get deleteAllRecordings => 'Delete all recordings';
+
+  @override
+  String get sectionAbout => 'About';
+
+  @override
+  String version(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get micAllowedShort => 'Allowed';
+
+  @override
+  String get micNotYet => 'Not allowed yet. Convora asks when you record.';
+
+  @override
+  String get micBlockedShort => 'Blocked. Turn it on in system settings.';
+
+  @override
+  String get checking => 'Checking…';
+
+  @override
+  String get micBrowser => 'Managed by your browser';
+
+  @override
+  String get microphone => 'Microphone';
+
+  @override
+  String get darkMode => 'Dark mode';
+
+  @override
+  String get on => 'On';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String get nameHint => 'Shown on the Record tab';
+
+  @override
+  String get deleteAccountWarning =>
+      'This permanently deletes your Convora account and every recording, transcript and summary on this device.';
+
+  @override
+  String get confirmWithPassword => 'Enter your password to confirm.';
+
+  @override
+  String get confirmWithGoogle => 'Pick your Google account to confirm.';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleting => 'Deleting…';
+
+  @override
+  String get switchMicTitle => 'Switch microphone?';
+
+  @override
+  String switchMicBody(String device) {
+    return 'Recording will restart using $device. What has been recorded so far will be discarded.';
+  }
+
+  @override
+  String get keepCurrent => 'Keep current';
+
+  @override
+  String get switchAction => 'Switch';
+
+  @override
+  String elapsed(String time) {
+    return 'Elapsed $time';
+  }
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get resume => 'Resume';
+
+  @override
+  String get micNeededTitle => 'Microphone access needed';
+
+  @override
+  String get micNeededBody =>
+      'Convora needs your microphone to record. Audio stays on your device.';
+
+  @override
+  String get micOffTitle => 'Microphone is turned off';
+
+  @override
+  String get micOffBody =>
+      'Microphone access is blocked for Convora. Turn it on in Settings, then come back to start recording.';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get recorderStopped => 'The recorder stopped unexpectedly.';
+
+  @override
+  String get waitingForMic => 'Waiting for microphone';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get defaultMic => 'Default mic';
+
+  @override
+  String micNamed(String name) {
+    return 'Microphone: $name';
+  }
+
+  @override
+  String get chooseMic => 'Choose microphone';
+
+  @override
+  String get heroLabel => 'AI-Powered Recording Made Simple';
+
+  @override
+  String get heroLead => 'AI-Powered\nRecording Made\n';
+
+  @override
+  String get heroAccent => 'Simple';
+
+  @override
+  String get recordingNow => 'Recording';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String recErrCheck(String error) {
+    return 'Could not check microphone access ($error).';
+  }
+
+  @override
+  String recErrStart(String error) {
+    return 'Could not start recording ($error).';
+  }
+
+  @override
+  String recErrSave(String error) {
+    return 'Could not save the recording ($error).';
+  }
+
+  @override
+  String recErrRecorder(String error) {
+    return 'Recorder error ($error).';
+  }
+
+  @override
+  String defaultRecordingName(String date) {
+    return 'Recording $date';
+  }
+
+  @override
+  String get untitledRecording => 'Untitled recording';
+
+  @override
+  String get nameThisRecording => 'Name This Recording';
+
+  @override
+  String get stopPreview => 'Stop preview';
+
+  @override
+  String get playPreview => 'Play preview';
+
+  @override
+  String get recordingName => 'Recording name';
+
+  @override
+  String get summary => 'Summary';
+
+  @override
+  String get summaryCopied => 'Summary copied';
+
+  @override
+  String get transcriptCopied => 'Transcript copied';
+
+  @override
+  String get askAboutRecording => 'Ask about this recording';
+
+  @override
+  String get notProcessed => 'Not processed yet.';
+
+  @override
+  String get copySummary => 'Copy summary';
+
+  @override
+  String get keyPoints => 'Key points';
+
+  @override
+  String get actionItems => 'Action items';
+
+  @override
+  String get copyTranscript => 'Copy transcript';
+
+  @override
+  String get noSpeechFound => '(No speech found.)';
+
+  @override
+  String get transcribingRecording => 'Transcribing your recording…';
+
+  @override
+  String get writingSummary => 'Writing the summary…';
+
+  @override
+  String get noAiResults => 'No AI results yet.';
+
+  @override
+  String get transcribeAndSummarize => 'Transcribe & summarize';
+
+  @override
+  String get recordingDeleted => 'This recording was deleted.';
+
+  @override
+  String get goBack => 'Go back';
+}

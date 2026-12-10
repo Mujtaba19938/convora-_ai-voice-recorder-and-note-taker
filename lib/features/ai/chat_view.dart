@@ -4,6 +4,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +86,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: _ScopeChip(
-                label: scope?.name ?? 'All recordings',
+                label: scope?.name ?? context.l10n.allRecordings,
                 focused: scope != null,
                 onTap: () => unawaited(_pickScope(recordings)),
               ),
@@ -153,7 +154,7 @@ class _ScopeChip extends StatelessWidget {
     final tokens = AppTokens.of(context);
     return ActionChip(
       onPressed: onTap,
-      tooltip: 'Choose what to ask about',
+      tooltip: context.l10n.chooseScope,
       avatar: Icon(
         focused ? Icons.graphic_eq_rounded : Icons.library_music_outlined,
         size: 18,
@@ -162,7 +163,7 @@ class _ScopeChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text('Asking about: $label', maxLines: 2)),
+          Flexible(child: Text(context.l10n.askingAbout(label), maxLines: 2)),
           const SizedBox(width: Space.xs),
           Icon(Icons.expand_more_rounded, size: 18, color: tokens.inkMuted),
         ],
@@ -188,6 +189,7 @@ class _ScopeSheet extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final dates = MaterialLocalizations.of(context);
+    final l = context.l10n;
 
     Widget tile({
       required String title,
@@ -224,11 +226,11 @@ class _ScopeSheet extends StatelessWidget {
                 Space.lg,
                 Space.sm,
               ),
-              child: Text('Ask about', style: text.titleMedium),
+              child: Text(l.askAbout, style: text.titleMedium),
             ),
             tile(
-              title: 'All recordings',
-              subtitle: '${recordings.length} with transcripts',
+              title: l.allRecordings,
+              subtitle: l.withTranscripts(recordings.length),
               id: null,
               icon: Icons.library_music_outlined,
             ),
@@ -256,24 +258,24 @@ class _EmptyChat extends StatelessWidget {
   final bool focused;
   final ValueChanged<String> onSuggestion;
 
-  static const _forAll = [
-    'Key notes from my last recording',
-    'Key notes from this week',
-    'List my action items',
-    'What did I talk about most?',
-  ];
-
-  static const _forOne = [
-    'Key notes from this recording',
-    'List the action items',
-    'Summarize it in 3 bullets',
-    'What questions were left open?',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
+    final suggestions = focused
+        ? [
+            l.suggestThisRecording,
+            l.suggestActions,
+            l.suggestThreeBullets,
+            l.suggestOpenQuestions,
+          ]
+        : [
+            l.suggestLastRecording,
+            l.suggestThisWeek,
+            l.suggestMyActions,
+            l.suggestMostTalked,
+          ];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Space.xl),
       child: Column(
@@ -282,17 +284,13 @@ class _EmptyChat extends StatelessWidget {
           Icon(Icons.forum_outlined, size: 40, color: tokens.brand),
           const SizedBox(height: Space.md),
           Text(
-            canAsk ? 'Ask about your recordings' : 'Record something first',
+            canAsk ? l.chatEmptyTitle : l.chatNothingTitle,
             textAlign: TextAlign.center,
             style: text.titleLarge?.copyWith(color: tokens.headline),
           ),
           const SizedBox(height: Space.sm),
           Text(
-            canAsk
-                ? 'Get key notes, find what was decided, or pull out '
-                      'to-dos. Answers come only from what you recorded.'
-                : 'Once a recording is transcribed, you can ask about it '
-                      'here.',
+            canAsk ? l.chatEmptyBody : l.chatNothingBody,
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
           ),
@@ -303,7 +301,7 @@ class _EmptyChat extends StatelessWidget {
               spacing: Space.sm,
               runSpacing: Space.sm,
               children: [
-                for (final s in focused ? _forOne : _forAll)
+                for (final s in suggestions)
                   ActionChip(
                     label: Text(s),
                     onPressed: () => onSuggestion(s),
@@ -329,7 +327,10 @@ class _UserBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.md, left: Space.xxl),
+      padding: const EdgeInsetsDirectional.only(
+        bottom: Space.md,
+        start: Space.xxl,
+      ),
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
         child: DecoratedBox(
@@ -348,7 +349,7 @@ class _UserBubble extends StatelessWidget {
               vertical: Space.sm + 2,
             ),
             child: Semantics(
-              label: 'You asked',
+              label: context.l10n.youAsked,
               child: Text(
                 text,
                 style: Theme.of(context).textTheme.bodyLarge
@@ -370,8 +371,9 @@ class _AnswerCard extends StatelessWidget {
 
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final copied = context.l10n.answerCopied;
     await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(const SnackBar(content: Text('Answer copied')));
+    messenger.showSnackBar(SnackBar(content: Text(copied)));
   }
 
   @override
@@ -379,7 +381,10 @@ class _AnswerCard extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final style = Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.md, right: Space.lg),
+      padding: const EdgeInsetsDirectional.only(
+        bottom: Space.md,
+        end: Space.lg,
+      ),
       child: GlassSurface(
         tint: tokens.surfaceCard.withValues(alpha: 0.9),
         radius: Radii.md,
@@ -410,7 +415,7 @@ class _AnswerCard extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: IconButton(
-                  tooltip: 'Copy answer',
+                  tooltip: context.l10n.copyAnswer,
                   icon: Icon(
                     Icons.copy_rounded,
                     size: 18,
@@ -464,7 +469,7 @@ class _ThinkingState extends State<_Thinking>
     final tokens = AppTokens.of(context);
     return Semantics(
       liveRegion: true,
-      label: 'Reading your recordings',
+      label: context.l10n.readingRecordings,
       excludeSemantics: true,
       child: Row(
         children: [
@@ -481,7 +486,7 @@ class _ThinkingState extends State<_Thinking>
           ),
           const SizedBox(width: Space.sm),
           Text(
-            'Reading your recordings…',
+            context.l10n.readingRecordings,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: tokens.inkMuted),
           ),
@@ -516,7 +521,7 @@ class _ErrorRow extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             style: TextButton.styleFrom(foregroundColor: tokens.brand),
-            child: const Text('Retry'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),
@@ -563,8 +568,8 @@ class _InputBar extends StatelessWidget {
               keyboardType: TextInputType.multiline,
               decoration: InputDecoration(
                 hintText: enabled
-                    ? 'Ask about your recordings'
-                    : 'Nothing to ask about yet',
+                    ? context.l10n.chatEmptyTitle
+                    : context.l10n.nothingToAsk,
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -580,7 +585,7 @@ class _InputBar extends StatelessWidget {
             builder: (context, value, _) {
               final canSend = enabled && value.text.trim().isNotEmpty;
               return IconButton.filled(
-                tooltip: streaming ? 'Stop' : 'Send',
+                tooltip: streaming ? context.l10n.stop : context.l10n.send,
                 onPressed: streaming ? onStop : (canSend ? onSend : null),
                 style: IconButton.styleFrom(
                   backgroundColor: tokens.inkButton,

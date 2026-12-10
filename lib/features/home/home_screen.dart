@@ -4,6 +4,7 @@ import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,11 @@ import 'package:material_ui/material_ui.dart';
 class HomeTab extends ConsumerWidget {
   const new({super.key});
 
-  static String greetingFor(DateTime now) {
+  static String greetingFor(AppLocalizations l, DateTime now) {
     final h = now.hour;
-    if (h < 5 || h >= 18) return 'Good evening,';
-    if (h < 12) return 'Good morning,';
-    return 'Good afternoon,';
+    if (h < 5 || h >= 18) return l.goodEvening;
+    if (h < 12) return l.goodMorning;
+    return l.goodAfternoon;
   }
 
   @override
@@ -25,6 +26,7 @@ class HomeTab extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final now = ref.watch(clockProvider)();
     final userName = ref.watch(settingsProvider.select((s) => s.userName));
+    final l = context.l10n;
 
     return SafeArea(
       bottom: false,
@@ -40,7 +42,7 @@ class HomeTab extends ConsumerWidget {
                 const Spacer(),
                 CircleIconButton(
                   icon: Icons.notifications_none_rounded,
-                  tooltip: 'Notifications',
+                  tooltip: l.notifications,
                   onPressed: () {},
                 ),
                 const SizedBox(width: Space.sm),
@@ -48,10 +50,10 @@ class HomeTab extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: Space.xl),
-            Text(greetingFor(now), style: text.bodyMedium),
+            Text(greetingFor(l, now), style: text.bodyMedium),
             const SizedBox(height: Space.xs),
             Text(
-              userName.isEmpty ? 'Welcome to Convora' : userName,
+              userName.isEmpty ? l.welcomeToConvora : userName,
               style: text.headlineMedium,
             ),
             const Spacer(),
@@ -82,7 +84,9 @@ class _Avatar extends StatelessWidget {
         .map((p) => p[0].toUpperCase())
         .join();
     return Semantics(
-      label: name.isEmpty ? 'Profile' : 'Profile, $name',
+      label: name.isEmpty
+          ? context.l10n.profile
+          : context.l10n.profileNamed(name),
       button: true,
       excludeSemantics: true,
       child: Container(
@@ -130,7 +134,7 @@ class _RecordCta extends StatelessWidget {
             const SizedBox(width: Space.sm),
             Semantics(
               button: true,
-              label: 'Start recording',
+              label: context.l10n.startRecording,
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: () => context.push('/record'),
@@ -179,7 +183,7 @@ class _RecordCta extends StatelessWidget {
         const SizedBox(height: Space.xs),
         ExcludeSemantics(
           child: Text(
-            'Tap to start',
+            context.l10n.tapToStart,
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: tokens.ink),
           ),
@@ -196,19 +200,25 @@ class _WeeklyActivityCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final activity = ref.watch(weeklyActivityProvider);
+    final l = context.l10n;
     return GlassSurface(
       padding: const EdgeInsets.all(Space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.sm, Space.xs, 0, Space.sm),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.sm,
+              Space.xs,
+              0,
+              Space.sm,
+            ),
             child: Row(
               children: [
                 Icon(Icons.auto_awesome_outlined, size: 16, color: tokens.ink),
                 const SizedBox(width: Space.sm),
                 Text(
-                  'Your Weekly Activity',
+                  l.weeklyActivity,
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(fontWeight: FontWeight.w500),
                 ),
@@ -221,15 +231,15 @@ class _WeeklyActivityCard extends ConsumerWidget {
                 child: _StatTile(
                   icon: Icons.graphic_eq_rounded,
                   value: '${activity.recordings}',
-                  label: 'Recording',
+                  label: l.statRecordings,
                 ),
               ),
               const SizedBox(width: Space.xs + 2),
               Expanded(
                 child: _StatTile(
                   icon: Icons.schedule_rounded,
-                  value: '${activity.recorded.inMinutes}m',
-                  label: 'Recorded',
+                  value: l.minutesShort(activity.recorded.inMinutes),
+                  label: l.statRecorded,
                 ),
               ),
               const SizedBox(width: Space.xs + 2),
@@ -237,7 +247,7 @@ class _WeeklyActivityCard extends ConsumerWidget {
                 child: _StatTile(
                   icon: Icons.description_outlined,
                   value: '${activity.summaries}',
-                  label: 'Summaries',
+                  label: l.summaries,
                 ),
               ),
             ],

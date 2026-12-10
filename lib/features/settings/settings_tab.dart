@@ -8,6 +8,7 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,23 +62,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete all recordings?'),
-        content: Text(
-          'This permanently deletes $count '
-          '${count == 1 ? 'recording' : 'recordings'}, with their audio, '
-          'transcripts and summaries.',
-        ),
+        title: Text(context.l10n.deleteAllTitle),
+        content: Text(context.l10n.deleteAllBody(count)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(
               foregroundColor: AppTokens.of(context).recordDot,
             ),
-            child: const Text('Delete all'),
+            child: Text(context.l10n.deleteAll),
           ),
         ],
       ),
@@ -86,34 +83,76 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     unawaited(ref.read(playbackServiceProvider).stop());
     ref.read(recordingsProvider.notifier).removeAll();
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('All recordings deleted')));
+        .showSnackBar(SnackBar(content: Text(context.l10n.allDeleted)));
   }
 
-  Future<void> _pickStyle(SummaryStyle current) async {
-    final picked = await showDialog<SummaryStyle>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Summary style'),
-        children: [
-          RadioGroup<SummaryStyle>(
-            groupValue: current,
-            onChanged: (s) => Navigator.of(context).pop(s),
-            child: Column(
-              children: [
-                for (final s in SummaryStyle.values)
-                  RadioListTile<SummaryStyle>(
-                    value: s,
-                    title: Text(s.label),
-                    subtitle: Text(s.detail),
-                  ),
-              ],
-            ),
+  /// A dialog of radio choices; null when dismissed.
+  Future<T?> _pick<T>({
+    required String title,
+    required List<T> values,
+    required T current,
+    required String Function(T) label,
+    String Function(T)? detail,
+  }) => showDialog<T>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(title),
+      children: [
+        RadioGroup<T>(
+          groupValue: current,
+          onChanged: (v) => Navigator.of(context).pop(v),
+          child: Column(
+            children: [
+              for (final v in values)
+                RadioListTile<T>(
+                  value: v,
+                  title: Text(label(v)),
+                  subtitle: detail == null ? null : Text(detail(v)),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _pickStyle(SummaryStyle current) async {
+    final l = context.l10n;
+    final picked = await _pick(
+      title: l.summaryStyle,
+      values: SummaryStyle.values,
+      current: current,
+      label: (s) => s.label(l),
+      detail: (s) => s.detail(l),
     );
     if (picked != null && mounted) {
       ref.read(settingsProvider.notifier).setSummaryStyle(picked);
+    }
+  }
+
+  Future<void> _pickAppLanguage(AppLanguage current) async {
+    final l = context.l10n;
+    final picked = await _pick(
+      title: l.appLanguage,
+      values: AppLanguage.values,
+      current: current,
+      label: (a) => a.label(l),
+    );
+    if (picked != null && mounted) {
+      ref.read(settingsProvider.notifier).setAppLanguage(picked);
+    }
+  }
+
+  Future<void> _pickSpokenLanguage(SpokenLanguage current) async {
+    final l = context.l10n;
+    final picked = await _pick(
+      title: l.spokenLanguage,
+      values: SpokenLanguage.values,
+      current: current,
+      label: (s) => s.label(l),
+    );
+    if (picked != null && mounted) {
+      ref.read(settingsProvider.notifier).setSpokenLanguage(picked);
     }
   }
 
@@ -121,19 +160,16 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Your recordings stay on this device. Sign in again to keep using '
-          'Convora.',
-        ),
+        title: Text(context.l10n.signOutTitle),
+        content: Text(context.l10n.signOutBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
+            child: Text(context.l10n.signOut),
           ),
         ],
       ),
@@ -146,7 +182,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     } on AuthFailure catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
+            .showSnackBar(SnackBar(content: Text(e.localized(context.l10n))));
       }
     }
   }
@@ -171,7 +207,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     );
     if (deleted == true && mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Account deleted')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.accountDeleted)));
     }
   }
 
@@ -185,6 +221,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final count = ref.watch(recordingsProvider.select((r) => r.length));
     final usage = ref.watch(storageUsageProvider);
     final mic = ref.watch(micStatusProvider);
+    final l = context.l10n;
 
     return SafeArea(
       bottom: false,
@@ -198,26 +235,26 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
         children: [
           Semantics(
             header: true,
-            child: Text('Settings', style: text.headlineMedium),
+            child: Text(l.tabSettings, style: text.headlineMedium),
           ),
           const SizedBox(height: Space.lg),
 
-          const _SectionTitle('Profile'),
+          _SectionTitle(l.profile),
           _Card(
             children: [
               if (user != null) ...[
                 ListTile(
                   leading: const Icon(Icons.mail_outline_rounded),
-                  title: const Text('Signed in as'),
+                  title: Text(l.signedInAs),
                   subtitle: Text(user.email),
                 ),
                 const _Divider(),
               ],
               ListTile(
                 leading: const Icon(Icons.person_outline_rounded),
-                title: const Text('Your name'),
+                title: Text(l.yourName),
                 subtitle: Text(
-                  settings.userName.isEmpty ? 'Not set' : settings.userName,
+                  settings.userName.isEmpty ? l.notSet : settings.userName,
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => unawaited(_editName()),
@@ -226,7 +263,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 const _Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout_rounded),
-                  title: const Text('Sign out'),
+                  title: Text(l.signOut),
                   onTap: () => unawaited(_signOut()),
                 ),
                 const _Divider(),
@@ -236,28 +273,23 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                     color: tokens.recordDot,
                   ),
                   title: Text(
-                    'Delete account',
+                    l.deleteAccount,
                     style: TextStyle(color: tokens.recordDot),
                   ),
-                  subtitle: const Text(
-                    'Removes your account and the recordings on this device.',
-                  ),
+                  subtitle: Text(l.deleteAccountSubtitle),
                   onTap: () => unawaited(_deleteAccount()),
                 ),
               ],
             ],
           ),
 
-          const _SectionTitle('AI'),
+          _SectionTitle(l.tabAi),
           _Card(
             children: [
               SwitchListTile(
                 secondary: const Icon(Icons.auto_awesome),
-                title: const Text('Transcribe & summarize automatically'),
-                subtitle: const Text(
-                  'Right after you save. When off, start it from a '
-                  "recording's page.",
-                ),
+                title: Text(l.autoProcess),
+                subtitle: Text(l.autoProcessBody),
                 value: settings.autoProcess,
                 activeThumbColor: tokens.brand,
                 onChanged: (v) => controller.setAutoProcess(enabled: v),
@@ -265,30 +297,51 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               const _Divider(),
               ListTile(
                 leading: const Icon(Icons.tune_rounded),
-                title: const Text('Summary style'),
-                subtitle: Text(settings.summaryStyle.label),
+                title: Text(l.summaryStyle),
+                subtitle: Text(settings.summaryStyle.label(l)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => unawaited(_pickStyle(settings.summaryStyle)),
               ),
               const _Divider(),
-              const ListTile(
-                leading: Icon(Icons.shield_outlined),
-                title: Text('How your audio is handled'),
-                subtitle: Text(
-                  "Audio goes to Convora's server only to be processed: "
-                  'Groq transcribes it and Claude writes the summary. '
-                  'Nothing is kept on the server; recordings, transcripts '
-                  'and summaries stay on this device.',
-                ),
+              ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: Text(l.privacyTitle),
+                subtitle: Text(l.privacyBody),
                 isThreeLine: true,
               ),
             ],
           ),
 
-          const _SectionTitle('Appearance'),
+          _SectionTitle(l.sectionLanguage),
+          _Card(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.translate_rounded),
+                title: Text(l.appLanguage),
+                subtitle: Text(settings.appLanguage.label(l)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(_pickAppLanguage(settings.appLanguage)),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.record_voice_over_outlined),
+                title: Text(l.spokenLanguage),
+                subtitle: Text(
+                  '${settings.spokenLanguage.label(l)}\n'
+                  '${l.spokenLanguageBody}',
+                ),
+                isThreeLine: true,
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () =>
+                    unawaited(_pickSpokenLanguage(settings.spokenLanguage)),
+              ),
+            ],
+          ),
+
+          _SectionTitle(l.sectionAppearance),
           const _Card(children: [_DarkModeTile()]),
 
-          const _SectionTitle('Recording'),
+          _SectionTitle(l.sectionRecording),
           _Card(
             children: [
               Padding(
@@ -296,13 +349,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Audio quality', style: text.titleSmall),
+                    Text(l.audioQuality, style: text.titleSmall),
                     const SizedBox(height: Space.sm),
                     SegmentedButton<AudioQuality>(
                       showSelectedIcon: false,
                       segments: [
                         for (final q in AudioQuality.values)
-                          ButtonSegment(value: q, label: Text(q.label)),
+                          ButtonSegment(value: q, label: Text(q.label(l))),
                       ],
                       selected: {settings.audioQuality},
                       onSelectionChanged: (s) =>
@@ -310,7 +363,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                     ),
                     const SizedBox(height: Space.sm),
                     Text(
-                      settings.audioQuality.detail,
+                      settings.audioQuality.detail(l),
                       style: text.bodySmall?.copyWith(color: tokens.inkMuted),
                     ),
                   ],
@@ -321,18 +374,16 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
             ],
           ),
 
-          const _SectionTitle('Storage'),
+          _SectionTitle(l.sectionStorage),
           _Card(
             children: [
               ListTile(
                 leading: const Icon(Icons.folder_outlined),
-                title: Text(
-                  '$count ${count == 1 ? 'recording' : 'recordings'}',
-                ),
+                title: Text(l.recordingCount(count)),
                 subtitle: Text(switch (usage) {
-                  AsyncData(:final value) => '${formatBytes(value)} of audio',
-                  AsyncError() => "Couldn't read the size",
-                  _ => 'Measuring…',
+                  AsyncData(:final value) => l.audioSize(formatBytes(value)),
+                  AsyncError() => l.sizeError,
+                  _ => l.measuring,
                 }),
               ),
               const _Divider(),
@@ -343,7 +394,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   color: count > 0 ? tokens.recordDot : null,
                 ),
                 title: Text(
-                  'Delete all recordings',
+                  l.deleteAllRecordings,
                   style: TextStyle(color: count > 0 ? tokens.recordDot : null),
                 ),
                 onTap: () => unawaited(_deleteAll(count)),
@@ -351,13 +402,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
             ],
           ),
 
-          const _SectionTitle('About'),
-          const _Card(
+          _SectionTitle(l.sectionAbout),
+          _Card(
             children: [
               ListTile(
-                leading: Icon(Icons.info_outline_rounded),
-                title: Text('Convora'),
-                subtitle: Text('Version ${AppConfig.appVersion}'),
+                leading: const Icon(Icons.info_outline_rounded),
+                title: const Text('Convora'),
+                subtitle: Text(l.version(AppConfig.appVersion)),
               ),
             ],
           ),
@@ -386,31 +437,32 @@ class _MicTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final value = status.value;
+    final l = context.l10n;
     final (String label, IconData icon, bool ok) = switch (value) {
-      MicPermission.granted => ('Allowed', Icons.mic_none_rounded, true),
-      MicPermission.denied => (
-        'Not allowed yet. Convora asks when you record.',
-        Icons.mic_off_outlined,
-        false,
+      MicPermission.granted => (
+        l.micAllowedShort,
+        Icons.mic_none_rounded,
+        true,
       ),
+      MicPermission.denied => (l.micNotYet, Icons.mic_off_outlined, false),
       MicPermission.permanentlyDenied => (
-        'Blocked. Turn it on in system settings.',
+        l.micBlockedShort,
         Icons.mic_off_outlined,
         false,
       ),
-      null when status.isLoading => ('Checking…', Icons.mic_none_rounded, true),
-      null => ('Managed by your browser', Icons.mic_none_rounded, true),
+      null when status.isLoading => (l.checking, Icons.mic_none_rounded, true),
+      null => (l.micBrowser, Icons.mic_none_rounded, true),
     };
     return ListTile(
       leading: Icon(icon, color: ok ? null : tokens.recordDot),
-      title: const Text('Microphone'),
+      title: Text(l.microphone),
       subtitle: Text(label),
       trailing: value == null || value == MicPermission.granted
           ? null
           : TextButton(
               onPressed: () =>
                   unawaited(ref.read(recorderServiceProvider).openSettings()),
-              child: const Text('Open settings'),
+              child: Text(l.openSettings),
             ),
     );
   }
@@ -433,7 +485,12 @@ class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
     final box = context.findRenderObject() as RenderBox?;
     return box == null || !box.hasSize
         ? Offset.zero
-        : box.localToGlobal(box.size.centerRight(Offset.zero));
+        : box.localToGlobal(
+            // The switch sits at the end of the row.
+            Directionality.of(context) == TextDirection.rtl
+                ? box.size.centerLeft(Offset.zero)
+                : box.size.centerRight(Offset.zero),
+          );
   }
 
   void _toggle({required bool enabled}) {
@@ -456,8 +513,8 @@ class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
         secondary: Icon(
           dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
         ),
-        title: const Text('Dark mode'),
-        subtitle: Text(dark ? 'On' : 'Off'),
+        title: Text(context.l10n.darkMode),
+        subtitle: Text(dark ? context.l10n.on : context.l10n.off),
         value: dark,
         onChanged: (v) => _toggle(enabled: v),
       ),
@@ -474,7 +531,12 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.xs, Space.lg, 0, Space.sm),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.xs,
+        Space.lg,
+        0,
+        Space.sm,
+      ),
       child: Semantics(
         header: true,
         child: Text(
@@ -532,7 +594,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Your name'),
+      title: Text(context.l10n.yourName),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -541,14 +603,14 @@ class _NameDialogState extends State<_NameDialog> {
         autofillHints: const [AutofillHints.name],
         maxLength: 40,
         onSubmitted: (_) => _save(),
-        decoration: const InputDecoration(hintText: 'Shown on the Record tab'),
+        decoration: InputDecoration(hintText: context.l10n.nameHint),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
-        TextButton(onPressed: _save, child: const Text('Save')),
+        TextButton(onPressed: _save, child: Text(context.l10n.save)),
       ],
     );
   }
@@ -580,10 +642,6 @@ class _DeleteAccountDialog extends StatefulWidget {
 }
 
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  static const _warning =
-      'This permanently deletes your Convora account and every recording, '
-      'transcript and summary on this device.';
-
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -596,7 +654,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   Future<void> _delete() async {
     if (widget.needsPassword && _password.text.isEmpty) {
-      setState(() => _error = 'Enter your password');
+      setState(() => _error = context.l10n.enterPassword);
       return;
     }
     setState(() {
@@ -612,7 +670,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e is AuthCancelled ? null : e.message;
+          _error = e is AuthCancelled ? null : e.localized(context.l10n);
         });
       }
     }
@@ -621,16 +679,18 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final red = AppTokens.of(context).recordDot;
+    final l = context.l10n;
     return AlertDialog(
-      title: const Text('Delete your account?'),
+      title: Text(l.deleteAccountTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.needsPassword
-                ? '$_warning Enter your password to confirm.'
-                : '$_warning Pick your Google account to confirm.',
+            l.deleteAccountWarning +
+                (widget.needsPassword
+                    ? ' ${l.confirmWithPassword}'
+                    : ' ${l.confirmWithGoogle}'),
           ),
           if (!widget.needsPassword && _error != null) ...[
             const SizedBox(height: Space.md),
@@ -644,7 +704,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               obscureText: true,
               autofillHints: const [AutofillHints.password],
               decoration: InputDecoration(
-                labelText: 'Password',
+                labelText: l.password,
                 errorText: _error,
               ),
               onSubmitted: (_) => unawaited(_delete()),
@@ -655,12 +715,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         TextButton(
           onPressed: _busy ? null : () => unawaited(_delete()),
           style: TextButton.styleFrom(foregroundColor: red),
-          child: Text(_busy ? 'Deleting…' : 'Delete account'),
+          child: Text(_busy ? l.deleting : l.deleteAccount),
         ),
       ],
     );

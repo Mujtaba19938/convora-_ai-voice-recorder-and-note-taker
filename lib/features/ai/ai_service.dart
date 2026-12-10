@@ -16,7 +16,9 @@ import 'package:http/http.dart' as http;
 ///
 /// Implementations throw [AiFailure] for anything the user should see.
 abstract interface class AiService {
-  Future<String> transcribe(String audioPath);
+  /// Transcribes the audio at [audioPath]. [language] is an ISO 639-1 code
+  /// for the spoken language, or null to detect it.
+  Future<String> transcribe(String audioPath, {String? language});
 
   Future<AiSummary> summarize(String transcript, {String? name});
 
@@ -108,10 +110,11 @@ class HttpAiService implements AiService {
   }
 
   @override
-  Future<String> transcribe(String audioPath) async {
+  Future<String> transcribe(String audioPath, {String? language}) async {
     final bytes = await _readAudio(audioPath);
     final request = http.MultipartRequest('POST', _route('transcribe'))
       ..headers.addAll(await _auth())
+      ..fields.addAll({'language': ?language})
       ..files.add(
         http.MultipartFile.fromBytes(
           'audio',
@@ -252,12 +255,19 @@ class HttpAiService implements AiService {
 
   AiFailure _failure(Object? code, Object? message, int status) =>
       switch (code) {
-        'signed_out' => const AiServerFailure('Please sign in again.'),
+        'signed_out' => const AiServerFailure(
+          'Please sign in again.',
+          code: 'signed_out',
+        ),
         'not_configured' || 'unauthorized' => const AiNotConfigured(),
-        'too_large' when message is String => AiServerFailure(message),
+        'too_large' when message is String => AiServerFailure(
+          message,
+          code: 'too_large',
+        ),
         'too_large' => const AiTooLong(),
         _ => AiServerFailure(
           message is String ? message : 'AI request failed ($status).',
+          code: status == 429 ? 'rate_limited' : (code is String ? code : null),
         ),
       };
 }
@@ -267,7 +277,7 @@ class UnconfiguredAiService implements AiService {
   const new();
 
   @override
-  Future<String> transcribe(String audioPath) =>
+  Future<String> transcribe(String audioPath, {String? language}) =>
       Future.error(const AiNotConfigured());
 
   @override
@@ -301,9 +311,13 @@ class FakeAiService implements AiService {
 
   final calls = <String>[];
 
+  /// The language each transcribe call was given.
+  final transcribeLanguages = <String?>[];
+
   @override
-  Future<String> transcribe(String audioPath) async {
+  Future<String> transcribe(String audioPath, {String? language}) async {
     calls.add('transcribe:$audioPath');
+    transcribeLanguages.add(language);
     await gate?.future;
     final error = transcribeError;
     if (error != null) {

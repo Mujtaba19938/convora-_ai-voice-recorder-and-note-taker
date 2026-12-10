@@ -7,8 +7,10 @@ import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum SaveSheetResult { saved, cancelled, dismissed }
@@ -42,7 +44,10 @@ Future<SaveSheetResult> showSaveRecordingSheet(
       await repo.deleteOrphanAudio(path);
     case (SaveSheetResult.dismissed, _):
       final id = repo.add(
-        name: defaultRecordingName(container.read(clockProvider)()),
+        name: defaultRecordingName(
+          container.read(l10nProvider),
+          container.read(clockProvider)(),
+        ),
         duration: duration,
         filePath: path,
       );
@@ -51,22 +56,16 @@ Future<SaveSheetResult> showSaveRecordingSheet(
   return result.$1;
 }
 
-String defaultRecordingName(DateTime now) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return 'Recording ${months[now.month - 1]} ${now.day}';
+/// "Recording Dec 9" in the app's language.
+String defaultRecordingName(AppLocalizations l, DateTime now) {
+  String date;
+  try {
+    date = DateFormat.MMMd(l.localeName).format(now);
+  } on Object {
+    // Date names for this language aren't loaded yet.
+    date = DateFormat.MMMd('en').format(now);
+  }
+  return l.defaultRecordingName(date);
 }
 
 class SaveRecordingSheet extends ConsumerStatefulWidget {
@@ -88,7 +87,10 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
     super.initState();
     _playback = ref.read(playbackServiceProvider);
     _name = TextEditingController(
-      text: defaultRecordingName(ref.read(clockProvider)()),
+      text: defaultRecordingName(
+        ref.read(l10nProvider),
+        ref.read(clockProvider)(),
+      ),
     );
   }
 
@@ -117,7 +119,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
     final id = ref
         .read(recordingsProvider.notifier)
         .add(
-          name: name.isEmpty ? 'Untitled recording' : name,
+          name: name.isEmpty ? context.l10n.untitledRecording : name,
           duration: widget.duration,
           filePath: widget.path,
         );
@@ -163,14 +165,14 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        'Name This Recording',
+                        context.l10n.nameThisRecording,
                         style: text.titleMedium,
                       ),
                     ),
                   ),
                   CircleIconButton(
                     icon: Icons.close_rounded,
-                    tooltip: 'Close',
+                    tooltip: context.l10n.close,
                     size: 36,
                     onPressed: () =>
                         Navigator.of(context)
@@ -193,7 +195,9 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                         final playing = current == widget.path;
                         return Semantics(
                           button: true,
-                          label: playing ? 'Stop preview' : 'Play preview',
+                          label: playing
+                              ? context.l10n.stopPreview
+                              : context.l10n.playPreview,
                           excludeSemantics: true,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(Radii.sm),
@@ -253,8 +257,8 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(),
-                decoration: const InputDecoration(
-                  labelText: 'Recording name',
+                decoration: InputDecoration(
+                  labelText: context.l10n.recordingName,
                   floatingLabelBehavior: FloatingLabelBehavior.never,
                 ),
               ),
@@ -263,7 +267,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                 children: [
                   Expanded(
                     child: _SheetButton(
-                      label: 'Cancel',
+                      label: context.l10n.cancel,
                       background: tokens.surfaceMuted,
                       foreground: tokens.ink,
                       onPressed: () =>
@@ -274,7 +278,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                   const SizedBox(width: Space.sm),
                   Expanded(
                     child: _SheetButton(
-                      label: 'Save',
+                      label: context.l10n.save,
                       background: tokens.inkButton,
                       foreground: tokens.onInkButton,
                       onPressed: _save,

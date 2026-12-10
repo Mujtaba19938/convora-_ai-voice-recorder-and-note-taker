@@ -7,6 +7,7 @@ import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,19 +79,16 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Switch microphone?'),
-        content: Text(
-          'Recording will restart using ${device.label}. '
-          'What has been recorded so far will be discarded.',
-        ),
+        title: Text(context.l10n.switchMicTitle),
+        content: Text(context.l10n.switchMicBody(device.label)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep current'),
+            child: Text(context.l10n.keepCurrent),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Switch'),
+            child: Text(context.l10n.switchAction),
           ),
         ],
       ),
@@ -121,7 +119,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
               children: [
                 CircleIconButton(
                   icon: Icons.chevron_left_rounded,
-                  tooltip: 'Back',
+                  tooltip: context.l10n.back,
                   onPressed: _back,
                 ),
                 const Spacer(),
@@ -141,7 +139,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
               _StatusLabel(status: state.status),
               const SizedBox(height: Space.sm),
               Semantics(
-                label: 'Elapsed ${formatClock(state.elapsed)}',
+                label: context.l10n.elapsed(formatClock(state.elapsed)),
                 excludeSemantics: true,
                 child: Text(
                   formatClock(state.elapsed),
@@ -159,7 +157,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GlassPillButton(
-                    label: 'Stop',
+                    label: context.l10n.stop,
                     leading: Container(
                       width: 14,
                       height: 14,
@@ -172,7 +170,9 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                   ),
                   const SizedBox(width: Space.sm),
                   GlassPillButton(
-                    label: state.isRecording ? 'Pause' : 'Resume',
+                    label: state.isRecording
+                        ? context.l10n.pause
+                        : context.l10n.resume,
                     leading: Icon(
                       state.isRecording
                           ? Icons.pause_rounded
@@ -235,25 +235,24 @@ class _MicGate extends StatelessWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
 
+    final l = context.l10n;
     final content = switch (state.status) {
       RecordingStatus.permissionDenied => (
-        'Microphone access needed',
-        'Convora needs your microphone to record. '
-            'Audio stays on your device.',
-        'Allow microphone',
+        l.micNeededTitle,
+        l.micNeededBody,
+        l.allowMicrophone,
         onAllow,
       ),
       RecordingStatus.permissionBlocked => (
-        'Microphone is turned off',
-        'Microphone access is blocked for Convora. Turn it on in Settings, '
-            'then come back to start recording.',
-        'Open settings',
+        l.micOffTitle,
+        l.micOffBody,
+        l.openSettings,
         onOpenSettings,
       ),
       RecordingStatus.error => (
-        'Something went wrong',
-        state.errorMessage ?? 'The recorder stopped unexpectedly.',
-        'Try again',
+        l.errorTitle,
+        state.errorMessage ?? l.recorderStopped,
+        l.tryAgain,
         onRetry,
       ),
       _ => null,
@@ -261,7 +260,7 @@ class _MicGate extends StatelessWidget {
 
     if (content == null) {
       return Semantics(
-        label: 'Waiting for microphone',
+        label: l.waitingForMic,
         child: CircularProgressIndicator(color: tokens.brand),
       );
     }
@@ -319,7 +318,7 @@ class _MicGate extends StatelessWidget {
               foregroundColor: tokens.ink,
               minimumSize: const Size.fromHeight(kMinTap),
             ),
-            child: const Text('Not now'),
+            child: Text(context.l10n.notNow),
           ),
         ],
       ),
@@ -341,7 +340,7 @@ class _MicChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    final label = selected?.label ?? 'Default mic';
+    final label = selected?.label ?? context.l10n.defaultMic;
     final canPick = devices.length > 1;
     final chip = Container(
       constraints: const BoxConstraints(minHeight: kMinTap - 6),
@@ -385,10 +384,10 @@ class _MicChip extends StatelessWidget {
       ),
     );
     if (!canPick) {
-      return Semantics(label: 'Microphone: $label', child: chip);
+      return Semantics(label: context.l10n.micNamed(label), child: chip);
     }
     return PopupMenuButton<MicDevice>(
-      tooltip: 'Choose microphone',
+      tooltip: context.l10n.chooseMic,
       onSelected: onSelected,
       position: PopupMenuPosition.under,
       shape: RoundedRectangleBorder(
@@ -417,7 +416,7 @@ class _Headline extends StatelessWidget {
     final style = Theme.of(context).textTheme.displaySmall!;
     return Semantics(
       header: true,
-      label: 'AI-Powered Recording Made Simple',
+      label: context.l10n.heroLabel,
       excludeSemantics: true,
       child: Stack(
         clipBehavior: Clip.none,
@@ -425,14 +424,14 @@ class _Headline extends StatelessWidget {
           Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: 'AI-Powered\nRecording Made\n'),
+                TextSpan(text: context.l10n.heroLead),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     color: tokens.ink.withValues(alpha: 0.08),
-                    child: Text('Simple', style: style),
+                    child: Text(context.l10n.heroAccent, style: style),
                   ),
                 ),
               ],
@@ -492,7 +491,7 @@ class _StatusLabel extends StatelessWidget {
             Icon(Icons.pause_rounded, size: 12, color: tokens.inkMuted),
           const SizedBox(width: 6),
           Text(
-            recording ? 'Recording' : 'Paused',
+            recording ? context.l10n.recordingNow : context.l10n.paused,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

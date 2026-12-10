@@ -7,6 +7,7 @@ import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,6 +107,12 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
     final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
     return MaterialApp.router(
       title: 'Convora',
+      locale: ref.watch(appLocaleProvider),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
@@ -114,10 +121,20 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
       // once rather than cross-fade.
       themeAnimationDuration: Duration.zero,
       routerConfig: _router,
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        child: ThemeReveal(child: child ?? const SizedBox.shrink()),
-      ),
+      builder: (context, child) {
+        Widget content = ThemeReveal(child: child ?? const SizedBox.shrink());
+        // Urdu and Arabic: the only right-to-left languages the app has.
+        if (Directionality.of(context) == TextDirection.rtl) {
+          content = Theme(
+            data: AppTheme.forArabicScript(Theme.of(context)),
+            child: content,
+          );
+        }
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: content,
+        );
+      },
     );
   }
 }

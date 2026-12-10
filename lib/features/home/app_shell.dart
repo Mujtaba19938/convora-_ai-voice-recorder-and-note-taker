@@ -3,20 +3,27 @@ import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/home/home_screen.dart';
 import 'package:convora/features/library/history_tab.dart';
 import 'package:convora/features/settings/settings_tab.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppTab {
-  record('Record', Icons.radio_button_checked),
-  history('History', Icons.history_rounded),
-  ai('AI', Icons.auto_awesome),
-  settings('Settings', Icons.settings_outlined);
+  record(Icons.radio_button_checked),
+  history(Icons.history_rounded),
+  ai(Icons.auto_awesome),
+  settings(Icons.settings_outlined);
 
-  new(this.label, this.icon);
+  new(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    record => l.tabRecord,
+    history => l.tabHistory,
+    ai => l.tabAi,
+    settings => l.tabSettings,
+  };
 }
 
 /// The tab the shell shows; other screens can switch it.
@@ -132,6 +139,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
+    final label = tab.label(context.l10n);
     final bg = selected ? tokens.inkButton : accent ?? tokens.surfaceCard;
     final fg = selected
         ? tokens.onInkButton
@@ -141,10 +149,10 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: tab.label,
+      label: label,
       excludeSemantics: true,
       child: Tooltip(
-        message: tab.label,
+        message: label,
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedContainer(

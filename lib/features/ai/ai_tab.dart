@@ -7,6 +7,7 @@ import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/ai/chat_view.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +37,7 @@ class AiTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final mode = ref.watch(aiTabModeProvider);
+    final l = context.l10n;
     final hasChat = ref.watch(
       chatProvider.select((c) => c.messages.isNotEmpty || c.streaming),
     );
@@ -52,13 +54,13 @@ class AiTab extends ConsumerWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text('AI', style: text.headlineMedium),
+                    child: Text(l.tabAi, style: text.headlineMedium),
                   ),
                 ),
                 if (mode == AiTabMode.chat && hasChat)
                   CircleIconButton(
                     icon: Icons.add_comment_outlined,
-                    tooltip: 'New chat',
+                    tooltip: l.newChat,
                     onPressed: ref.read(chatProvider.notifier).newChat,
                   ),
               ],
@@ -73,16 +75,16 @@ class AiTab extends ConsumerWidget {
             ),
             child: SegmentedButton<AiTabMode>(
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: AiTabMode.chat,
-                  label: Text('Chat'),
-                  icon: Icon(Icons.chat_bubble_outline_rounded),
+                  label: Text(l.chat),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
                 ),
                 ButtonSegment(
                   value: AiTabMode.summaries,
-                  label: Text('Summaries'),
-                  icon: Icon(Icons.auto_awesome),
+                  label: Text(l.summaries),
+                  icon: const Icon(Icons.auto_awesome),
                 ),
               ],
               selected: {mode},
@@ -125,8 +127,7 @@ class _SummariesView extends ConsumerWidget {
               Icon(Icons.auto_awesome, size: 40, color: tokens.brand),
               const SizedBox(height: Space.md),
               Text(
-                'Record something and Convora will '
-                'transcribe and summarize it.',
+                context.l10n.summariesEmpty,
                 textAlign: TextAlign.center,
                 style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
               ),

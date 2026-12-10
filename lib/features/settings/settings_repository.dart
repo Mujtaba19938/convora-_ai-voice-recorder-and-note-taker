@@ -5,44 +5,74 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Recording quality. Both are mono AAC; [high] doubles the file size.
+/// Labels live in `lib/l10n/l10n.dart`.
 enum AudioQuality {
-  standard(64000, 16000, 'Standard', 'About 0.5 MB a minute. Best for speech.'),
-  high(128000, 44100, 'High', 'About 1 MB a minute. Up to ~25 min for AI.');
+  standard(64000, 16000),
+  high(128000, 44100);
 
-  new(this.bitRate, this.sampleRate, this.label, this.detail);
+  new(this.bitRate, this.sampleRate);
 
   final int bitRate;
   final int sampleRate;
-  final String label;
-  final String detail;
 }
 
 /// What the user mostly records; tunes summary vocabulary.
 enum UseCase {
-  meetings('Meetings', 'Team calls & syncs'),
-  lectures('Lectures', 'Classes & talks'),
-  interviews('Interviews', 'Research & hiring'),
-  voiceNotes('Voice Notes', 'Ideas on the go'),
-  podcasts('Podcasts', 'Content & shows'),
-  salesCalls('Sales Calls', 'Demos & deals');
-
-  new(this.label, this.detail);
-
-  final String label;
-  final String detail;
+  meetings,
+  lectures,
+  interviews,
+  voiceNotes,
+  podcasts,
+  salesCalls,
 }
 
 /// How summaries are written.
-enum SummaryStyle {
-  balanced('Balanced', 'Overview, key points and action items.'),
-  brief('Brief', 'A few lines. Just the gist.'),
-  detailed('Detailed', 'Fuller overview, more key points.'),
-  actionFocused('Action-focused', 'Decisions, owners and next steps first.');
+enum SummaryStyle { balanced, brief, detailed, actionFocused }
 
-  new(this.label, this.detail);
+/// The language the app's screens are shown in.
+enum AppLanguage {
+  system(null, ''),
+  english('en', 'English'),
+  urdu('ur', 'اردو'),
+  arabic('ar', 'العربية');
 
-  final String label;
-  final String detail;
+  new(this.code, this.nativeName);
+
+  /// Locale code, or null to follow the phone.
+  final String? code;
+
+  /// The language's name in itself; empty for [system].
+  final String nativeName;
+}
+
+/// The language spoken in recordings, passed to transcription.
+///
+/// [auto] lets the transcriber detect it for each recording.
+enum SpokenLanguage {
+  auto(null, ''),
+  english('en', 'English'),
+  urdu('ur', 'اردو'),
+  arabic('ar', 'العربية'),
+  hindi('hi', 'हिन्दी'),
+  bengali('bn', 'বাংলা'),
+  persian('fa', 'فارسی'),
+  punjabi('pa', 'ਪੰਜਾਬੀ'),
+  turkish('tr', 'Türkçe'),
+  indonesian('id', 'Bahasa Indonesia'),
+  malay('ms', 'Bahasa Melayu'),
+  spanish('es', 'Español'),
+  french('fr', 'Français'),
+  german('de', 'Deutsch'),
+  portuguese('pt', 'Português'),
+  chinese('zh', '中文');
+
+  new(this.code, this.nativeName);
+
+  /// ISO 639-1 code the transcriber takes, or null to detect.
+  final String? code;
+
+  /// The language's name in itself; empty for [auto].
+  final String nativeName;
 }
 
 /// The user's preferences.
@@ -56,6 +86,8 @@ class AppSettings {
     this.useCases = const {},
     this.summaryStyle = SummaryStyle.balanced,
     this.darkMode = false,
+    this.appLanguage = AppLanguage.system,
+    this.spokenLanguage = SpokenLanguage.auto,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -73,6 +105,12 @@ class AppSettings {
         SummaryStyle.values.asNameMap()[json['summaryStyle']] ??
         SummaryStyle.balanced,
     darkMode: (json['darkMode'] as bool?) ?? false,
+    appLanguage:
+        AppLanguage.values.asNameMap()[json['appLanguage']] ??
+        AppLanguage.system,
+    spokenLanguage:
+        SpokenLanguage.values.asNameMap()[json['spokenLanguage']] ??
+        SpokenLanguage.auto,
   );
 
   /// Shown in the Home greeting; empty until the user sets it.
@@ -92,6 +130,10 @@ class AppSettings {
 
   final bool darkMode;
 
+  final AppLanguage appLanguage;
+
+  final SpokenLanguage spokenLanguage;
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
@@ -100,6 +142,8 @@ class AppSettings {
     Set<UseCase>? useCases,
     SummaryStyle? summaryStyle,
     bool? darkMode,
+    AppLanguage? appLanguage,
+    SpokenLanguage? spokenLanguage,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -108,6 +152,8 @@ class AppSettings {
     useCases: useCases ?? this.useCases,
     summaryStyle: summaryStyle ?? this.summaryStyle,
     darkMode: darkMode ?? this.darkMode,
+    appLanguage: appLanguage ?? this.appLanguage,
+    spokenLanguage: spokenLanguage ?? this.spokenLanguage,
   );
 
   Map<String, Object?> toJson() => {
@@ -118,6 +164,8 @@ class AppSettings {
     'useCases': [for (final u in useCases) u.name],
     'summaryStyle': summaryStyle.name,
     'darkMode': darkMode,
+    'appLanguage': appLanguage.name,
+    'spokenLanguage': spokenLanguage.name,
   };
 }
 
@@ -141,6 +189,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'useCases': prefs.getStringList('${_prefix}useCases'),
       'summaryStyle': prefs.getString('${_prefix}summaryStyle'),
       'darkMode': prefs.getBool('${_prefix}darkMode'),
+      'appLanguage': prefs.getString('${_prefix}appLanguage'),
+      'spokenLanguage': prefs.getString('${_prefix}spokenLanguage'),
     });
   }
 
@@ -156,6 +206,11 @@ class SharedPrefsSettingsStore implements SettingsStore {
     ]);
     await prefs.setString('${_prefix}summaryStyle', settings.summaryStyle.name);
     await prefs.setBool('${_prefix}darkMode', settings.darkMode);
+    await prefs.setString('${_prefix}appLanguage', settings.appLanguage.name);
+    await prefs.setString(
+      '${_prefix}spokenLanguage',
+      settings.spokenLanguage.name,
+    );
   }
 }
 
@@ -211,6 +266,12 @@ class SettingsController extends Notifier<AppSettings> {
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));
 
+  void setAppLanguage(AppLanguage language) =>
+      _set(state.copyWith(appLanguage: language));
+
+  void setSpokenLanguage(SpokenLanguage language) =>
+      _set(state.copyWith(spokenLanguage: language));
+
   void setSummaryStyle(SummaryStyle style) =>
       _set(state.copyWith(summaryStyle: style));
 
@@ -221,8 +282,10 @@ class SettingsController extends Notifier<AppSettings> {
   void completeOnboarding() => _set(state.copyWith(onboardingDone: true));
 
   /// Back to a first-launch state, after the account is deleted. The theme
-  /// stays as the user chose it.
-  void reset() => _set(AppSettings(darkMode: state.darkMode));
+  /// and app language stay as the user chose them.
+  void reset() => _set(
+    AppSettings(darkMode: state.darkMode, appLanguage: state.appLanguage),
+  );
 
   /// Waits for queued writes; for tests.
   Future<void> flush() => _pending;

@@ -1,0 +1,855 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Urdu (`ur`).
+class AppLocalizationsUr extends AppLocalizations {
+  AppLocalizationsUr([String locale = 'ur']) : super(locale);
+
+  @override
+  String get back => 'واپس';
+
+  @override
+  String get cancel => 'منسوخ کریں';
+
+  @override
+  String get save => 'محفوظ کریں';
+
+  @override
+  String get continueAction => 'جاری رکھیں';
+
+  @override
+  String get openSettings => 'ترتیبات کھولیں';
+
+  @override
+  String get tryAgain => 'دوبارہ کوشش کریں';
+
+  @override
+  String get retry => 'دوبارہ کوشش';
+
+  @override
+  String get stop => 'روکیں';
+
+  @override
+  String get play => 'چلائیں';
+
+  @override
+  String get close => 'بند کریں';
+
+  @override
+  String get send => 'بھیجیں';
+
+  @override
+  String get somethingWentWrong => 'کچھ غلط ہو گیا۔';
+
+  @override
+  String get password => 'پاس ورڈ';
+
+  @override
+  String get enterPassword => 'اپنا پاس ورڈ درج کریں';
+
+  @override
+  String get termsNotice =>
+      'جاری رکھ کر آپ شرائط اور رازداری کی پالیسی سے اتفاق کرتے ہیں۔';
+
+  @override
+  String working(String label) {
+    return '$label، جاری ہے';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes منٹ';
+  }
+
+  @override
+  String get tabRecord => 'ریکارڈ';
+
+  @override
+  String get tabHistory => 'ہسٹری';
+
+  @override
+  String get tabAi => 'اے آئی';
+
+  @override
+  String get tabSettings => 'ترتیبات';
+
+  @override
+  String get statusTranscribing => 'ٹرانسکرائب ہو رہا ہے…';
+
+  @override
+  String get statusSummarizing => 'خلاصہ بن رہا ہے…';
+
+  @override
+  String get statusDone => 'خلاصہ تیار ہے';
+
+  @override
+  String get statusFailed => 'اے آئی ناکام';
+
+  @override
+  String get historyEmpty =>
+      'ابھی کوئی ریکارڈنگ نہیں۔\nشروع کرنے کے لیے ریکارڈ ٹیب پر مائیک دبائیں۔';
+
+  @override
+  String get goodMorning => 'صبح بخیر،';
+
+  @override
+  String get goodAfternoon => 'سہ پہر بخیر،';
+
+  @override
+  String get goodEvening => 'شام بخیر،';
+
+  @override
+  String get notifications => 'اطلاعات';
+
+  @override
+  String get welcomeToConvora => 'Convora میں خوش آمدید';
+
+  @override
+  String get profile => 'پروفائل';
+
+  @override
+  String profileNamed(String name) {
+    return 'پروفائل، $name';
+  }
+
+  @override
+  String get startRecording => 'ریکارڈنگ شروع کریں';
+
+  @override
+  String get tapToStart => 'شروع کرنے کے لیے دبائیں';
+
+  @override
+  String get weeklyActivity => 'آپ کی ہفتہ وار سرگرمی';
+
+  @override
+  String get statRecordings => 'ریکارڈنگز';
+
+  @override
+  String get statRecorded => 'ریکارڈ شدہ';
+
+  @override
+  String get summaries => 'خلاصے';
+
+  @override
+  String get newChat => 'نئی چیٹ';
+
+  @override
+  String get chat => 'چیٹ';
+
+  @override
+  String get summariesEmpty =>
+      'کچھ ریکارڈ کریں، Convora اسے ٹرانسکرائب کر کے اس کا خلاصہ بنا دے گا۔';
+
+  @override
+  String get allRecordings => 'تمام ریکارڈنگز';
+
+  @override
+  String get chooseScope => 'منتخب کریں کہ کس بارے میں پوچھنا ہے';
+
+  @override
+  String askingAbout(String scope) {
+    return 'کس بارے میں: $scope';
+  }
+
+  @override
+  String get askAbout => 'کس بارے میں پوچھیں';
+
+  @override
+  String withTranscripts(int count) {
+    return '$count ٹرانسکرپٹ کے ساتھ';
+  }
+
+  @override
+  String get suggestLastRecording => 'میری آخری ریکارڈنگ کے اہم نکات';
+
+  @override
+  String get suggestThisWeek => 'اس ہفتے کے اہم نکات';
+
+  @override
+  String get suggestMyActions => 'میرے کرنے کے کام بتائیں';
+
+  @override
+  String get suggestMostTalked => 'میں نے سب سے زیادہ کس بارے میں بات کی؟';
+
+  @override
+  String get suggestThisRecording => 'اس ریکارڈنگ کے اہم نکات';
+
+  @override
+  String get suggestActions => 'کرنے کے کام بتائیں';
+
+  @override
+  String get suggestThreeBullets => 'اس کا خلاصہ 3 نکات میں کریں';
+
+  @override
+  String get suggestOpenQuestions => 'کون سے سوال حل طلب رہ گئے؟';
+
+  @override
+  String get chatEmptyTitle => 'اپنی ریکارڈنگز کے بارے میں پوچھیں';
+
+  @override
+  String get chatNothingTitle => 'پہلے کچھ ریکارڈ کریں';
+
+  @override
+  String get chatEmptyBody =>
+      'اہم نکات لیں، جانیں کیا طے ہوا، یا کرنے کے کام نکالیں۔ جواب صرف آپ کی ریکارڈنگز سے آتے ہیں۔';
+
+  @override
+  String get chatNothingBody =>
+      'ریکارڈنگ ٹرانسکرائب ہونے کے بعد آپ یہاں اس کے بارے میں پوچھ سکتے ہیں۔';
+
+  @override
+  String get youAsked => 'آپ نے پوچھا';
+
+  @override
+  String get answerCopied => 'جواب کاپی ہو گیا';
+
+  @override
+  String get copyAnswer => 'جواب کاپی کریں';
+
+  @override
+  String get readingRecordings => 'آپ کی ریکارڈنگز پڑھی جا رہی ہیں…';
+
+  @override
+  String get nothingToAsk => 'ابھی پوچھنے کو کچھ نہیں';
+
+  @override
+  String get errAiNotConfigured =>
+      'اے آئی ابھی سیٹ اپ نہیں ہے۔ Convora بیک اینڈ میں API کیز شامل کریں۔';
+
+  @override
+  String get errTooLong => 'یہ ریکارڈنگ ٹرانسکرائب کرنے کے لیے بہت لمبی ہے۔';
+
+  @override
+  String get errTooMuch =>
+      'ایک ساتھ پڑھنے کو بہت زیادہ ہے۔ ایک ریکارڈنگ کے بارے میں پوچھیں۔';
+
+  @override
+  String get errNetwork =>
+      'اے آئی سروس سے رابطہ نہیں ہو سکا۔ اپنا کنکشن چیک کریں۔';
+
+  @override
+  String get errSignedOut => 'براہ کرم دوبارہ سائن اِن کریں۔';
+
+  @override
+  String get errRefused => 'اے آئی اس میں مدد نہیں کر سکا۔';
+
+  @override
+  String get errAiFailed => 'اے آئی کی درخواست ناکام ہو گئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get errTranscribeFailed =>
+      'ٹرانسکرپشن ناکام ہو گئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get errLimit => 'اے آئی کی حد پوری ہو گئی، تھوڑی دیر بعد کوشش کریں۔';
+
+  @override
+  String get errNoSpeech => 'اس ریکارڈنگ میں کوئی گفتگو نہیں ملی۔';
+
+  @override
+  String get errSomethingTryAgain => 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get errInterrupted => 'عمل رک گیا۔';
+
+  @override
+  String get authWrongCredentials => 'ای میل یا پاس ورڈ غلط ہے۔';
+
+  @override
+  String get authEmailInUse =>
+      'اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ اس کے بجائے لاگ ان کریں۔';
+
+  @override
+  String get authWeakPassword => 'لمبا پاس ورڈ منتخب کریں (کم از کم 8 حروف)۔';
+
+  @override
+  String get authInvalidEmail => 'یہ ای میل ایڈریس درست نہیں لگتا۔';
+
+  @override
+  String get authTooManyAttempts =>
+      'بہت زیادہ کوششیں ہو گئیں۔ ایک منٹ رک کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get authNetwork =>
+      'کنکشن نہیں ہے۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get authCancelled => 'سائن اِن منسوخ ہو گیا۔';
+
+  @override
+  String get authUseOtherMethod =>
+      'اس ای میل کا پاس ورڈ والا اکاؤنٹ پہلے سے ہے۔ اپنے پاس ورڈ سے لاگ ان کریں۔';
+
+  @override
+  String get authGoogleUnavailable => 'اس ڈیوائس پر گوگل سائن اِن دستیاب نہیں۔';
+
+  @override
+  String get authNotConfigured => 'اس ورژن میں ابھی سائن اِن سیٹ اپ نہیں ہے۔';
+
+  @override
+  String authUnknown(String detail) {
+    return 'سائن اِن نہیں ہو سکا$detail۔ دوبارہ کوشش کریں۔';
+  }
+
+  @override
+  String get enterName => 'اپنا نام درج کریں';
+
+  @override
+  String get enterValidEmail => 'درست ای میل درج کریں';
+
+  @override
+  String get useAtLeast8 => 'کم از کم 8 حروف استعمال کریں';
+
+  @override
+  String get enterEmailFirst => 'پہلے اوپر اپنی ای میل درج کریں۔';
+
+  @override
+  String resetSent(String email) {
+    return 'اگر $email کا اکاؤنٹ ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔';
+  }
+
+  @override
+  String get createAccountTitle => 'اپنا اکاؤنٹ\nبنائیں۔';
+
+  @override
+  String get welcomeBackTitle => 'دوبارہ\nخوش آمدید۔';
+
+  @override
+  String get signUpBody =>
+      'سائن اپ کریں تاکہ آپ کی ریکارڈنگز، ٹرانسکرپٹس اور خلاصے آپ کے اکاؤنٹ سے جڑے رہیں۔';
+
+  @override
+  String get logInBody =>
+      'جہاں چھوڑا تھا وہیں سے شروع کرنے کے لیے لاگ ان کریں۔';
+
+  @override
+  String get signUp => 'سائن اپ';
+
+  @override
+  String get logIn => 'لاگ ان';
+
+  @override
+  String get nameField => 'نام';
+
+  @override
+  String get emailField => 'ای میل';
+
+  @override
+  String get atLeast8 => 'کم از کم 8 حروف';
+
+  @override
+  String get hidePassword => 'پاس ورڈ چھپائیں';
+
+  @override
+  String get showPassword => 'پاس ورڈ دکھائیں';
+
+  @override
+  String get forgotPassword => 'پاس ورڈ بھول گئے؟';
+
+  @override
+  String get createAccount => 'اکاؤنٹ بنائیں';
+
+  @override
+  String get orDivider => 'یا';
+
+  @override
+  String get continueWithGoogle => 'گوگل کے ساتھ جاری رکھیں';
+
+  @override
+  String get voiceRecording => 'وائس ریکارڈنگ';
+
+  @override
+  String get welcomeHeadline => 'ہر لفظ\nاحتیاط سے محفوظ';
+
+  @override
+  String get welcomeBody =>
+      'ہر میٹنگ، لیکچر اور وائس نوٹ کے ٹرانسکرپٹ، خلاصے اور کرنے کے کام۔';
+
+  @override
+  String get getStarted => 'شروع کریں';
+
+  @override
+  String get alreadyHaveAccount => 'میرا اکاؤنٹ پہلے سے ہے';
+
+  @override
+  String get exampleSummaryLabel => 'مثالی خلاصہ: ٹیم اسٹینڈ اپ، 3 کرنے کے کام';
+
+  @override
+  String get exampleTitle => 'ٹیم اسٹینڈ اپ';
+
+  @override
+  String get exampleActions => '3 کرنے کے کام';
+
+  @override
+  String get exampleItemShip => 'جمعہ کو بیٹا لانچ';
+
+  @override
+  String get exampleItemNotes => 'ریلیز نوٹس';
+
+  @override
+  String get exampleTranscriptLabel => 'مثالی ٹرانسکرپٹ';
+
+  @override
+  String get transcript => 'ٹرانسکرپٹ';
+
+  @override
+  String get exampleQuote =>
+      '”ٹھیک ہے، بیٹا تیار ہے۔ اسے جمعہ کو جاری کرتے ہیں اور ریلیز نوٹس کل لکھیں گے۔“';
+
+  @override
+  String get allowMicrophone => 'مائیکروفون کی اجازت دیں';
+
+  @override
+  String get maybeLater => 'شاید بعد میں';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'مرحلہ $step از $total';
+  }
+
+  @override
+  String get skip => 'چھوڑیں';
+
+  @override
+  String get useCasesTitle => 'آپ زیادہ تر\nکیا ریکارڈ کریں گے؟';
+
+  @override
+  String get useCasesBody =>
+      'جو بھی لاگو ہوں منتخب کریں۔ ہم خلاصوں کا انداز اور الفاظ اسی کے مطابق ڈھالیں گے۔';
+
+  @override
+  String get styleTitle => 'خلاصے\nکیسے ہوں؟';
+
+  @override
+  String get styleBody => 'آپ اسے کسی بھی وقت ترتیبات میں بدل سکتے ہیں۔';
+
+  @override
+  String get micAllowed =>
+      'مائیکروفون کی اجازت مل گئی۔ آپ ریکارڈ کرنے کے لیے تیار ہیں۔';
+
+  @override
+  String get micNotAllowed =>
+      'اجازت نہیں ملی۔ ریکارڈ کرتے وقت Convora دوبارہ پوچھے گا۔';
+
+  @override
+  String get micBlocked => 'مائیکروفون بلاک ہے۔ اسے سسٹم ترتیبات میں آن کریں۔';
+
+  @override
+  String get micPrivacy =>
+      'صرف ریکارڈنگ کے دوران استعمال ہوتا ہے۔ خلاصہ مانگنے تک آڈیو آپ کے فون پر ہی رہتی ہے۔';
+
+  @override
+  String get micTitle => 'Convora کو\nسننے دیں۔';
+
+  @override
+  String get micBody =>
+      'میٹنگز، لیکچرز اور نوٹس ریکارڈ کرنے کے لیے Convora کو آپ کا مائیکروفون چاہیے۔';
+
+  @override
+  String get qualityStandard => 'معیاری';
+
+  @override
+  String get qualityStandardDetail =>
+      'تقریباً 0.5 MB فی منٹ۔ گفتگو کے لیے بہترین۔';
+
+  @override
+  String get qualityHigh => 'اعلیٰ';
+
+  @override
+  String get qualityHighDetail =>
+      'تقریباً 1 MB فی منٹ۔ اے آئی کے لیے تقریباً 25 منٹ تک۔';
+
+  @override
+  String get useMeetings => 'میٹنگز';
+
+  @override
+  String get useMeetingsDetail => 'ٹیم کالز اور ملاقاتیں';
+
+  @override
+  String get useLectures => 'لیکچرز';
+
+  @override
+  String get useLecturesDetail => 'کلاسیں اور تقاریر';
+
+  @override
+  String get useInterviews => 'انٹرویوز';
+
+  @override
+  String get useInterviewsDetail => 'تحقیق اور بھرتی';
+
+  @override
+  String get useVoiceNotes => 'وائس نوٹس';
+
+  @override
+  String get useVoiceNotesDetail => 'چلتے پھرتے خیالات';
+
+  @override
+  String get usePodcasts => 'پوڈکاسٹس';
+
+  @override
+  String get usePodcastsDetail => 'مواد اور شوز';
+
+  @override
+  String get useSalesCalls => 'سیلز کالز';
+
+  @override
+  String get useSalesCallsDetail => 'ڈیمو اور سودے';
+
+  @override
+  String get styleBalanced => 'متوازن';
+
+  @override
+  String get styleBalancedDetail => 'جائزہ، اہم نکات اور کرنے کے کام۔';
+
+  @override
+  String get styleBrief => 'مختصر';
+
+  @override
+  String get styleBriefDetail => 'چند سطریں۔ بس لب لباب۔';
+
+  @override
+  String get styleDetailed => 'تفصیلی';
+
+  @override
+  String get styleDetailedDetail => 'مکمل جائزہ، زیادہ اہم نکات۔';
+
+  @override
+  String get styleActionFocused => 'کاموں پر مرکوز';
+
+  @override
+  String get styleActionFocusedDetail =>
+      'فیصلے، ذمہ دار اور اگلے اقدامات پہلے۔';
+
+  @override
+  String get deleteAllTitle => 'تمام ریکارڈنگز حذف کریں؟';
+
+  @override
+  String deleteAllBody(int count) {
+    return 'یہ $count ریکارڈنگز کو ان کی آڈیو، ٹرانسکرپٹس اور خلاصوں سمیت مستقل طور پر حذف کر دے گا۔';
+  }
+
+  @override
+  String get deleteAll => 'سب حذف کریں';
+
+  @override
+  String get allDeleted => 'تمام ریکارڈنگز حذف ہو گئیں';
+
+  @override
+  String get summaryStyle => 'خلاصے کا انداز';
+
+  @override
+  String get signOutTitle => 'سائن آؤٹ کریں؟';
+
+  @override
+  String get signOutBody =>
+      'آپ کی ریکارڈنگز اسی ڈیوائس پر رہیں گی۔ Convora استعمال کرتے رہنے کے لیے دوبارہ سائن اِن کریں۔';
+
+  @override
+  String get signOut => 'سائن آؤٹ';
+
+  @override
+  String get accountDeleted => 'اکاؤنٹ حذف ہو گیا';
+
+  @override
+  String get signedInAs => 'سائن اِن اکاؤنٹ';
+
+  @override
+  String get yourName => 'آپ کا نام';
+
+  @override
+  String get notSet => 'سیٹ نہیں';
+
+  @override
+  String get deleteAccount => 'اکاؤنٹ حذف کریں';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'آپ کا اکاؤنٹ اور اس ڈیوائس کی ریکارڈنگز ہٹا دیتا ہے۔';
+
+  @override
+  String get autoProcess => 'خودکار طور پر ٹرانسکرائب اور خلاصہ کریں';
+
+  @override
+  String get autoProcessBody =>
+      'محفوظ کرتے ہی۔ بند ہو تو ریکارڈنگ کے صفحے سے شروع کریں۔';
+
+  @override
+  String get privacyTitle => 'آپ کی آڈیو کیسے استعمال ہوتی ہے';
+
+  @override
+  String get privacyBody =>
+      'آڈیو صرف پروسیسنگ کے لیے Convora کے سرور پر جاتی ہے: Groq اسے ٹرانسکرائب کرتا ہے اور Claude خلاصہ لکھتا ہے۔ سرور پر کچھ محفوظ نہیں ہوتا؛ ریکارڈنگز، ٹرانسکرپٹس اور خلاصے اسی ڈیوائس پر رہتے ہیں۔';
+
+  @override
+  String get sectionLanguage => 'زبان';
+
+  @override
+  String get appLanguage => 'ایپ کی زبان';
+
+  @override
+  String get phoneLanguage => 'فون کی زبان';
+
+  @override
+  String get spokenLanguage => 'آپ کی بولی جانے والی زبان';
+
+  @override
+  String get spokenLanguageBody =>
+      'آپ کی ریکارڈنگز ٹرانسکرائب کرنے کے لیے۔ زبان منتخب کرنے سے ٹرانسکرپٹ زیادہ درست بنتے ہیں۔';
+
+  @override
+  String get detectAutomatically => 'خودکار شناخت';
+
+  @override
+  String get sectionAppearance => 'ظاہری شکل';
+
+  @override
+  String get sectionRecording => 'ریکارڈنگ';
+
+  @override
+  String get audioQuality => 'آڈیو کوالٹی';
+
+  @override
+  String get sectionStorage => 'اسٹوریج';
+
+  @override
+  String recordingCount(int count) {
+    return '$count ریکارڈنگز';
+  }
+
+  @override
+  String audioSize(String size) {
+    return '$size آڈیو';
+  }
+
+  @override
+  String get sizeError => 'سائز معلوم نہیں ہو سکا';
+
+  @override
+  String get measuring => 'حساب ہو رہا ہے…';
+
+  @override
+  String get deleteAllRecordings => 'تمام ریکارڈنگز حذف کریں';
+
+  @override
+  String get sectionAbout => 'متعلق';
+
+  @override
+  String version(String version) {
+    return 'ورژن $version';
+  }
+
+  @override
+  String get micAllowedShort => 'اجازت ہے';
+
+  @override
+  String get micNotYet => 'ابھی اجازت نہیں۔ ریکارڈ کرتے وقت Convora پوچھے گا۔';
+
+  @override
+  String get micBlockedShort => 'بلاک ہے۔ اسے سسٹم ترتیبات میں آن کریں۔';
+
+  @override
+  String get checking => 'چیک ہو رہا ہے…';
+
+  @override
+  String get micBrowser => 'آپ کا براؤزر اسے سنبھالتا ہے';
+
+  @override
+  String get microphone => 'مائیکروفون';
+
+  @override
+  String get darkMode => 'ڈارک موڈ';
+
+  @override
+  String get on => 'آن';
+
+  @override
+  String get off => 'آف';
+
+  @override
+  String get nameHint => 'ریکارڈ ٹیب پر دکھایا جاتا ہے';
+
+  @override
+  String get deleteAccountWarning =>
+      'یہ آپ کا Convora اکاؤنٹ اور اس ڈیوائس کی ہر ریکارڈنگ، ٹرانسکرپٹ اور خلاصہ مستقل طور پر حذف کر دے گا۔';
+
+  @override
+  String get confirmWithPassword => 'تصدیق کے لیے اپنا پاس ورڈ درج کریں۔';
+
+  @override
+  String get confirmWithGoogle => 'تصدیق کے لیے اپنا گوگل اکاؤنٹ منتخب کریں۔';
+
+  @override
+  String get deleteAccountTitle => 'اپنا اکاؤنٹ حذف کریں؟';
+
+  @override
+  String get deleting => 'حذف ہو رہا ہے…';
+
+  @override
+  String get switchMicTitle => 'مائیکروفون بدلیں؟';
+
+  @override
+  String switchMicBody(String device) {
+    return 'ریکارڈنگ $device کے ساتھ دوبارہ شروع ہوگی۔ اب تک کی ریکارڈنگ ضائع ہو جائے گی۔';
+  }
+
+  @override
+  String get keepCurrent => 'موجودہ رکھیں';
+
+  @override
+  String get switchAction => 'بدلیں';
+
+  @override
+  String elapsed(String time) {
+    return 'گزرا وقت $time';
+  }
+
+  @override
+  String get pause => 'وقفہ دیں';
+
+  @override
+  String get resume => 'دوبارہ شروع کریں';
+
+  @override
+  String get micNeededTitle => 'مائیکروفون تک رسائی درکار ہے';
+
+  @override
+  String get micNeededBody =>
+      'ریکارڈ کرنے کے لیے Convora کو آپ کا مائیکروفون چاہیے۔ آڈیو آپ کی ڈیوائس پر رہتی ہے۔';
+
+  @override
+  String get micOffTitle => 'مائیکروفون بند ہے';
+
+  @override
+  String get micOffBody =>
+      'Convora کے لیے مائیکروفون بلاک ہے۔ اسے ترتیبات میں آن کریں، پھر ریکارڈنگ شروع کرنے کے لیے واپس آئیں۔';
+
+  @override
+  String get errorTitle => 'کچھ غلط ہو گیا';
+
+  @override
+  String get recorderStopped => 'ریکارڈر اچانک رک گیا۔';
+
+  @override
+  String get waitingForMic => 'مائیکروفون کا انتظار';
+
+  @override
+  String get notNow => 'ابھی نہیں';
+
+  @override
+  String get defaultMic => 'ڈیفالٹ مائیک';
+
+  @override
+  String micNamed(String name) {
+    return 'مائیکروفون: $name';
+  }
+
+  @override
+  String get chooseMic => 'مائیکروفون منتخب کریں';
+
+  @override
+  String get heroLabel => 'اے آئی کے ساتھ ریکارڈنگ اب آسان';
+
+  @override
+  String get heroLead => 'اے آئی کے ساتھ\nریکارڈنگ اب\n';
+
+  @override
+  String get heroAccent => 'آسان';
+
+  @override
+  String get recordingNow => 'ریکارڈنگ جاری';
+
+  @override
+  String get paused => 'رکی ہوئی';
+
+  @override
+  String recErrCheck(String error) {
+    return 'مائیکروفون کی رسائی چیک نہیں ہو سکی ($error)۔';
+  }
+
+  @override
+  String recErrStart(String error) {
+    return 'ریکارڈنگ شروع نہیں ہو سکی ($error)۔';
+  }
+
+  @override
+  String recErrSave(String error) {
+    return 'ریکارڈنگ محفوظ نہیں ہو سکی ($error)۔';
+  }
+
+  @override
+  String recErrRecorder(String error) {
+    return 'ریکارڈر کی خرابی ($error)۔';
+  }
+
+  @override
+  String defaultRecordingName(String date) {
+    return 'ریکارڈنگ $date';
+  }
+
+  @override
+  String get untitledRecording => 'بے نام ریکارڈنگ';
+
+  @override
+  String get nameThisRecording => 'اس ریکارڈنگ کا نام رکھیں';
+
+  @override
+  String get stopPreview => 'پیش نظارہ روکیں';
+
+  @override
+  String get playPreview => 'پیش نظارہ چلائیں';
+
+  @override
+  String get recordingName => 'ریکارڈنگ کا نام';
+
+  @override
+  String get summary => 'خلاصہ';
+
+  @override
+  String get summaryCopied => 'خلاصہ کاپی ہو گیا';
+
+  @override
+  String get transcriptCopied => 'ٹرانسکرپٹ کاپی ہو گیا';
+
+  @override
+  String get askAboutRecording => 'اس ریکارڈنگ کے بارے میں پوچھیں';
+
+  @override
+  String get notProcessed => 'ابھی پروسیس نہیں ہوئی۔';
+
+  @override
+  String get copySummary => 'خلاصہ کاپی کریں';
+
+  @override
+  String get keyPoints => 'اہم نکات';
+
+  @override
+  String get actionItems => 'کرنے کے کام';
+
+  @override
+  String get copyTranscript => 'ٹرانسکرپٹ کاپی کریں';
+
+  @override
+  String get noSpeechFound => '(کوئی گفتگو نہیں ملی۔)';
+
+  @override
+  String get transcribingRecording => 'آپ کی ریکارڈنگ ٹرانسکرائب ہو رہی ہے…';
+
+  @override
+  String get writingSummary => 'خلاصہ لکھا جا رہا ہے…';
+
+  @override
+  String get noAiResults => 'ابھی کوئی اے آئی نتائج نہیں۔';
+
+  @override
+  String get transcribeAndSummarize => 'ٹرانسکرائب اور خلاصہ کریں';
+
+  @override
+  String get recordingDeleted => 'یہ ریکارڈنگ حذف ہو چکی ہے۔';
+
+  @override
+  String get goBack => 'واپس جائیں';
+}

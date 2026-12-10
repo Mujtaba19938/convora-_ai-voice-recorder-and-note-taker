@@ -1,6 +1,7 @@
 import 'package:convora/app.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/home/home_screen.dart';
+import 'package:convora/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,9 +29,10 @@ void main() {
   setUp(() => fakes = Fakes());
 
   test('greeting follows the time of day', () {
-    expect(HomeTab.greetingFor(DateTime(2026, 1, 1, 8)), 'Good morning,');
-    expect(HomeTab.greetingFor(DateTime(2026, 1, 1, 14)), 'Good afternoon,');
-    expect(HomeTab.greetingFor(DateTime(2026, 1, 1, 21)), 'Good evening,');
+    final l = lookupAppLocalizations(const Locale('en'));
+    expect(HomeTab.greetingFor(l, DateTime(2026, 1, 1, 8)), 'Good morning,');
+    expect(HomeTab.greetingFor(l, DateTime(2026, 1, 1, 14)), 'Good afternoon,');
+    expect(HomeTab.greetingFor(l, DateTime(2026, 1, 1, 21)), 'Good evening,');
   });
 
   testWidgets('home shows greeting, CTA and empty weekly activity', (
