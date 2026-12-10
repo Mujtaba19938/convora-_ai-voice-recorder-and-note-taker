@@ -167,5 +167,5 @@ jobs:
           make_latest: true
           files: convora.apk
           body: |
-            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, recording with the phone locked, to-dos with automatic reminders, a calendar, and search.
+            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, recording with the phone locked, to-dos with automatic reminders, a calendar, search, folders and favourites, tap a line to play it, export to PDF, Word or text, and an app lock.
             Signed with the Convora release key: enable "Install unknown apps" to sideload.
