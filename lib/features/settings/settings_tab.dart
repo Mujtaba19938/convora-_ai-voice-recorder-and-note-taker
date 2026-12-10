@@ -5,6 +5,7 @@ import 'package:convora/core/config.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -45,7 +46,23 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Coming back from system settings: show the new mic status.
-    if (state == AppLifecycleState.resumed) ref.invalidate(micStatusProvider);
+    if (state == AppLifecycleState.resumed) {
+      ref
+        ..invalidate(micStatusProvider)
+        ..invalidate(backgroundAllowedProvider);
+    }
+  }
+
+  /// Asks for what's missing; when all is allowed, opens the app's system
+  /// page for phones with their own battery savers.
+  Future<void> _allowBackground() async {
+    final permissions = ref.read(backgroundPermissionsProvider);
+    if (await permissions.isAllowed()) {
+      await permissions.openAppSettings();
+    } else {
+      await permissions.request();
+    }
+    if (mounted) ref.invalidate(backgroundAllowedProvider);
   }
 
   Future<void> _editName() async {
@@ -403,6 +420,21 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
               const _Divider(),
               _MicTile(status: mic),
+              if (ref.read(backgroundPermissionsProvider).isNeeded) ...[
+                const _Divider(),
+                ListTile(
+                  leading: const Icon(Icons.lock_clock_outlined),
+                  title: Text(l.bgSetting),
+                  subtitle: Text(switch (ref.watch(backgroundAllowedProvider)) {
+                    AsyncData(value: true) => l.bgSettingOn,
+                    AsyncData(value: false) => l.bgSettingOff,
+                    _ => '',
+                  }),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => unawaited(_allowBackground()),
+                ),
+              ],
             ],
           ),
 

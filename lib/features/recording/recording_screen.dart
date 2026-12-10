@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
@@ -25,10 +26,19 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   RecordingController get _controller =>
       ref.read(recordingControllerProvider.notifier);
 
+  StreamSubscription<void>? _stopPresses;
+
+  /// Whether a stop is under way, so a second one is ignored.
+  bool _stopping = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _stopPresses = ref
+        .read(backgroundServiceProvider)
+        .stopPresses
+        .listen((_) => unawaited(_stopFromNotification()));
     // Start once the provider is live; autoDispose keeps it scoped here.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_controller.start());
@@ -37,6 +47,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
 
   @override
   void dispose() {
+    unawaited(_stopPresses?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -49,12 +60,37 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     }
   }
 
+  /// Stop from the notification, often with the phone locked: no sheet to
+  /// name it, so it's kept under the default name and transcribed.
+  Future<void> _stopFromNotification() async {
+    if (_stopping || !ref.read(recordingControllerProvider).isActive) return;
+    _stopping = true;
+    final controller = _controller;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final router = GoRouter.of(context);
+    final finished = await controller.stop();
+    final path = finished.path;
+    if (path == null) {
+      _stopping = false;
+      return; // error state is shown on screen
+    }
+    saveUnderDefaultName(container, path: path, duration: finished.duration);
+    if (!mounted) return;
+    controller.discard();
+    router.pop();
+  }
+
   Future<void> _stop() async {
+    if (_stopping) return;
+    _stopping = true;
     final controller = _controller;
     final router = GoRouter.of(context);
     final finished = await controller.stop();
     if (!mounted) return;
-    if (finished.path == null) return; // error state is shown on screen
+    if (finished.path == null) {
+      _stopping = false;
+      return; // error state is shown on screen
+    }
     await showSaveRecordingSheet(
       context,
       path: finished.path!,

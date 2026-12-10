@@ -937,4 +937,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get transcribeAgain => 'إعادة النسخ';
+
+  @override
+  String get bgRecordingTitle => 'Convora يسجّل الآن';
+
+  @override
+  String get bgPausedTitle => 'التسجيل متوقف مؤقتًا';
+
+  @override
+  String get bgStop => 'إيقاف وحفظ';
+
+  @override
+  String get bgWorkingTitle => 'Convora يعالج تسجيلك';
+
+  @override
+  String bgWorkingMany(int count) {
+    return 'Convora يعالج تسجيلاتك ($count)';
+  }
+
+  @override
+  String get bgSheetTitle => 'واصل التسجيل عند قفل هاتفك';
+
+  @override
+  String get bgSheetBody =>
+      'اسمح بالإشعارات وباستخدام البطارية دون قيود، ليواصل Convora التسجيل والنسخ والشاشة مطفأة. أثناء العمل سيظهر إشعار فيه زر إيقاف.';
+
+  @override
+  String get bgAllow => 'السماح';
+
+  @override
+  String get bgSetting => 'التسجيل والهاتف مقفل';
+
+  @override
+  String get bgSettingOn =>
+      'مسموح. بعض الهواتف تحتاج أيضًا ضبط Convora على \"بلا قيود\" في إعدادات البطارية.';
+
+  @override
+  String get bgSettingOff =>
+      'غير مسموح: يتوقف التسجيل عند إطفاء الشاشة. اضغط للسماح.';
 }

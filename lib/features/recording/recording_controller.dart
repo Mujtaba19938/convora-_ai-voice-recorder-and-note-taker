@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:convora/features/background/background_work.dart';
+
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -84,7 +86,12 @@ class RecordingController extends Notifier<RecordingState> {
   @override
   RecordingState build() {
     _service = ref.watch(recorderServiceProvider);
+    // Keeps the app alive with the phone locked while a recording runs.
+    final keeper = ref.read(backgroundKeeperProvider.notifier);
+    listenSelf((_, next) => keeper.track(next));
     ref.onDispose(() {
+      // Told after the dispose, as providers can't change others during it.
+      scheduleMicrotask(() => keeper.track(null));
       unawaited(_sub?.cancel());
       // Leaving the screen without saving must not leave the mic running.
       if (_recorderOpen) unawaited(_service.cancel());

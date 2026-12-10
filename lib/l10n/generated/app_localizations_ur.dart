@@ -935,4 +935,42 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get transcribeAgain => 'دوبارہ ٹرانسکرائب کریں';
+
+  @override
+  String get bgRecordingTitle => 'Convora ریکارڈ کر رہا ہے';
+
+  @override
+  String get bgPausedTitle => 'ریکارڈنگ رکی ہوئی ہے';
+
+  @override
+  String get bgStop => 'روکیں اور محفوظ کریں';
+
+  @override
+  String get bgWorkingTitle => 'Convora آپ کی ریکارڈنگ پر کام کر رہا ہے';
+
+  @override
+  String bgWorkingMany(int count) {
+    return 'Convora آپ کی ریکارڈنگز پر کام کر رہا ہے ($count)';
+  }
+
+  @override
+  String get bgSheetTitle => 'فون لاک ہونے پر بھی ریکارڈنگ جاری رکھیں';
+
+  @override
+  String get bgSheetBody =>
+      'نوٹیفیکیشنز اور بیٹری کے بغیر پابندی استعمال کی اجازت دیں، تاکہ اسکرین بند ہونے پر بھی Convora ریکارڈ اور ٹرانسکرائب کرتا رہے۔ کام کے دوران روکنے کے بٹن کے ساتھ ایک نوٹیفیکیشن نظر آئے گا۔';
+
+  @override
+  String get bgAllow => 'اجازت دیں';
+
+  @override
+  String get bgSetting => 'فون لاک ہونے پر ریکارڈنگ';
+
+  @override
+  String get bgSettingOn =>
+      'اجازت ہے۔ کچھ فونز میں بیٹری سیٹنگز میں Convora کو \"کوئی پابندی نہیں\" پر بھی رکھنا پڑتا ہے۔';
+
+  @override
+  String get bgSettingOff =>
+      'اجازت نہیں: اسکرین بند ہونے پر ریکارڈنگ رک جاتی ہے۔ اجازت کے لیے ٹیپ کریں۔';
 }

@@ -282,5 +282,16 @@
   "importFailed": "تعذّرت إضافة هذه الرسالة الصوتية.",
   "showOriginal": "الأصل",
   "showConverted": "المحوَّل",
-  "transcribeAgain": "إعادة النسخ"
+  "transcribeAgain": "إعادة النسخ",
+  "bgRecordingTitle": "Convora يسجّل الآن",
+  "bgPausedTitle": "التسجيل متوقف مؤقتًا",
+  "bgStop": "إيقاف وحفظ",
+  "bgWorkingTitle": "Convora يعالج تسجيلك",
+  "bgWorkingMany": "Convora يعالج تسجيلاتك ({count})",
+  "bgSheetTitle": "واصل التسجيل عند قفل هاتفك",
+  "bgSheetBody": "اسمح بالإشعارات وباستخدام البطارية دون قيود، ليواصل Convora التسجيل والنسخ والشاشة مطفأة. أثناء العمل سيظهر إشعار فيه زر إيقاف.",
+  "bgAllow": "السماح",
+  "bgSetting": "التسجيل والهاتف مقفل",
+  "bgSettingOn": "مسموح. بعض الهواتف تحتاج أيضًا ضبط Convora على \"بلا قيود\" في إعدادات البطارية.",
+  "bgSettingOff": "غير مسموح: يتوقف التسجيل عند إطفاء الشاشة. اضغط للسماح."
 }

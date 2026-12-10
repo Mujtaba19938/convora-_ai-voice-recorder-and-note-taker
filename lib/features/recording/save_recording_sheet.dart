@@ -43,7 +43,21 @@ Future<SaveSheetResult> showSaveRecordingSheet(
     case (SaveSheetResult.cancelled, _):
       await repo.deleteOrphanAudio(path);
     case (SaveSheetResult.dismissed, _):
-      final id = repo.add(
+      saveUnderDefaultName(container, path: path, duration: duration);
+  }
+  return result.$1;
+}
+
+/// Keeps the recording at [path] under the default name and starts its
+/// transcript. Returns its id.
+String saveUnderDefaultName(
+  ProviderContainer container, {
+  required String path,
+  required Duration duration,
+}) {
+  final id = container
+      .read(recordingsProvider.notifier)
+      .add(
         name: defaultRecordingName(
           container.read(l10nProvider),
           container.read(clockProvider)(),
@@ -51,9 +65,8 @@ Future<SaveSheetResult> showSaveRecordingSheet(
         duration: duration,
         filePath: path,
       );
-      startAiProcessing(container, id);
-  }
-  return result.$1;
+  startAiProcessing(container, id);
+  return id;
 }
 
 /// "Recording Dec 9" in the app's language.
@@ -62,8 +75,8 @@ String defaultRecordingName(AppLocalizations l, DateTime now) {
   try {
     date = DateFormat.MMMd(l.localeName).format(now);
   } on Object {
-    // Date names for this language aren't loaded yet.
-    date = DateFormat.MMMd('en').format(now);
+    // Date names for this language aren't loaded.
+    date = '${now.day}/${now.month}';
   }
   return l.defaultRecordingName(date);
 }

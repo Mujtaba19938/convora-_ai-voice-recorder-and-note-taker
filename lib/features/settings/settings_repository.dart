@@ -109,6 +109,7 @@ class AppSettings {
     this.appLanguage = AppLanguage.system,
     this.spokenLanguage = SpokenLanguage.auto,
     this.transcriptScript = TranscriptScript.asSpoken,
+    this.backgroundAsked = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -135,6 +136,7 @@ class AppSettings {
     transcriptScript:
         TranscriptScript.values.asNameMap()[json['transcriptScript']] ??
         TranscriptScript.asSpoken,
+    backgroundAsked: (json['backgroundAsked'] as bool?) ?? false,
   );
 
   /// Shown in the Home greeting; empty until the user sets it.
@@ -160,6 +162,9 @@ class AppSettings {
 
   final TranscriptScript transcriptScript;
 
+  /// Whether the user was asked to allow recording with the phone locked.
+  final bool backgroundAsked;
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
@@ -171,6 +176,7 @@ class AppSettings {
     AppLanguage? appLanguage,
     SpokenLanguage? spokenLanguage,
     TranscriptScript? transcriptScript,
+    bool? backgroundAsked,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -182,6 +188,7 @@ class AppSettings {
     appLanguage: appLanguage ?? this.appLanguage,
     spokenLanguage: spokenLanguage ?? this.spokenLanguage,
     transcriptScript: transcriptScript ?? this.transcriptScript,
+    backgroundAsked: backgroundAsked ?? this.backgroundAsked,
   );
 
   Map<String, Object?> toJson() => {
@@ -195,6 +202,7 @@ class AppSettings {
     'appLanguage': appLanguage.name,
     'spokenLanguage': spokenLanguage.name,
     'transcriptScript': transcriptScript.name,
+    'backgroundAsked': backgroundAsked,
   };
 }
 
@@ -221,6 +229,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'appLanguage': prefs.getString('${_prefix}appLanguage'),
       'spokenLanguage': prefs.getString('${_prefix}spokenLanguage'),
       'transcriptScript': prefs.getString('${_prefix}transcriptScript'),
+      'backgroundAsked': prefs.getBool('${_prefix}backgroundAsked'),
     });
   }
 
@@ -245,6 +254,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       '${_prefix}transcriptScript',
       settings.transcriptScript.name,
     );
+    await prefs.setBool('${_prefix}backgroundAsked', settings.backgroundAsked);
   }
 }
 
@@ -308,6 +318,8 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setTranscriptScript(TranscriptScript script) =>
       _set(state.copyWith(transcriptScript: script));
+
+  void markBackgroundAsked() => _set(state.copyWith(backgroundAsked: true));
 
   void setSummaryStyle(SummaryStyle style) =>
       _set(state.copyWith(summaryStyle: style));

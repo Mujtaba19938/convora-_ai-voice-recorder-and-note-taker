@@ -1794,6 +1794,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transcribe again'**
   String get transcribeAgain;
+
+  /// No description provided for @bgRecordingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora is recording'**
+  String get bgRecordingTitle;
+
+  /// No description provided for @bgPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording paused'**
+  String get bgPausedTitle;
+
+  /// No description provided for @bgStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and save'**
+  String get bgStop;
+
+  /// No description provided for @bgWorkingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora is working on your recording'**
+  String get bgWorkingTitle;
+
+  /// No description provided for @bgWorkingMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora is working on your recordings ({count})'**
+  String bgWorkingMany(int count);
+
+  /// No description provided for @bgSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep recording when your phone is locked'**
+  String get bgSheetTitle;
+
+  /// No description provided for @bgSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications and unrestricted battery use, so Convora keeps recording and transcribing with the screen off. While it works, you\'ll see a notification with a Stop button.'**
+  String get bgSheetBody;
+
+  /// No description provided for @bgAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get bgAllow;
+
+  /// No description provided for @bgSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording with the phone locked'**
+  String get bgSetting;
+
+  /// No description provided for @bgSettingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed. Some phones also need Convora set to \"No restrictions\" in battery settings.'**
+  String get bgSettingOn;
+
+  /// No description provided for @bgSettingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed: recording stops when the screen turns off. Tap to allow.'**
+  String get bgSettingOff;
 }
 
 class _AppLocalizationsDelegate

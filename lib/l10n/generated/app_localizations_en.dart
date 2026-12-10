@@ -947,4 +947,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcribeAgain => 'Transcribe again';
+
+  @override
+  String get bgRecordingTitle => 'Convora is recording';
+
+  @override
+  String get bgPausedTitle => 'Recording paused';
+
+  @override
+  String get bgStop => 'Stop and save';
+
+  @override
+  String get bgWorkingTitle => 'Convora is working on your recording';
+
+  @override
+  String bgWorkingMany(int count) {
+    return 'Convora is working on your recordings ($count)';
+  }
+
+  @override
+  String get bgSheetTitle => 'Keep recording when your phone is locked';
+
+  @override
+  String get bgSheetBody =>
+      'Allow notifications and unrestricted battery use, so Convora keeps recording and transcribing with the screen off. While it works, you\'ll see a notification with a Stop button.';
+
+  @override
+  String get bgAllow => 'Allow';
+
+  @override
+  String get bgSetting => 'Recording with the phone locked';
+
+  @override
+  String get bgSettingOn =>
+      'Allowed. Some phones also need Convora set to \"No restrictions\" in battery settings.';
+
+  @override
+  String get bgSettingOff =>
+      'Not allowed: recording stops when the screen turns off. Tap to allow.';
 }

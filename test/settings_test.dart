@@ -151,6 +151,8 @@ void main() {
     expect(find.text('1 recording'), findsOneWidget);
     expect(find.text('3.0 MB of audio'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Delete all recordings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete all recordings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete all'));

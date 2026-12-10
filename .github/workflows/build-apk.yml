@@ -54,6 +54,15 @@ jobs:
           grep -q 'android.intent.action.SEND' "$manifest"
           grep -q 'singleTask' "$manifest"
 
+      # Keep recording and transcribing with the phone locked.
+      - name: Allow recording in the background
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          python3 tool/android_background.py "$manifest"
+          grep -q 'FOREGROUND_SERVICE_MICROPHONE' "$manifest"
+          grep -q 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' "$manifest"
+          grep -q 'foregroundServiceType="microphone|dataSync"' "$manifest"
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).
@@ -127,5 +136,5 @@ jobs:
           make_latest: true
           files: convora.apk
           body: |
-            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, and WhatsApp voice notes.
+            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, and recording with the phone locked.
             Signed with the Convora release key: enable "Install unknown apps" to sideload.

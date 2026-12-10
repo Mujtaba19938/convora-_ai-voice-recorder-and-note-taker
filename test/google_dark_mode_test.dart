@@ -84,7 +84,7 @@ void main() {
   testWidgets('a Google user deletes the account without a password', (
     tester,
   ) async {
-    fakes = Fakes(user: fakes.auth.googleAccount!);
+    fakes = Fakes(user: Fakes().auth.googleAccount!);
     await openSettings(tester);
     await tapText(tester, 'Delete account');
     expect(find.byType(TextField), findsNothing);

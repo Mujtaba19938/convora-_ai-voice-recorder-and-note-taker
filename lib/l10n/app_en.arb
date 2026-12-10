@@ -432,5 +432,23 @@
   "importFailed": "Couldn't add that voice note.",
   "showOriginal": "Original",
   "showConverted": "Converted",
-  "transcribeAgain": "Transcribe again"
+  "transcribeAgain": "Transcribe again",
+  "bgRecordingTitle": "Convora is recording",
+  "bgPausedTitle": "Recording paused",
+  "bgStop": "Stop and save",
+  "bgWorkingTitle": "Convora is working on your recording",
+  "bgWorkingMany": "Convora is working on your recordings ({count})",
+  "@bgWorkingMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bgSheetTitle": "Keep recording when your phone is locked",
+  "bgSheetBody": "Allow notifications and unrestricted battery use, so Convora keeps recording and transcribing with the screen off. While it works, you'll see a notification with a Stop button.",
+  "bgAllow": "Allow",
+  "bgSetting": "Recording with the phone locked",
+  "bgSettingOn": "Allowed. Some phones also need Convora set to \"No restrictions\" in battery settings.",
+  "bgSettingOff": "Not allowed: recording stops when the screen turns off. Tap to allow."
 }
