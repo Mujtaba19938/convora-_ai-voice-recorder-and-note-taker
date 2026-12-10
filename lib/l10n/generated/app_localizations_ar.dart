@@ -1153,4 +1153,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get leadHour => 'قبل ساعة';
+
+  @override
+  String get searchHint => 'ابحث في التسجيلات';
+
+  @override
+  String get clearSearch => 'مسح البحث';
+
+  @override
+  String searchNoResults(String query) {
+    return 'لا توجد تسجيلات تطابق \"$query\".';
+  }
+
+  @override
+  String get foundInTranscript => 'وُجد في النص';
+
+  @override
+  String get foundInSummary => 'وُجد في الملخص';
+
+  @override
+  String get foundInTodos => 'وُجد في المهام';
+
+  @override
+  String get foundInName => 'وُجد في الاسم';
+
+  @override
+  String matchOf(int current, int total) {
+    return '$current من $total';
+  }
+
+  @override
+  String get previousMatch => 'النتيجة السابقة';
+
+  @override
+  String get nextMatch => 'النتيجة التالية';
 }

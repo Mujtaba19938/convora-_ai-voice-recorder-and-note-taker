@@ -8,12 +8,15 @@ import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/cloud_sync.dart';
+import 'package:convora/features/library/highlighted_text.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/search.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,9 +26,16 @@ enum _View { summary, transcript }
 
 /// One recording: playback, its AI summary and its transcript.
 class RecordingDetailScreen extends ConsumerStatefulWidget {
-  const new({required this.id, super.key});
+  const new({required this.id, super.key, this.query = '', this.openIn});
 
   final String id;
+
+  /// A search to highlight, when opened from search results.
+  final String query;
+
+  /// Where the search found it, as a [SearchField] name; the transcript
+  /// opens on the Transcript view.
+  final String? openIn;
 
   @override
   ConsumerState<RecordingDetailScreen> createState() =>
@@ -33,7 +43,9 @@ class RecordingDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
-  _View _view = _View.summary;
+  late _View _view = widget.openIn == SearchField.transcript.name
+      ? _View.transcript
+      : _View.summary;
 
   void _copy(String value, String what) {
     unawaited(Clipboard.setData(ClipboardData(text: value)));
@@ -50,6 +62,15 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
     } else {
       context.go('/');
     }
+  }
+
+  /// The transcript's search matches, for the bar at the bottom.
+  final _nav = ValueNotifier<_MatchNav?>(null);
+
+  @override
+  void dispose() {
+    _nav.dispose();
+    super.dispose();
   }
 
   void _retry() =>
@@ -79,17 +100,25 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
     );
 
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: ValueListenableBuilder(
+        valueListenable: _nav,
+        builder: (context, nav, _) => nav == null || _view != _View.transcript
+            ? const SizedBox.shrink()
+            : _MatchBar(nav: nav),
+      ),
       body: GradientBackground(
         colors: tokens.homeGradient,
         child: SafeArea(
           child: recording == null
               ? _Missing(onBack: () => context.pop())
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(
+                  // Room for the search bar pinned at the bottom.
+                  padding: EdgeInsets.fromLTRB(
                     Space.lg,
                     Space.md,
                     Space.lg,
-                    Space.xxl,
+                    Space.xxl + (widget.query.isEmpty ? 0 : 72),
                   ),
                   children: [
                     Row(
@@ -129,11 +158,14 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                       child: switch (_view) {
                         _View.summary => _SummaryBody(
                           recording: recording,
+                          query: widget.query,
                           onRetry: _retry,
                           onCopy: (s) => _copy(s, context.l10n.summaryCopied),
                         ),
                         _View.transcript => _TranscriptBody(
                           recording: recording,
+                          nav: _nav,
+                          query: widget.query,
                           onRetry: _retry,
                           onRedo: () => unawaited(_redo()),
                           onCopy: (s) =>
@@ -267,9 +299,11 @@ class _SummaryBody extends StatelessWidget {
     required this.recording,
     required this.onRetry,
     required this.onCopy,
+    this.query = '',
   });
 
   final Recording recording;
+  final String query;
   final VoidCallback onRetry;
   final ValueChanged<String> onCopy;
 
@@ -286,9 +320,17 @@ class _SummaryBody extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                summary.title.isEmpty ? recording.name : summary.title,
-                style: text.titleMedium,
+              child: Builder(
+                builder: (context) {
+                  final title = summary.title.isEmpty
+                      ? recording.name
+                      : summary.title;
+                  return HighlightedText(
+                    title,
+                    ranges: findMatches(title, query),
+                    style: text.titleMedium,
+                  );
+                },
               ),
             ),
             IconButton(
@@ -304,8 +346,16 @@ class _SummaryBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Space.sm),
-        Text(summary.overview, style: text.bodyMedium),
-        _Bullets(title: context.l10n.keyPoints, items: summary.keyPoints),
+        HighlightedText(
+          summary.overview,
+          ranges: findMatches(summary.overview, query),
+          style: text.bodyMedium,
+        ),
+        _Bullets(
+          title: context.l10n.keyPoints,
+          items: summary.keyPoints,
+          query: query,
+        ),
         if (summary.actionItems.isNotEmpty) ...[
           const SizedBox(height: Space.lg),
           Semantics(
@@ -325,10 +375,11 @@ class _SummaryBody extends StatelessWidget {
 }
 
 class _Bullets extends StatelessWidget {
-  const new({required this.title, required this.items});
+  const new({required this.title, required this.items, this.query = ''});
 
   final String title;
   final List<String> items;
+  final String query;
 
   @override
   Widget build(BuildContext context) {
@@ -362,7 +413,13 @@ class _Bullets extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: Text(item, style: text.bodyMedium)),
+                  Expanded(
+                    child: HighlightedText(
+                      item,
+                      ranges: findMatches(item, query),
+                      style: text.bodyMedium,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -378,9 +435,15 @@ class _TranscriptBody extends StatefulWidget {
     required this.onRetry,
     required this.onRedo,
     required this.onCopy,
+    required this.nav,
+    this.query = '',
   });
 
   final Recording recording;
+  final String query;
+
+  /// Where this view tells the screen about its search matches.
+  final ValueNotifier<_MatchNav?> nav;
   final VoidCallback onRetry;
   final VoidCallback onRedo;
   final ValueChanged<String> onCopy;
@@ -391,6 +454,90 @@ class _TranscriptBody extends StatefulWidget {
 
 class _TranscriptBodyState extends State<_TranscriptBody> {
   bool _showOriginal = false;
+
+  /// Which search match is picked out, and the paragraph keys used to
+  /// scroll to it.
+  int _current = 0;
+  final _keys = <int, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  /// Tells the screen about [total] matches with [current] picked.
+  void _publish(int current, int total) {
+    final next = total == 0
+        ? null
+        : _MatchNav(
+            current: current,
+            total: total,
+            previous: () => _step(-1, total),
+            next: () => _step(1, total),
+          );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.nav.value != next) widget.nav.value = next;
+    });
+  }
+
+  /// Scrolls the current match into view.
+  void _reveal() {
+    if (!mounted) return;
+    final transcript = _shown;
+    if (transcript == null) return;
+    final matches = findMatches(transcript, widget.query);
+    if (matches.isEmpty) return;
+    final match = matches[_current.clamp(0, matches.length - 1)];
+    var start = 0;
+    for (final (i, line) in transcript.split('\n').indexed) {
+      final end = start + line.length;
+      if (match.start >= start && match.start <= end) {
+        final render = _paragraphIn(
+          _keys[i]?.currentContext?.findRenderObject(),
+        );
+        if (render != null) {
+          final boxes = render.getBoxesForSelection(
+            TextSelection(
+              baseOffset: match.start - start,
+              extentOffset: match.end - start,
+            ),
+          );
+          render.showOnScreen(
+            rect: boxes.isEmpty ? null : boxes.first.toRect().inflate(48),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 250),
+          );
+        }
+        return;
+      }
+      start = end + 1;
+    }
+  }
+
+  /// The text's paragraph: [object] itself, or under the wrappers a
+  /// [SelectionArea] adds.
+  static RenderParagraph? _paragraphIn(RenderObject? object) {
+    if (object == null || object is RenderParagraph) {
+      return object as RenderParagraph?;
+    }
+    RenderParagraph? found;
+    object.visitChildren((child) => found ??= _paragraphIn(child));
+    return found;
+  }
+
+  void _step(int delta, int total) {
+    if (!mounted) return;
+    setState(() => _current = (_current + delta) % total);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  String? get _shown {
+    final converted = widget.recording.transcript;
+    final original = widget.recording.originalTranscript;
+    return _showOriginal && original != null ? original : converted;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -403,6 +550,8 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
     }
     final original = recording.originalTranscript;
     final transcript = _showOriginal && original != null ? original : converted;
+    final matches = findMatches(transcript, widget.query);
+    if (matches.isEmpty) _publish(0, 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -425,14 +574,23 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
             ],
             selected: {_showOriginal},
             showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _showOriginal = s.first),
+            onSelectionChanged: (s) {
+              setState(() {
+                _showOriginal = s.first;
+                _current = 0;
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+            },
           ),
         ],
         const SizedBox(height: Space.sm),
-        SelectableText(
-          transcript.isEmpty ? l.noSpeechFound : transcript,
-          style: text.bodyMedium?.copyWith(height: 1.5),
-        ),
+        if (matches.isNotEmpty)
+          _withMatches(context, transcript, matches)
+        else
+          SelectableText(
+            transcript.isEmpty ? l.noSpeechFound : transcript,
+            style: text.bodyMedium?.copyWith(height: 1.5),
+          ),
         if (recording.hasAudio && !recording.isProcessing) ...[
           const SizedBox(height: Space.md),
           TextButton.icon(
@@ -442,6 +600,124 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
           ),
         ],
       ],
+    );
+  }
+}
+
+extension on _TranscriptBodyState {
+  /// The transcript a paragraph at a time with the matches picked out;
+  /// still selectable as one text.
+  Widget _withMatches(
+    BuildContext context,
+    String transcript,
+    List<TextRange> matches,
+  ) {
+    final text = Theme.of(context).textTheme;
+    final current = _current.clamp(0, matches.length - 1);
+    _publish(current, matches.length);
+    final paragraphs = <Widget>[];
+    var start = 0;
+    for (final (i, line) in transcript.split('\n').indexed) {
+      final end = start + line.length;
+      final here = <TextRange>[];
+      int? picked;
+      for (final (m, r) in matches.indexed) {
+        if (r.start >= start && r.end <= end) {
+          if (m == current) picked = here.length;
+          here.add(TextRange(start: r.start - start, end: r.end - start));
+        }
+      }
+      final key = _keys.putIfAbsent(i, GlobalKey.new);
+      paragraphs.add(
+        Text.rich(
+          key: key,
+          TextSpan(
+            children: highlightSpans(context, line, here, current: picked),
+          ),
+          style: text.bodyMedium?.copyWith(height: 1.5),
+        ),
+      );
+      start = end + 1;
+    }
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: paragraphs,
+      ),
+    );
+  }
+}
+
+/// The transcript's search matches and how to step between them.
+@immutable
+class _MatchNav {
+  const new({
+    required this.current,
+    required this.total,
+    required this.previous,
+    required this.next,
+  });
+
+  final int current;
+  final int total;
+  final VoidCallback previous;
+  final VoidCallback next;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MatchNav && other.current == current && other.total == total;
+
+  @override
+  int get hashCode => Object.hash(current, total);
+}
+
+/// "2 of 5" with up and down, pinned to the bottom while the transcript
+/// scrolls.
+class _MatchBar extends StatelessWidget {
+  const new({required this.nav});
+
+  final _MatchNav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+        child: GlassSurface(
+          radius: Radii.pill,
+          tint: tokens.surfaceCard.withValues(alpha: 0.95),
+          padding: const EdgeInsetsDirectional.only(start: Space.lg),
+          child: Row(
+            children: [
+              const Icon(Icons.search_rounded, size: 18),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l.matchOf(nav.current + 1, nav.total),
+                    style: text.titleSmall,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l.previousMatch,
+                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                onPressed: nav.previous,
+              ),
+              IconButton(
+                tooltip: l.nextMatch,
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                onPressed: nav.next,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

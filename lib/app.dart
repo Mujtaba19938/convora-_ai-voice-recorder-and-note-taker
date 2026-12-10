@@ -72,8 +72,11 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
     GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
     GoRoute(
       path: '/recording/:id',
-      builder: (_, state) =>
-          RecordingDetailScreen(id: state.pathParameters['id']!),
+      builder: (_, state) => RecordingDetailScreen(
+        id: state.pathParameters['id']!,
+        query: state.uri.queryParameters['q'] ?? '',
+        openIn: state.uri.queryParameters['in'],
+      ),
     ),
   ],
 );

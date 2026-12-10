@@ -584,5 +584,32 @@
       }
     }
   },
-  "leadHour": "1 hour before"
+  "leadHour": "1 hour before",
+  "searchHint": "Search recordings",
+  "clearSearch": "Clear search",
+  "searchNoResults": "No recordings match \"{query}\".",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "foundInTranscript": "Found in transcript",
+  "foundInSummary": "Found in summary",
+  "foundInTodos": "Found in to-dos",
+  "foundInName": "Found in name",
+  "matchOf": "{current} of {total}",
+  "@matchOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "previousMatch": "Previous match",
+  "nextMatch": "Next match"
 }

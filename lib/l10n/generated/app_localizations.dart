@@ -2148,6 +2148,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'1 hour before'**
   String get leadHour;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search recordings'**
+  String get searchHint;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No recordings match \"{query}\".'**
+  String searchNoResults(String query);
+
+  /// No description provided for @foundInTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in transcript'**
+  String get foundInTranscript;
+
+  /// No description provided for @foundInSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in summary'**
+  String get foundInSummary;
+
+  /// No description provided for @foundInTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in to-dos'**
+  String get foundInTodos;
+
+  /// No description provided for @foundInName.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in name'**
+  String get foundInName;
+
+  /// No description provided for @matchOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String matchOf(int current, int total);
+
+  /// No description provided for @previousMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get previousMatch;
+
+  /// No description provided for @nextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get nextMatch;
 }
 
 class _AppLocalizationsDelegate

@@ -1148,4 +1148,38 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get leadHour => '1 گھنٹہ پہلے';
+
+  @override
+  String get searchHint => 'ریکارڈنگز میں تلاش کریں';
+
+  @override
+  String get clearSearch => 'تلاش صاف کریں';
+
+  @override
+  String searchNoResults(String query) {
+    return '\"$query\" سے کوئی ریکارڈنگ نہیں ملی۔';
+  }
+
+  @override
+  String get foundInTranscript => 'ٹرانسکرپٹ میں ملا';
+
+  @override
+  String get foundInSummary => 'خلاصے میں ملا';
+
+  @override
+  String get foundInTodos => 'کاموں میں ملا';
+
+  @override
+  String get foundInName => 'نام میں ملا';
+
+  @override
+  String matchOf(int current, int total) {
+    return '$total میں سے $current';
+  }
+
+  @override
+  String get previousMatch => 'پچھلا نتیجہ';
+
+  @override
+  String get nextMatch => 'اگلا نتیجہ';
 }

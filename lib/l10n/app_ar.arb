@@ -341,5 +341,15 @@
   "autoRemindersDetail": "تذكّرك المهام ذات التاريخ قبل موعدها، أو في التاسعة صباحًا من يومها إن لم يكن لها وقت.",
   "reminderLead": "ذكّرني قبل",
   "leadMinutes": "قبل {minutes} دقيقة",
-  "leadHour": "قبل ساعة"
+  "leadHour": "قبل ساعة",
+  "searchHint": "ابحث في التسجيلات",
+  "clearSearch": "مسح البحث",
+  "searchNoResults": "لا توجد تسجيلات تطابق \"{query}\".",
+  "foundInTranscript": "وُجد في النص",
+  "foundInSummary": "وُجد في الملخص",
+  "foundInTodos": "وُجد في المهام",
+  "foundInName": "وُجد في الاسم",
+  "matchOf": "{current} من {total}",
+  "previousMatch": "النتيجة السابقة",
+  "nextMatch": "النتيجة التالية"
 }

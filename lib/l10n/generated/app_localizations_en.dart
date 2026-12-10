@@ -1161,4 +1161,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leadHour => '1 hour before';
+
+  @override
+  String get searchHint => 'Search recordings';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String searchNoResults(String query) {
+    return 'No recordings match \"$query\".';
+  }
+
+  @override
+  String get foundInTranscript => 'Found in transcript';
+
+  @override
+  String get foundInSummary => 'Found in summary';
+
+  @override
+  String get foundInTodos => 'Found in to-dos';
+
+  @override
+  String get foundInName => 'Found in name';
+
+  @override
+  String matchOf(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get previousMatch => 'Previous match';
+
+  @override
+  String get nextMatch => 'Next match';
 }

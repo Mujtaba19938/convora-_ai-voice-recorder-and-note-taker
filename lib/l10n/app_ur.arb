@@ -341,5 +341,15 @@
   "autoRemindersDetail": "تاریخ والے کام وقت سے پہلے یاد دلاتے ہیں، اور اگر وقت نہ ہو تو اس دن صبح 9 بجے۔",
   "reminderLead": "کتنا پہلے یاد دلائیں",
   "leadMinutes": "{minutes} منٹ پہلے",
-  "leadHour": "1 گھنٹہ پہلے"
+  "leadHour": "1 گھنٹہ پہلے",
+  "searchHint": "ریکارڈنگز میں تلاش کریں",
+  "clearSearch": "تلاش صاف کریں",
+  "searchNoResults": "\"{query}\" سے کوئی ریکارڈنگ نہیں ملی۔",
+  "foundInTranscript": "ٹرانسکرپٹ میں ملا",
+  "foundInSummary": "خلاصے میں ملا",
+  "foundInTodos": "کاموں میں ملا",
+  "foundInName": "نام میں ملا",
+  "matchOf": "{total} میں سے {current}",
+  "previousMatch": "پچھلا نتیجہ",
+  "nextMatch": "اگلا نتیجہ"
 }
