@@ -25,8 +25,11 @@
 // Secrets (set in the Supabase dashboard, never in the app):
 //   GROQ_API_KEY, ANTHROPIC_API_KEY
 //   FIREBASE_PROJECT_ID (optional): the Firebase project whose ID tokens are
-//   accepted; defaults to Convora's. Every request must carry a valid token
-//   in `X-User-Token`.
+//   accepted; defaults to Convora's. Every request must carry a valid,
+//   non-anonymous token in `X-User-Token`.
+// Rate limits: per user and route, and per IP address, counted in the
+// rate_limits table by rate_limit_hit() (see ROUTE_LIMITS); over a limit the
+// answer is 429 rate_limited with Retry-After.
 // The app sends the project's publishable key in the `apikey` header.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -66,7 +69,8 @@ type ErrorCode =
   | "ai_failed"
   | "refused"
   | "not_found"
-  | "sync_failed";
+  | "sync_failed"
+  | "rate_limited";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -123,6 +127,11 @@ async function userId(req: Request): Promise<string | null> {
       audience: projectId,
     });
     const sub = payload.sub;
+    // The app only signs in with email or Google; an anonymous account
+    // would let a script mint users for free.
+    const provider = (payload.firebase as { sign_in_provider?: unknown } | undefined)
+      ?.sign_in_provider;
+    if (provider === "anonymous") return null;
     // Firebase uids are at most 128 chars; keep them path-safe.
     return typeof sub === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(sub)
       ? sub
@@ -906,14 +915,94 @@ async function chat(req: Request): Promise<Response> {
   });
 }
 
+// Requests allowed per signed-in user, per route: [limit, window seconds].
+// Generous for real use (a WhatsApp batch, a long chat), tight enough that
+// a stolen token or a script can't run up the AI bill.
+const ROUTE_LIMITS: Record<string, [number, number][]> = {
+  transcribe: [[30, 600], [200, 86_400]],
+  summarize: [[40, 600], [300, 86_400]],
+  rewrite: [[40, 600], [300, 86_400]],
+  chat: [[30, 600], [300, 86_400]],
+  "sync-list": [[60, 600]],
+  "sync-put": [[600, 600], [5_000, 86_400]],
+  "sync-audio": [[200, 600]],
+  "sync-delete": [[100, 600]],
+  "sync-purge": [[10, 3_600]],
+};
+// Every request from one address, signed in or not.
+const IP_LIMIT: [number, number] = [900, 600];
+
+function clientIp(req: Request): string | null {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim();
+  return ip && ip.length <= 64 ? ip : null;
+}
+
+/**
+ * Counts this request; a 429 Response when a limit is used up. Fails open
+ * if the counter can't be reached, so an outage doesn't lock everyone out.
+ */
+async function rateLimit(
+  uid: string | null,
+  route: string,
+  ip: string | null,
+): Promise<Response | null> {
+  const db = admin();
+  if (!db) return null;
+  const keys: string[] = [];
+  const limits: number[] = [];
+  const windows: number[] = [];
+  if (ip) {
+    keys.push(`ip:${ip}`);
+    limits.push(IP_LIMIT[0]);
+    windows.push(IP_LIMIT[1]);
+  }
+  if (uid) {
+    for (const [limit, window] of ROUTE_LIMITS[route] ?? []) {
+      keys.push(`u:${uid}:${route}:${window}`);
+      limits.push(limit);
+      windows.push(window);
+    }
+  }
+  if (keys.length === 0) return null;
+  const { data, error } = await db.rpc("rate_limit_hit", {
+    p_keys: keys,
+    p_limits: limits,
+    p_windows: windows,
+  });
+  if (error) {
+    console.error(`rate limit check failed: ${error.code}`);
+    return null;
+  }
+  const retry = typeof data === "number" ? data : 0;
+  if (retry <= 0) return null;
+  const minutes = Math.max(1, Math.ceil(retry / 60));
+  const res = fail(
+    429,
+    "rate_limited",
+    `Too many requests. Please try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+  );
+  res.headers.set("Retry-After", String(retry));
+  return res;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "bad_request", "Use POST.");
-  if (!authorized(req)) return fail(401, "unauthorized", "Missing or wrong app key.");
+  const ip = clientIp(req);
+  const route = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
+  if (!authorized(req)) {
+    return (await rateLimit(null, route, ip)) ??
+      fail(401, "unauthorized", "Missing or wrong app key.");
+  }
   const uid = await userId(req);
-  if (!uid) return fail(401, "signed_out", "Please sign in again.");
+  if (!uid) {
+    return (await rateLimit(null, route, ip)) ??
+      fail(401, "signed_out", "Please sign in again.");
+  }
+  const limited = await rateLimit(uid, route, ip);
+  if (limited) return limited;
 
-  const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
   try {
     switch (route) {
       case "transcribe":

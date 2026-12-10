@@ -84,6 +84,14 @@ jobs:
           grep -q 'desugar_jdk_libs' android/app/build.gradle.kts
           test -f android/app/src/main/res/raw/keep.xml
 
+      # No device backups of private recordings; HTTPS only.
+      - name: Harden the Android manifest
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          python3 tool/android_hardening.py "$manifest"
+          grep -q 'android:allowBackup="false"' "$manifest"
+          grep -q 'android:usesCleartextTraffic="false"' "$manifest"
+
       # App lock (local_auth): a FragmentActivity, an AppCompat launch theme
       # for the prompt on Android 7-8, and USE_BIOMETRIC.
       - name: Allow the app lock

@@ -9,6 +9,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+/// The largest audio file that can be shared into the app.
+const int maxImportBytes = 200 * 1024 * 1024;
+
 @immutable
 class Recording {
   const new({
@@ -382,7 +385,12 @@ class FileRecordingsStore implements RecordingsStore {
 
   @override
   Future<void> copyAudio(String from, String to) async {
-    await File(from).copy(to);
+    final source = File(from);
+    // A shared file could be anything; don't let one fill the phone.
+    if (await source.length() > maxImportBytes) {
+      throw FileSystemException('Shared file is too large', from);
+    }
+    await source.copy(to);
   }
 
   @override
