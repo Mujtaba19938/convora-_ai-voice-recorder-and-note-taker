@@ -1082,4 +1082,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String fromRecording(String name) {
     return 'From $name';
   }
+
+  @override
+  String get tabCalendar => 'Calendar';
+
+  @override
+  String get previousMonth => 'Previous month';
+
+  @override
+  String get nextMonth => 'Next month';
+
+  @override
+  String calendarDay(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to-dos',
+      one: '1 to-do',
+      zero: 'no to-dos',
+    );
+    return '$day, $_temp0';
+  }
+
+  @override
+  String get calendarEmptyDay => 'Nothing on this day.';
+
+  @override
+  String calendarNoDate(int count) {
+    return 'No date ($count)';
+  }
+
+  @override
+  String get addTodo => 'Add to-do';
+
+  @override
+  String get todoHint => 'What do you need to do?';
+
+  @override
+  String get addTime => 'Add time';
+
+  @override
+  String get removeTime => 'Remove time';
+
+  @override
+  String get addedByYou => 'Added by you';
+
+  @override
+  String get deleteTodo => 'Delete to-do';
+
+  @override
+  String get todoDeleted => 'To-do deleted.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String reminderBody(String when, String source) {
+    return '$when · $source';
+  }
+
+  @override
+  String get sectionReminders => 'Reminders';
+
+  @override
+  String get autoReminders => 'Automatic reminders';
+
+  @override
+  String get autoRemindersDetail =>
+      'To-dos with a date remind you before they\'re due, or at 9 AM on the day when there\'s no time.';
+
+  @override
+  String get reminderLead => 'Remind me before';
+
+  @override
+  String leadMinutes(int minutes) {
+    return '$minutes minutes before';
+  }
+
+  @override
+  String get leadHour => '1 hour before';
 }

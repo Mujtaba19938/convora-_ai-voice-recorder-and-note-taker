@@ -1071,4 +1071,86 @@ class AppLocalizationsAr extends AppLocalizations {
   String fromRecording(String name) {
     return 'من $name';
   }
+
+  @override
+  String get tabCalendar => 'التقويم';
+
+  @override
+  String get previousMonth => 'الشهر السابق';
+
+  @override
+  String get nextMonth => 'الشهر التالي';
+
+  @override
+  String calendarDay(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة',
+      many: '$count مهمة',
+      few: '$count مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: 'لا مهام',
+    );
+    return '$day، $_temp0';
+  }
+
+  @override
+  String get calendarEmptyDay => 'لا شيء في هذا اليوم.';
+
+  @override
+  String calendarNoDate(int count) {
+    return 'بلا تاريخ ($count)';
+  }
+
+  @override
+  String get addTodo => 'إضافة مهمة';
+
+  @override
+  String get todoHint => 'ماذا تريد أن تفعل؟';
+
+  @override
+  String get addTime => 'إضافة وقت';
+
+  @override
+  String get removeTime => 'إزالة الوقت';
+
+  @override
+  String get addedByYou => 'أضفتها أنت';
+
+  @override
+  String get deleteTodo => 'حذف المهمة';
+
+  @override
+  String get todoDeleted => 'حُذفت المهمة.';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String reminderBody(String when, String source) {
+    return '$when · $source';
+  }
+
+  @override
+  String get sectionReminders => 'التذكيرات';
+
+  @override
+  String get autoReminders => 'تذكيرات تلقائية';
+
+  @override
+  String get autoRemindersDetail =>
+      'تذكّرك المهام ذات التاريخ قبل موعدها، أو في التاسعة صباحًا من يومها إن لم يكن لها وقت.';
+
+  @override
+  String get reminderLead => 'ذكّرني قبل';
+
+  @override
+  String leadMinutes(int minutes) {
+    return 'قبل $minutes دقيقة';
+  }
+
+  @override
+  String get leadHour => 'قبل ساعة';
 }

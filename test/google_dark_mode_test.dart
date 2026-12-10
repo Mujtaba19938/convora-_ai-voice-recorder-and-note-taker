@@ -28,7 +28,7 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
-    await pumpApp(tester, height: 2000);
+    await pumpApp(tester, height: 2400);
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
   }

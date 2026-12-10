@@ -9,6 +9,7 @@ import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -188,6 +189,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     }
   }
 
+  Future<void> _pickReminderLead(int current) async {
+    final l = context.l10n;
+    final picked = await _pick(
+      title: l.reminderLead,
+      values: AppSettings.reminderLeadChoices,
+      current: current,
+      label: (m) => leadLabel(l, m),
+    );
+    if (picked != null && mounted) {
+      ref.read(settingsProvider.notifier).setReminderLead(picked);
+    }
+  }
+
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -224,6 +238,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final playback = ref.read(playbackServiceProvider);
     final recordings = ref.read(recordingsProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
+    final todos = ref.read(manualTodosProvider.notifier);
     final needsPassword = ref.read(authProvider)?.hasPassword ?? true;
     final deleted = await showDialog<bool>(
       context: context,
@@ -236,6 +251,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           await auth.deleteAccount(password);
           unawaited(playback.stop());
           unawaited(recordings.forgetAccount(token));
+          todos.removeAll();
           settings.reset();
         },
       ),
@@ -344,6 +360,30 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 title: Text(l.privacyTitle),
                 subtitle: Text(l.privacyBody),
                 isThreeLine: true,
+              ),
+            ],
+          ),
+
+          _SectionTitle(l.sectionReminders),
+          _Card(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: Text(l.autoReminders),
+                subtitle: Text(l.autoRemindersDetail),
+                value: settings.autoReminders,
+                activeThumbColor: tokens.brand,
+                onChanged: (v) => controller.setAutoReminders(enabled: v),
+              ),
+              const _Divider(),
+              ListTile(
+                enabled: settings.autoReminders,
+                leading: const Icon(Icons.schedule_rounded),
+                title: Text(l.reminderLead),
+                subtitle: Text(leadLabel(l, settings.reminderLeadMinutes)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () =>
+                    unawaited(_pickReminderLead(settings.reminderLeadMinutes)),
               ),
             ],
           ),
@@ -607,6 +647,10 @@ class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
     );
   }
 }
+
+/// "30 minutes before" or "1 hour before".
+String leadLabel(AppLocalizations l, int minutes) =>
+    minutes == 60 ? l.leadHour : l.leadMinutes(minutes);
 
 class _SectionTitle extends StatelessWidget {
   const new(this.title);

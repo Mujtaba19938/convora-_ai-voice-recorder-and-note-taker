@@ -1070,4 +1070,82 @@ class AppLocalizationsUr extends AppLocalizations {
   String fromRecording(String name) {
     return '$name سے';
   }
+
+  @override
+  String get tabCalendar => 'کیلنڈر';
+
+  @override
+  String get previousMonth => 'پچھلا مہینہ';
+
+  @override
+  String get nextMonth => 'اگلا مہینہ';
+
+  @override
+  String calendarDay(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کام',
+      zero: 'کوئی کام نہیں',
+    );
+    return '$day، $_temp0';
+  }
+
+  @override
+  String get calendarEmptyDay => 'اس دن کچھ نہیں۔';
+
+  @override
+  String calendarNoDate(int count) {
+    return 'بغیر تاریخ ($count)';
+  }
+
+  @override
+  String get addTodo => 'کام شامل کریں';
+
+  @override
+  String get todoHint => 'آپ کو کیا کرنا ہے؟';
+
+  @override
+  String get addTime => 'وقت شامل کریں';
+
+  @override
+  String get removeTime => 'وقت ہٹائیں';
+
+  @override
+  String get addedByYou => 'آپ نے شامل کیا';
+
+  @override
+  String get deleteTodo => 'کام حذف کریں';
+
+  @override
+  String get todoDeleted => 'کام حذف ہو گیا۔';
+
+  @override
+  String get undo => 'واپس لیں';
+
+  @override
+  String reminderBody(String when, String source) {
+    return '$when · $source';
+  }
+
+  @override
+  String get sectionReminders => 'یاد دہانیاں';
+
+  @override
+  String get autoReminders => 'خودکار یاد دہانیاں';
+
+  @override
+  String get autoRemindersDetail =>
+      'تاریخ والے کام وقت سے پہلے یاد دلاتے ہیں، اور اگر وقت نہ ہو تو اس دن صبح 9 بجے۔';
+
+  @override
+  String get reminderLead => 'کتنا پہلے یاد دلائیں';
+
+  @override
+  String leadMinutes(int minutes) {
+    return '$minutes منٹ پہلے';
+  }
+
+  @override
+  String get leadHour => '1 گھنٹہ پہلے';
 }

@@ -529,5 +529,60 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tabCalendar": "Calendar",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "calendarDay": "{day}, {count, plural, =0{no to-dos} =1{1 to-do} other{{count} to-dos}}",
+  "@calendarDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarEmptyDay": "Nothing on this day.",
+  "calendarNoDate": "No date ({count})",
+  "@calendarNoDate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addTodo": "Add to-do",
+  "todoHint": "What do you need to do?",
+  "addTime": "Add time",
+  "removeTime": "Remove time",
+  "addedByYou": "Added by you",
+  "deleteTodo": "Delete to-do",
+  "todoDeleted": "To-do deleted.",
+  "undo": "Undo",
+  "reminderBody": "{when} · {source}",
+  "@reminderBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionReminders": "Reminders",
+  "autoReminders": "Automatic reminders",
+  "autoRemindersDetail": "To-dos with a date remind you before they're due, or at 9 AM on the day when there's no time.",
+  "reminderLead": "Remind me before",
+  "leadMinutes": "{minutes} minutes before",
+  "@leadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "leadHour": "1 hour before"
 }

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:ui' show Color;
 
-import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/manual_todos.dart';
+import 'package:convora/features/reminders/todos.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -12,7 +14,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-/// One phone reminder for a to-do.
+/// One phone reminder for a to-do; `recordingId` is empty for a to-do
+/// added by hand.
 typedef Reminder = ({
   int id,
   DateTime at,
@@ -194,9 +197,9 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>(
   (ref) => _onAndroid ? PluginReminderScheduler() : const NoReminderScheduler(),
 );
 
-/// The notification id for action item [index] of recording [recordingId]:
-/// stable across launches (FNV-1a), kept clear of the recording
-/// notification's id.
+/// The notification id for action item [index] of recording [recordingId]
+/// (or `m:<id>`, 0 for a hand-added to-do): stable across launches
+/// (FNV-1a), kept clear of the recording notification's id.
 int reminderId(String recordingId, int index) {
   var hash = 0x811c9dc5;
   for (final unit in '$recordingId#$index'.codeUnits) {
@@ -205,25 +208,49 @@ int reminderId(String recordingId, int index) {
   return hash < 1000 ? hash + 1000 : hash;
 }
 
-/// The reminders the recordings ask for: open to-dos whose reminder time
-/// is still ahead.
+/// The notification id for [todo].
+int todoReminderId(TodoRef todo) => switch (todo) {
+  RecordingTodo(:final recordingId, :final index) => reminderId(
+    recordingId,
+    index,
+  ),
+  ManualTodoRef() => reminderId(todo.key, 0),
+};
+
+/// The reminders the to-dos ask for: those whose [reminderTime] is still
+/// ahead. The text says when the to-do is due and where it came from.
 List<Reminder> wantedReminders(
-  List<Recording> recordings,
+  List<TodoEntry> todos,
   DateTime now,
-  AppLocalizations l,
-) => [
-  for (final r in recordings)
-    for (final (i, item)
-        in (r.summary?.actionItems ?? const <ActionItem>[]).indexed)
-      if (!item.done && item.remindAt != null && item.remindAt!.isAfter(now))
-        (
-          id: reminderId(r.id, i),
-          at: item.remindAt!,
-          title: item.text,
-          body: l.reminderFrom(r.name),
-          recordingId: r.id,
-        ),
+  AppLocalizations l, {
+  required Duration lead,
+  required bool auto,
+}) => [
+  for (final t in todos)
+    if (reminderTime(t.item, lead: lead, auto: auto) case final at?
+        when at.isAfter(now))
+      (
+        id: todoReminderId(t.ref),
+        at: at,
+        title: t.item.text,
+        body: _body(t, at, l),
+        recordingId: t.recording?.id ?? '',
+      ),
 ];
+
+String _body(TodoEntry t, DateTime at, AppLocalizations l) {
+  final source = switch (t.recording) {
+    final r? => l.reminderFrom(r.name),
+    null => l.addedByYou,
+  };
+  final due = t.item.due;
+  if (due == null) return source;
+  // Relative to when the reminder shows: "Today, 7:00 PM".
+  return l.reminderBody(
+    whenLabel(l, due, withTime: t.item.dueHasTime, now: at),
+    source,
+  );
+}
 
 /// Keeps the phone's pending reminders in step with the to-dos: ticking
 /// one done, deleting its recording or summarizing again cancels it.
@@ -240,7 +267,14 @@ class ReminderKeeper extends Notifier<String?> {
   @override
   String? build() {
     _scheduler = ref.read(reminderSchedulerProvider);
-    ref.listen(recordingsProvider, (_, _) => _enqueue(_reconcile));
+    ref
+      ..listen(allTodosProvider, (_, _) => _enqueue(_reconcile))
+      ..listen(
+        settingsProvider.select(
+          (s) => (s.autoReminders, s.reminderLeadMinutes),
+        ),
+        (_, _) => _enqueue(_reconcile),
+      );
     _enqueue(_start);
     return null;
   }
@@ -267,7 +301,10 @@ class ReminderKeeper extends Notifier<String?> {
     );
     final launched = await _scheduler.launchRecordingId();
     if (launched != null && ref.mounted) state = launched;
-    await ref.read(recordingsProvider.notifier).ready;
+    await (
+      ref.read(recordingsProvider.notifier).ready,
+      ref.read(manualTodosProvider.notifier).ready,
+    ).wait;
     if (!ref.mounted) return;
     // First pass: drop anything the phone has that the to-dos no longer
     // want, then (re)schedule the rest.
@@ -279,6 +316,17 @@ class ReminderKeeper extends Notifier<String?> {
       await _scheduler.schedule(r, channelName: _channelName);
     }
     _scheduled = wanted;
+    await _askOnce(wanted);
+  }
+
+  /// The first time there's something to remind about, asks to show
+  /// notifications, so automatic reminders aren't silently blocked.
+  Future<void> _askOnce(Map<int, Reminder> wanted) async {
+    if (wanted.isEmpty || !ref.mounted) return;
+    final settings = ref.read(settingsProvider.notifier);
+    if (ref.read(settingsProvider).remindersAsked) return;
+    settings.markRemindersAsked();
+    await _scheduler.requestPermission();
   }
 
   Future<void> _reconcile() async {
@@ -294,16 +342,22 @@ class ReminderKeeper extends Notifier<String?> {
       }
     }
     _scheduled = wanted;
+    await _askOnce(wanted);
   }
 
-  Map<int, Reminder> _wanted() => {
-    for (final r in wantedReminders(
-      ref.read(recordingsProvider),
-      ref.read(clockProvider)(),
-      ref.read(l10nProvider),
-    ))
-      r.id: r,
-  };
+  Map<int, Reminder> _wanted() {
+    final settings = ref.read(settingsProvider);
+    return {
+      for (final r in wantedReminders(
+        ref.read(allTodosProvider),
+        ref.read(clockProvider)(),
+        ref.read(l10nProvider),
+        lead: settings.reminderLead,
+        auto: settings.autoReminders,
+      ))
+        r.id: r,
+    };
+  }
 
   String get _channelName => ref.read(l10nProvider).remindersChannel;
 

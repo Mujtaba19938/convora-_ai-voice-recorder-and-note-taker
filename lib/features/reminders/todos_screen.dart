@@ -1,30 +1,12 @@
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/features/ai/ai_models.dart';
-import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
+import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// One to-do with where it came from.
-typedef TodoEntry = ({Recording recording, int index, ActionItem item});
-
-/// Every action item across the recordings, newest recording first.
-List<TodoEntry> allTodos(List<Recording> recordings) => [
-  for (final r in recordings)
-    for (final (i, item)
-        in (r.summary?.actionItems ?? const <ActionItem>[]).indexed)
-      (recording: r, index: i, item: item),
-];
-
-/// How many to-dos are still open; the Home bell's badge.
-final openTodoCountProvider = Provider<int>(
-  (ref) =>
-      allTodos(ref.watch(recordingsProvider)).where((t) => !t.item.done).length,
-);
 
 /// Open to-dos grouped by when they're due, then the done ones.
 class TodosScreen extends ConsumerStatefulWidget {
@@ -43,7 +25,7 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
     final text = Theme.of(context).textTheme;
     final tokens = AppTokens.of(context);
     final now = ref.watch(clockProvider)();
-    final todos = allTodos(ref.watch(recordingsProvider));
+    final todos = ref.watch(allTodosProvider);
 
     final groups = <TodoGroup, List<TodoEntry>>{};
     for (final t in todos) {
@@ -63,12 +45,17 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
     };
 
     Widget tile(TodoEntry t) => TodoTile(
-      key: ValueKey('${t.recording.id}#${t.index}'),
-      recordingId: t.recording.id,
-      index: t.index,
+      key: ValueKey(t.ref.key),
+      todo: t.ref,
       item: t.item,
-      recordingName: t.recording.name,
-      onOpen: () => context.push('/recording/${t.recording.id}'),
+      source: switch (t.recording) {
+        final r? => l.fromRecording(r.name),
+        null => l.addedByYou,
+      },
+      onOpen: switch (t.recording) {
+        final r? => () => context.push('/recording/${r.id}'),
+        null => null,
+      },
     );
 
     return Scaffold(

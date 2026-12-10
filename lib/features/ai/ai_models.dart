@@ -13,10 +13,12 @@ class ActionItem {
     this.dueHasTime = false,
     this.done = false,
     this.remindAt,
+    this.reminderOff = false,
   });
 
-  /// Reads `{"text", "due", "done", "remindAtMs"}`, or a bare string as
-  /// summaries saved before 0.12 have it. Null when there's no text.
+  /// Reads a saved or backend to-do map (`text`, `due`, `done`,
+  /// `remindAtMs`, `reminderOff`), or a bare string as summaries saved
+  /// before 0.12 have it. Null when there's no text.
   static ActionItem? fromJson(Object? json) {
     if (json is String) {
       final text = json.trim();
@@ -35,6 +37,7 @@ class ActionItem {
       remindAt: remindMs is int
           ? DateTime.fromMillisecondsSinceEpoch(remindMs, isUtc: true).toLocal()
           : null,
+      reminderOff: json['reminderOff'] == true,
     );
   }
 
@@ -46,8 +49,11 @@ class ActionItem {
   final bool dueHasTime;
   final bool done;
 
-  /// When the phone reminds the user about it; null for no reminder.
+  /// A reminder time the user picked; it replaces the automatic one.
   final DateTime? remindAt;
+
+  /// Whether the user turned this to-do's reminder off, automatic included.
+  final bool reminderOff;
 
   /// Parses the backend's `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"`.
   static ({DateTime at, bool hasTime})? parseDue(Object? value) {
@@ -66,16 +72,20 @@ class ActionItem {
     return (at: DateTime(part(1), month, day, hour, minute), hasTime: hasTime);
   }
 
+  /// A copy with the given changes. Picking a [remindAt] turns the reminder
+  /// back on; [clearReminder] forgets a picked time.
   ActionItem copyWith({
     bool? done,
     DateTime? remindAt,
     bool clearReminder = false,
+    bool? reminderOff,
   }) => ActionItem(
     text: text,
     due: due,
     dueHasTime: dueHasTime,
     done: done ?? this.done,
     remindAt: clearReminder ? null : remindAt ?? this.remindAt,
+    reminderOff: reminderOff ?? (remindAt == null && this.reminderOff),
   );
 
   Map<String, Object?> toJson() => {
@@ -83,6 +93,7 @@ class ActionItem {
     'due': due == null ? null : _formatDue(due!, dueHasTime),
     'done': done,
     'remindAtMs': remindAt?.toUtc().millisecondsSinceEpoch,
+    if (reminderOff) 'reminderOff': true,
   };
 
   static String _formatDue(DateTime d, bool withTime) {
@@ -100,10 +111,12 @@ class ActionItem {
       other.due == due &&
       other.dueHasTime == dueHasTime &&
       other.done == done &&
-      other.remindAt == remindAt;
+      other.remindAt == remindAt &&
+      other.reminderOff == reminderOff;
 
   @override
-  int get hashCode => Object.hash(text, due, dueHasTime, done, remindAt);
+  int get hashCode =>
+      Object.hash(text, due, dueHasTime, done, remindAt, reminderOff);
 }
 
 /// Claude's structured summary of one recording.

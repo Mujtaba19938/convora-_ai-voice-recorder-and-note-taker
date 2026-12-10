@@ -3,7 +3,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
-import 'package:convora/features/reminders/todos_screen.dart';
+import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';

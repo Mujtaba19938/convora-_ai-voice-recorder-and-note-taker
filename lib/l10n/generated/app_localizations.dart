@@ -2022,6 +2022,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From {name}'**
   String fromRecording(String name);
+
+  /// No description provided for @tabCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get tabCalendar;
+
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// No description provided for @calendarDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {count, plural, =0{no to-dos} =1{1 to-do} other{{count} to-dos}}'**
+  String calendarDay(String day, int count);
+
+  /// No description provided for @calendarEmptyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this day.'**
+  String get calendarEmptyDay;
+
+  /// No description provided for @calendarNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date ({count})'**
+  String calendarNoDate(int count);
+
+  /// No description provided for @addTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to-do'**
+  String get addTodo;
+
+  /// No description provided for @todoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need to do?'**
+  String get todoHint;
+
+  /// No description provided for @addTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add time'**
+  String get addTime;
+
+  /// No description provided for @removeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove time'**
+  String get removeTime;
+
+  /// No description provided for @addedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you'**
+  String get addedByYou;
+
+  /// No description provided for @deleteTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete to-do'**
+  String get deleteTodo;
+
+  /// No description provided for @todoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do deleted.'**
+  String get todoDeleted;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @reminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{when} · {source}'**
+  String reminderBody(String when, String source);
+
+  /// No description provided for @sectionReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get sectionReminders;
+
+  /// No description provided for @autoReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic reminders'**
+  String get autoReminders;
+
+  /// No description provided for @autoRemindersDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'To-dos with a date remind you before they\'re due, or at 9 AM on the day when there\'s no time.'**
+  String get autoRemindersDetail;
+
+  /// No description provided for @reminderLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me before'**
+  String get reminderLead;
+
+  /// No description provided for @leadMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes before'**
+  String leadMinutes(int minutes);
+
+  /// No description provided for @leadHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour before'**
+  String get leadHour;
 }
 
 class _AppLocalizationsDelegate

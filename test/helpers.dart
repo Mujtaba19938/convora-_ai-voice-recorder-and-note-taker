@@ -7,6 +7,7 @@ import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -27,6 +28,8 @@ export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
 export 'package:convora/features/recording/recorder_service.dart'
     show FakeRecorderService, MicDevice, MicPermission;
+export 'package:convora/features/reminders/manual_todos.dart'
+    show InMemoryManualTodosStore;
 export 'package:convora/features/settings/settings_repository.dart'
     show AppSettings, InMemorySettingsStore;
 
@@ -75,6 +78,7 @@ class Fakes {
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
   final reminders = FakeReminderScheduler();
+  final todos = InMemoryManualTodosStore();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -93,5 +97,6 @@ class Fakes {
     backgroundServiceProvider.overrideWithValue(background),
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
     reminderSchedulerProvider.overrideWithValue(reminders),
+    manualTodosStoreProvider.overrideWithValue(todos),
   ];
 }

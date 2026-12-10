@@ -110,6 +110,9 @@ class AppSettings {
     this.spokenLanguage = SpokenLanguage.auto,
     this.transcriptScript = TranscriptScript.asSpoken,
     this.backgroundAsked = false,
+    this.autoReminders = true,
+    this.reminderLeadMinutes = 30,
+    this.remindersAsked = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -137,7 +140,16 @@ class AppSettings {
         TranscriptScript.values.asNameMap()[json['transcriptScript']] ??
         TranscriptScript.asSpoken,
     backgroundAsked: (json['backgroundAsked'] as bool?) ?? false,
+    autoReminders: (json['autoReminders'] as bool?) ?? true,
+    reminderLeadMinutes: switch (json['reminderLeadMinutes']) {
+      final int m when reminderLeadChoices.contains(m) => m,
+      _ => 30,
+    },
+    remindersAsked: (json['remindersAsked'] as bool?) ?? false,
   );
+
+  /// The lead times offered for reminders before a timed to-do, in minutes.
+  static const reminderLeadChoices = [15, 30, 60];
 
   /// Shown in the Home greeting; empty until the user sets it.
   final String userName;
@@ -165,6 +177,17 @@ class AppSettings {
   /// Whether the user was asked to allow recording with the phone locked.
   final bool backgroundAsked;
 
+  /// Whether dated to-dos remind the user without a time being picked.
+  final bool autoReminders;
+
+  /// How long before a timed to-do its automatic reminder comes, in minutes.
+  final int reminderLeadMinutes;
+
+  /// Whether the user was asked to allow reminder notifications.
+  final bool remindersAsked;
+
+  Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
@@ -177,6 +200,9 @@ class AppSettings {
     SpokenLanguage? spokenLanguage,
     TranscriptScript? transcriptScript,
     bool? backgroundAsked,
+    bool? autoReminders,
+    int? reminderLeadMinutes,
+    bool? remindersAsked,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -189,6 +215,9 @@ class AppSettings {
     spokenLanguage: spokenLanguage ?? this.spokenLanguage,
     transcriptScript: transcriptScript ?? this.transcriptScript,
     backgroundAsked: backgroundAsked ?? this.backgroundAsked,
+    autoReminders: autoReminders ?? this.autoReminders,
+    reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
+    remindersAsked: remindersAsked ?? this.remindersAsked,
   );
 
   Map<String, Object?> toJson() => {
@@ -203,6 +232,9 @@ class AppSettings {
     'spokenLanguage': spokenLanguage.name,
     'transcriptScript': transcriptScript.name,
     'backgroundAsked': backgroundAsked,
+    'autoReminders': autoReminders,
+    'reminderLeadMinutes': reminderLeadMinutes,
+    'remindersAsked': remindersAsked,
   };
 }
 
@@ -230,6 +262,9 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'spokenLanguage': prefs.getString('${_prefix}spokenLanguage'),
       'transcriptScript': prefs.getString('${_prefix}transcriptScript'),
       'backgroundAsked': prefs.getBool('${_prefix}backgroundAsked'),
+      'autoReminders': prefs.getBool('${_prefix}autoReminders'),
+      'reminderLeadMinutes': prefs.getInt('${_prefix}reminderLeadMinutes'),
+      'remindersAsked': prefs.getBool('${_prefix}remindersAsked'),
     });
   }
 
@@ -255,6 +290,12 @@ class SharedPrefsSettingsStore implements SettingsStore {
       settings.transcriptScript.name,
     );
     await prefs.setBool('${_prefix}backgroundAsked', settings.backgroundAsked);
+    await prefs.setBool('${_prefix}autoReminders', settings.autoReminders);
+    await prefs.setInt(
+      '${_prefix}reminderLeadMinutes',
+      settings.reminderLeadMinutes,
+    );
+    await prefs.setBool('${_prefix}remindersAsked', settings.remindersAsked);
   }
 }
 
@@ -320,6 +361,16 @@ class SettingsController extends Notifier<AppSettings> {
       _set(state.copyWith(transcriptScript: script));
 
   void markBackgroundAsked() => _set(state.copyWith(backgroundAsked: true));
+
+  void setAutoReminders({required bool enabled}) =>
+      _set(state.copyWith(autoReminders: enabled));
+
+  void setReminderLead(int minutes) =>
+      _set(state.copyWith(reminderLeadMinutes: minutes));
+
+  void markRemindersAsked() {
+    if (!state.remindersAsked) _set(state.copyWith(remindersAsked: true));
+  }
 
   void setSummaryStyle(SummaryStyle style) =>
       _set(state.copyWith(summaryStyle: style));

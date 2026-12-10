@@ -4,6 +4,7 @@ import 'package:convora/features/background/background_permission_prompt.dart';
 import 'package:convora/features/home/home_screen.dart';
 import 'package:convora/features/library/history_tab.dart';
 import 'package:convora/features/library/share_import_listener.dart';
+import 'package:convora/features/reminders/calendar_tab.dart';
 import 'package:convora/features/settings/settings_tab.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 enum AppTab {
   record(Icons.radio_button_checked),
   history(Icons.history_rounded),
+  calendar(Icons.calendar_month_rounded),
   ai(Icons.auto_awesome),
   settings(Icons.settings_outlined);
 
@@ -23,6 +25,7 @@ enum AppTab {
   String label(AppLocalizations l) => switch (this) {
     record => l.tabRecord,
     history => l.tabHistory,
+    calendar => l.tabCalendar,
     ai => l.tabAi,
     settings => l.tabSettings,
   };
@@ -71,6 +74,7 @@ class AppShell extends ConsumerWidget {
                     children: const [
                       HomeTab(),
                       HistoryTab(),
+                      CalendarTab(),
                       AiTab(),
                       SettingsTab(),
                     ],

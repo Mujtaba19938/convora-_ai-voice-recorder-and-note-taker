@@ -2,48 +2,14 @@ import 'dart:async';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/background/background_work.dart';
-import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/reminders.dart';
+import 'package:convora/features/reminders/todos.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// "Today", "Tomorrow" or "Fri 12 Dec", with ", 3:00 PM" when [withTime].
-String whenLabel(
-  AppLocalizations l,
-  DateTime at, {
-  required bool withTime,
-  required DateTime now,
-}) {
-  final days = DateTime.utc(
-    at.year,
-    at.month,
-    at.day,
-  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
-  final dayText = switch (days) {
-    0 => l.dueToday,
-    1 => l.dueTomorrow,
-    _ => _format(l, DateFormat.MMMEd, at),
-  };
-  if (!withTime) return dayText;
-  return l.dayAndTime(dayText, _format(l, DateFormat.jm, at));
-}
-
-String _format(
-  AppLocalizations l,
-  DateFormat Function(String locale) pattern,
-  DateTime at,
-) {
-  try {
-    return pattern(l.localeName).format(at);
-  } on Object {
-    // Locale data not loaded yet: only en_US is built into intl.
-    return pattern('en_US').format(at);
-  }
-}
 
 /// Where a to-do falls on the to-dos screen.
 enum TodoGroup { overdue, today, upcoming, noDate, done }
@@ -62,22 +28,21 @@ TodoGroup todoGroup(ActionItem item, DateTime now) {
 /// One to-do: a checkbox, its text, its due day and reminder, and a bell.
 class TodoTile extends ConsumerWidget {
   const new({
-    required this.recordingId,
-    required this.index,
+    required this.todo,
     required this.item,
     super.key,
-    this.recordingName,
+    this.source,
     this.onOpen,
   });
 
-  final String recordingId;
-  final int index;
+  final TodoRef todo;
   final ActionItem item;
 
-  /// Shown under the text on the to-dos screen.
-  final String? recordingName;
+  /// Where it came from, shown under the text: "From …" or "Added by you".
+  final String? source;
 
-  /// Opens the recording, when the tile is tappable.
+  /// Opens the recording, when the tile is tappable. A hand-added to-do
+  /// offers to delete itself instead.
   final VoidCallback? onOpen;
 
   @override
@@ -86,13 +51,30 @@ class TodoTile extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final tokens = AppTokens.of(context);
     final now = ref.watch(clockProvider)();
-    final repo = ref.read(recordingsProvider.notifier);
+    final settings = ref.watch(settingsProvider);
+    final actions = ref.read(todoActionsProvider);
     final muted = text.bodySmall?.copyWith(color: tokens.inkMuted);
-    final remindAt = item.remindAt;
+    final remindAt = reminderTime(
+      item,
+      lead: settings.reminderLead,
+      auto: settings.autoReminders,
+    );
     final reminderAhead = remindAt != null && remindAt.isAfter(now);
+    final manual = switch (todo) {
+      final ManualTodoRef m => m,
+      RecordingTodo() => null,
+    };
+    final onTap =
+        onOpen ??
+        (manual == null
+            ? null
+            : () => unawaited(_manualActions(context, ref, manual)));
 
     return InkWell(
-      onTap: onOpen,
+      onTap: onTap,
+      onLongPress: manual == null
+          ? null
+          : () => unawaited(_manualActions(context, ref, manual)),
       borderRadius: BorderRadius.circular(Radii.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.xs),
@@ -102,11 +84,8 @@ class TodoTile extends ConsumerWidget {
             Checkbox(
               value: item.done,
               semanticLabel: item.done ? l.markNotDone : l.markDone,
-              onChanged: (v) => repo.updateTask(
-                recordingId,
-                index,
-                (a) => a.copyWith(done: v ?? false),
-              ),
+              onChanged: (v) =>
+                  actions.update(todo, (a) => a.copyWith(done: v ?? false)),
             ),
             Expanded(
               child: Padding(
@@ -123,8 +102,7 @@ class TodoTile extends ConsumerWidget {
                         color: item.done ? tokens.inkMuted : null,
                       ),
                     ),
-                    if (recordingName != null)
-                      Text(l.fromRecording(recordingName!), style: muted),
+                    if (source != null) Text(source!, style: muted),
                     if (!item.done && (item.due != null || reminderAhead))
                       Padding(
                         padding: const EdgeInsets.only(top: Space.xs),
@@ -176,15 +154,48 @@ class TodoTile extends ConsumerWidget {
                       : Icons.notifications_none_rounded,
                   color: reminderAhead ? tokens.brand : tokens.inkMuted,
                 ),
-                onPressed: () => unawaited(
-                  editReminder(context, ref, recordingId, index, item),
-                ),
+                onPressed: () =>
+                    unawaited(editReminder(context, ref, todo, item)),
               ),
           ],
         ),
       ),
     );
   }
+}
+
+/// The menu for a hand-added to-do: delete it, with undo.
+Future<void> _manualActions(
+  BuildContext context,
+  WidgetRef ref,
+  ManualTodoRef todo,
+) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final actions = ref.read(todoActionsProvider);
+  final delete = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: ListTile(
+        leading: const Icon(Icons.delete_outline_rounded),
+        title: Text(l.deleteTodo),
+        onTap: () => Navigator.pop(sheet, true),
+      ),
+    ),
+  );
+  if (delete != true) return;
+  final gone = actions.remove(todo);
+  if (gone == null) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(l.todoDeleted),
+      action: SnackBarAction(
+        label: l.undo,
+        onPressed: () => actions.restore(gone),
+      ),
+    ),
+  );
 }
 
 class _Chip extends StatelessWidget {
@@ -222,20 +233,24 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Sets, changes or removes the reminder for action item [index].
+/// Sets, changes or removes the reminder for [todo], automatic or picked.
 Future<void> editReminder(
   BuildContext context,
   WidgetRef ref,
-  String recordingId,
-  int index,
+  TodoRef todo,
   ActionItem item,
 ) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
-  final repo = ref.read(recordingsProvider.notifier);
+  final actions = ref.read(todoActionsProvider);
   final now = ref.read(clockProvider)();
+  final settings = ref.read(settingsProvider);
 
-  final current = item.remindAt;
+  final current = reminderTime(
+    item,
+    lead: settings.reminderLead,
+    auto: settings.autoReminders,
+  );
   if (current != null && current.isAfter(now)) {
     final remove = await showModalBottomSheet<bool>(
       context: context,
@@ -260,10 +275,9 @@ Future<void> editReminder(
     );
     if (remove == null || !context.mounted) return;
     if (remove) {
-      repo.updateTask(
-        recordingId,
-        index,
-        (a) => a.copyWith(clearReminder: true),
+      actions.update(
+        todo,
+        (a) => a.copyWith(clearReminder: true, reminderOff: true),
       );
       return;
     }
@@ -298,6 +312,8 @@ Future<void> editReminder(
     return;
   }
 
+  // This is the one-time ask too; the reminder keeper won't ask again.
+  ref.read(settingsProvider.notifier).markRemindersAsked();
   final allowed = await ref.read(reminderSchedulerProvider).requestPermission();
   if (!context.mounted) return;
   if (!allowed) {
@@ -314,7 +330,7 @@ Future<void> editReminder(
     );
     return;
   }
-  repo.updateTask(recordingId, index, (a) => a.copyWith(remindAt: at));
+  actions.update(todo, (a) => a.copyWith(remindAt: at));
   messenger.showSnackBar(
     SnackBar(
       content: Text(
