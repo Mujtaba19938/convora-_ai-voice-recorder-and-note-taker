@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -43,8 +44,28 @@ class AiProcessor extends Notifier<Set<String>> {
         _fail(id, ref.read(l10nProvider).errNoSpeech);
         return;
       }
+      var text = transcript;
+      final target = ref.read(settingsProvider).transcriptScript.target;
+      final current = _repo.byId(id);
+      if (target != null && current?.originalTranscript == null) {
+        _set(id, AiStatus.rewriting);
+        try {
+          final rewritten = await ai.rewrite(text, target);
+          if (!ref.mounted) return;
+          final original = text;
+          text = rewritten;
+          _repo.update(
+            id,
+            (r) =>
+                r.copyWith(transcript: rewritten, originalTranscript: original),
+          );
+        } on AiFailure catch (e) {
+          // The transcriber's text still makes a good summary.
+          debugPrint('Rewriting $id failed, keeping the original: $e');
+        }
+      }
       _set(id, AiStatus.summarizing);
-      final summary = await ai.summarize(transcript, name: recording.name);
+      final summary = await ai.summarize(text, name: recording.name);
       if (!ref.mounted) return;
       _repo.update(
         id,
@@ -64,6 +85,19 @@ class AiProcessor extends Notifier<Set<String>> {
     } finally {
       if (ref.mounted) state = {...state}..remove(id);
     }
+  }
+
+  /// Drops the transcript and summary of [id] and makes them again, e.g.
+  /// after changing the spoken language or how transcripts are written.
+  ///
+  /// Throws [CloudSyncFailure] when the audio has to come back from the
+  /// backup and can't.
+  Future<void> redo(String id) async {
+    if (state.contains(id)) return;
+    await _repo.ensureAudio(id);
+    if (!ref.mounted) return;
+    _repo.update(id, (r) => r.copyWith(clearAi: true, aiStatus: AiStatus.none));
+    await process(id);
   }
 
   void _set(String id, AiStatus status) =>

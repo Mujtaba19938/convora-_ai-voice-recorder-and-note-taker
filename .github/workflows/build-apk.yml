@@ -46,6 +46,14 @@ jobs:
           grep -q 'android.permission.INTERNET' "$manifest"
           cat "$manifest"
 
+      # Share audio (e.g. WhatsApp voice notes) into the app.
+      - name: Accept shared audio files
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          python3 tool/android_share_filter.py "$manifest"
+          grep -q 'android.intent.action.SEND' "$manifest"
+          grep -q 'singleTask' "$manifest"
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).
@@ -119,5 +127,5 @@ jobs:
           make_latest: true
           files: convora.apk
           body: |
-            Convora ${{ steps.version.outputs.app }}: onboarding, sign in, recording, AI transcripts and summaries.
+            Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, and WhatsApp voice notes.
             Signed with the Convora release key: enable "Install unknown apps" to sideload.

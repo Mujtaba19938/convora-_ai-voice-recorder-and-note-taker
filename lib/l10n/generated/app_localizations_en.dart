@@ -883,4 +883,68 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get audioDownloadFailed =>
       'Couldn\'t download the audio. Check your connection.';
+
+  @override
+  String get statusRewriting => 'Converting…';
+
+  @override
+  String get rewritingTranscript => 'Converting the transcript…';
+
+  @override
+  String get transcriptScript => 'Transcript writing';
+
+  @override
+  String get transcriptScriptDetail =>
+      'How transcripts and summaries are written.';
+
+  @override
+  String get scriptAsSpoken => 'As spoken';
+
+  @override
+  String get scriptAsSpokenDetail =>
+      'Written the way speech recognition hears it';
+
+  @override
+  String get scriptRomanUrdu => 'Roman Urdu';
+
+  @override
+  String get scriptRomanUrduDetail =>
+      'Urdu in English letters, e.g. \"kal meeting 3 baje hai\"';
+
+  @override
+  String get scriptUrdu => 'Urdu script';
+
+  @override
+  String get scriptUrduDetail =>
+      'Urdu in Urdu letters, even when it was heard as Hindi';
+
+  @override
+  String get scriptEnglish => 'English (translated)';
+
+  @override
+  String get scriptEnglishDetail => 'Translated into English';
+
+  @override
+  String voiceNoteName(String date) {
+    return 'Voice note · $date';
+  }
+
+  @override
+  String get importedVoiceNote => 'Voice note added. Transcribing…';
+
+  @override
+  String get unsupportedAudio =>
+      'Convora can\'t open that file. Share an audio file or voice note.';
+
+  @override
+  String get importFailed => 'Couldn\'t add that voice note.';
+
+  @override
+  String get showOriginal => 'Original';
+
+  @override
+  String get showConverted => 'Converted';
+
+  @override
+  String get transcribeAgain => 'Transcribe again';
 }

@@ -75,6 +75,26 @@ enum SpokenLanguage {
   final String nativeName;
 }
 
+/// How transcripts are written once speech is turned into text.
+enum TranscriptScript {
+  /// Whatever the transcriber produced.
+  asSpoken(null),
+
+  /// Urdu in Latin letters, English words kept in English.
+  romanUrdu('roman_urdu'),
+
+  /// Urdu in Urdu script.
+  urdu('urdu'),
+
+  /// Translated into English.
+  english('english');
+
+  new(this.target);
+
+  /// The backend's rewrite target, or null for no rewrite.
+  final String? target;
+}
+
 /// The user's preferences.
 @immutable
 class AppSettings {
@@ -88,6 +108,7 @@ class AppSettings {
     this.darkMode = false,
     this.appLanguage = AppLanguage.system,
     this.spokenLanguage = SpokenLanguage.auto,
+    this.transcriptScript = TranscriptScript.asSpoken,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -111,6 +132,9 @@ class AppSettings {
     spokenLanguage:
         SpokenLanguage.values.asNameMap()[json['spokenLanguage']] ??
         SpokenLanguage.auto,
+    transcriptScript:
+        TranscriptScript.values.asNameMap()[json['transcriptScript']] ??
+        TranscriptScript.asSpoken,
   );
 
   /// Shown in the Home greeting; empty until the user sets it.
@@ -134,6 +158,8 @@ class AppSettings {
 
   final SpokenLanguage spokenLanguage;
 
+  final TranscriptScript transcriptScript;
+
   AppSettings copyWith({
     String? userName,
     bool? autoProcess,
@@ -144,6 +170,7 @@ class AppSettings {
     bool? darkMode,
     AppLanguage? appLanguage,
     SpokenLanguage? spokenLanguage,
+    TranscriptScript? transcriptScript,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -154,6 +181,7 @@ class AppSettings {
     darkMode: darkMode ?? this.darkMode,
     appLanguage: appLanguage ?? this.appLanguage,
     spokenLanguage: spokenLanguage ?? this.spokenLanguage,
+    transcriptScript: transcriptScript ?? this.transcriptScript,
   );
 
   Map<String, Object?> toJson() => {
@@ -166,6 +194,7 @@ class AppSettings {
     'darkMode': darkMode,
     'appLanguage': appLanguage.name,
     'spokenLanguage': spokenLanguage.name,
+    'transcriptScript': transcriptScript.name,
   };
 }
 
@@ -191,6 +220,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'darkMode': prefs.getBool('${_prefix}darkMode'),
       'appLanguage': prefs.getString('${_prefix}appLanguage'),
       'spokenLanguage': prefs.getString('${_prefix}spokenLanguage'),
+      'transcriptScript': prefs.getString('${_prefix}transcriptScript'),
     });
   }
 
@@ -210,6 +240,10 @@ class SharedPrefsSettingsStore implements SettingsStore {
     await prefs.setString(
       '${_prefix}spokenLanguage',
       settings.spokenLanguage.name,
+    );
+    await prefs.setString(
+      '${_prefix}transcriptScript',
+      settings.transcriptScript.name,
     );
   }
 }
@@ -271,6 +305,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setSpokenLanguage(SpokenLanguage language) =>
       _set(state.copyWith(spokenLanguage: language));
+
+  void setTranscriptScript(TranscriptScript script) =>
+      _set(state.copyWith(transcriptScript: script));
 
   void setSummaryStyle(SummaryStyle style) =>
       _set(state.copyWith(summaryStyle: style));

@@ -97,6 +97,22 @@ extension SpokenLanguageText on SpokenLanguage {
       this == SpokenLanguage.auto ? l.detectAutomatically : nativeName;
 }
 
+extension TranscriptScriptText on TranscriptScript {
+  String label(AppLocalizations l) => switch (this) {
+    TranscriptScript.asSpoken => l.scriptAsSpoken,
+    TranscriptScript.romanUrdu => l.scriptRomanUrdu,
+    TranscriptScript.urdu => l.scriptUrdu,
+    TranscriptScript.english => l.scriptEnglish,
+  };
+
+  String detail(AppLocalizations l) => switch (this) {
+    TranscriptScript.asSpoken => l.scriptAsSpokenDetail,
+    TranscriptScript.romanUrdu => l.scriptRomanUrduDetail,
+    TranscriptScript.urdu => l.scriptUrduDetail,
+    TranscriptScript.english => l.scriptEnglishDetail,
+  };
+}
+
 extension AiFailureText on AiFailure {
   /// The failure in the user's language. Server messages have no
   /// translation, so outside English they fall back by error code.

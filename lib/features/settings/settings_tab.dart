@@ -157,6 +157,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     }
   }
 
+  Future<void> _pickTranscriptScript(TranscriptScript current) async {
+    final l = context.l10n;
+    final picked = await _pick(
+      title: l.transcriptScript,
+      values: TranscriptScript.values,
+      current: current,
+      label: (s) => s.label(l),
+      detail: (s) => s.detail(l),
+    );
+    if (picked != null && mounted) {
+      ref.read(settingsProvider.notifier).setTranscriptScript(picked);
+    }
+  }
+
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -339,6 +353,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () =>
                     unawaited(_pickSpokenLanguage(settings.spokenLanguage)),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.translate_rounded),
+                title: Text(l.transcriptScript),
+                subtitle: Text(
+                  '${settings.transcriptScript.label(l)}\n'
+                  '${l.transcriptScriptDetail}',
+                ),
+                isThreeLine: true,
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () =>
+                    unawaited(_pickTranscriptScript(settings.transcriptScript)),
               ),
             ],
           ),

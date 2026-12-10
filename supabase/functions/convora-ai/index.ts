@@ -2,10 +2,13 @@
 //
 // Routes:
 //   POST /convora-ai/transcribe  multipart form, field "audio", optional
-//        field "language" (ISO 639-1; omit to detect)
+//        field "language" (ISO 639-1; omit to detect; a Hindi guess is
+//        redone as Urdu)
 //        -> { text, language, durationSec }
 //   POST /convora-ai/summarize   JSON { transcript, name?, style?, useCases? }
 //        -> { title, overview, keyPoints, actionItems }
+//   POST /convora-ai/rewrite     JSON { transcript, target: roman_urdu |
+//        urdu | english } -> { text }
 //   POST /convora-ai/chat        JSON { messages, recordings, scope, today? }
 //        -> NDJSON stream: { t } lines, then { done } or { error }
 //   Cloud backup of the signed-in user's recordings:
@@ -332,6 +335,33 @@ async function transcribe(req: Request): Promise<Response> {
     return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
   }
 
+  let result = await whisper(groqKey, audio, language);
+  // Spoken Urdu and Hindi sound alike, and Whisper's guess often lands on
+  // Hindi (Devanagari script). The app's users speak Urdu far more often,
+  // so redo those as Urdu; someone who speaks Hindi picks it in Settings.
+  if (
+    !(result instanceof Response) && !language &&
+    result.language?.toLowerCase() === "hindi"
+  ) {
+    const urdu = await whisper(groqKey, audio, "ur");
+    if (!(urdu instanceof Response)) result = { ...urdu, language: "urdu" };
+  }
+  if (result instanceof Response) return result;
+  return json({
+    text: (result.text ?? "").trim(),
+    language: result.language ?? null,
+    durationSec: result.duration ?? null,
+  });
+}
+
+type WhisperResult = { text?: string; language?: string; duration?: number };
+
+/** One Groq Whisper call; an error Response when it fails. */
+async function whisper(
+  groqKey: string,
+  audio: File,
+  language: string | null,
+): Promise<WhisperResult | Response> {
   const upstream = new FormData();
   upstream.append("file", audio, audio.name || "recording.m4a");
   upstream.append("model", STT_MODEL);
@@ -356,16 +386,129 @@ async function transcribe(req: Request): Promise<Response> {
     }
     return fail(502, "stt_failed", "Transcription failed.");
   }
-  const data = await res.json() as {
-    text?: string;
-    language?: string;
-    duration?: number;
-  };
-  return json({
-    text: (data.text ?? "").trim(),
-    language: data.language ?? null,
-    durationSec: data.duration ?? null,
-  });
+  return await res.json() as WhisperResult;
+}
+
+const REWRITE_MODEL = "claude-sonnet-5-5";
+const REWRITE_CHUNK_CHARS = 6_000;
+const REWRITE_TARGETS: Record<string, string> = {
+  roman_urdu:
+    "Roman Urdu: Urdu written in Latin letters the way Pakistanis text " +
+    "(e.g. \"kal meeting 3 baje hai, report bhej dena\"). Keep English words " +
+    "and names in normal English spelling. Use common, readable spellings.",
+  urdu:
+    "Urdu in Urdu (Nastaliq/Arabic) script, with proper Urdu spelling. Keep " +
+    "English technical words and names as the speaker said them, in Urdu script.",
+  english:
+    "English. Translate faithfully and completely into natural English, " +
+    "keeping names, numbers and dates exactly.",
+};
+
+const REWRITE_PROMPT =
+  "You convert speech-to-text transcripts for Convora, a voice notes app. " +
+  "The input may be in Urdu script, in Devanagari (speech recognition often " +
+  "writes spoken Urdu in Hindi script; treat it as Urdu), in English, or a " +
+  "mix, because people switch between Urdu and English mid-sentence. " +
+  "Rewrite ALL of it in the target form below. Keep every sentence and its " +
+  "order; do not summarize, shorten, explain, or add anything. Fix obvious " +
+  "speech-recognition misspellings only when the meaning is clear. Output " +
+  "only the rewritten transcript text, nothing else.\n\nTarget: ";
+
+/** Splits [text] at sentence ends into pieces of about [size] characters. */
+function chunks(text: string, size: number): string[] {
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest.length > size) {
+    const window = rest.slice(0, size);
+    const cut = Math.max(
+      window.lastIndexOf(". "),
+      window.lastIndexOf("۔"),
+      window.lastIndexOf("? "),
+      window.lastIndexOf("؟"),
+      window.lastIndexOf("।"),
+      window.lastIndexOf("\n"),
+    );
+    const end = cut > size / 2 ? cut + 1 : window.lastIndexOf(" ") > 0
+      ? window.lastIndexOf(" ")
+      : size;
+    out.push(rest.slice(0, end).trim());
+    rest = rest.slice(end).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+async function rewrite(req: Request): Promise<Response> {
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return fail(503, "not_configured", "Rewriting isn't set up yet.");
+  let body: { transcript?: unknown; target?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, "bad_request", "Expected a JSON body.");
+  }
+  const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
+  const target = typeof body.target === "string" ? REWRITE_TARGETS[body.target] : undefined;
+  if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
+  if (!target) return fail(400, "bad_request", "Unknown target.");
+  if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+    return fail(413, "too_large", "Transcript is too long to rewrite.");
+  }
+
+  anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
+  const client = anthropic;
+  const pieces = chunks(transcript, REWRITE_CHUNK_CHARS);
+  const results: string[] = new Array(pieces.length);
+  let next = 0;
+  let problem: Response | null = null;
+
+  async function worker() {
+    while (problem === null && next < pieces.length) {
+      const i = next++;
+      const response = await client.beta.messages.create({
+        model: REWRITE_MODEL,
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low" },
+        system: REWRITE_PROMPT + target,
+        messages: [{ role: "user", content: `<transcript>\n${pieces[i]}\n</transcript>` }],
+      });
+      if (response.stop_reason === "refusal") {
+        problem = fail(422, "refused", "This transcript couldn't be rewritten.");
+        return;
+      }
+      if (response.stop_reason === "max_tokens") {
+        problem = fail(502, "ai_failed", "The rewrite was cut off.");
+        return;
+      }
+      results[i] = response.content
+        .flatMap((b) => (b.type === "text" ? [b.text] : []))
+        .join("")
+        .trim();
+    }
+  }
+
+  try {
+    await Promise.all(
+      Array.from({ length: Math.min(4, pieces.length) }, () => worker()),
+    );
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) {
+      console.error("anthropic: key rejected");
+      return fail(503, "not_configured", "Rewrite key was rejected.");
+    }
+    if (e instanceof Anthropic.RateLimitError) {
+      return fail(429, "ai_failed", "Rewrite limit reached, try again shortly.");
+    }
+    if (e instanceof Anthropic.APIError) {
+      console.error(`anthropic: HTTP ${e.status}`);
+      return fail(502, "ai_failed", "Rewrite failed.");
+    }
+    throw e;
+  }
+  if (problem) return problem;
+  return json({ text: results.join("\n\n") });
 }
 
 const SUMMARY_SCHEMA = {
@@ -720,6 +863,8 @@ Deno.serve(async (req) => {
         return await summarize(req);
       case "chat":
         return await chat(req);
+      case "rewrite":
+        return await rewrite(req);
       case "sync-list":
         return await syncList(uid);
       case "sync-put":

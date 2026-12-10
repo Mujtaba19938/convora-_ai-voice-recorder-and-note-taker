@@ -2,6 +2,7 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -15,6 +16,8 @@ export 'package:convora/features/ai/chat_controller.dart'
     show InMemoryChatStore;
 export 'package:convora/features/auth/auth_service.dart'
     show AppUser, FakeAuthService;
+export 'package:convora/features/library/audio_import.dart'
+    show FakeAudioProbe, FakeShareInbox, SharedFile;
 export 'package:convora/features/library/cloud_sync.dart' show FakeCloudSync;
 export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
@@ -63,6 +66,8 @@ class Fakes {
   final InMemorySettingsStore settings;
   final chat = InMemoryChatStore();
   final cloud = FakeCloudSync();
+  final inbox = FakeShareInbox();
+  final probe = FakeAudioProbe();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -76,5 +81,7 @@ class Fakes {
     authServiceProvider.overrideWithValue(auth),
     chatStoreProvider.overrideWithValue(chat),
     cloudSyncProvider.overrideWithValue(cloud),
+    shareInboxProvider.overrideWithValue(inbox),
+    audioProbeProvider.overrideWithValue(probe),
   ];
 }

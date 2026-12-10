@@ -876,4 +876,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get audioDownloadFailed => 'تعذّر تنزيل الصوت. تحقّق من اتصالك.';
+
+  @override
+  String get statusRewriting => 'جارٍ التحويل…';
+
+  @override
+  String get rewritingTranscript => 'جارٍ تحويل النص…';
+
+  @override
+  String get transcriptScript => 'كتابة النص';
+
+  @override
+  String get transcriptScriptDetail => 'طريقة كتابة النصوص والملخصات.';
+
+  @override
+  String get scriptAsSpoken => 'كما قيل';
+
+  @override
+  String get scriptAsSpokenDetail => 'كما يلتقطه التعرّف على الكلام';
+
+  @override
+  String get scriptRomanUrdu => 'الأردية بالحروف اللاتينية';
+
+  @override
+  String get scriptRomanUrduDetail =>
+      'الأردية بحروف لاتينية، مثل \"kal meeting 3 baje hai\"';
+
+  @override
+  String get scriptUrdu => 'الأردية بالخط العربي';
+
+  @override
+  String get scriptUrduDetail => 'الأردية بحروفها، حتى لو التُقطت كهندية';
+
+  @override
+  String get scriptEnglish => 'الإنجليزية (مترجمة)';
+
+  @override
+  String get scriptEnglishDetail => 'مترجمة إلى الإنجليزية';
+
+  @override
+  String voiceNoteName(String date) {
+    return 'رسالة صوتية · $date';
+  }
+
+  @override
+  String get importedVoiceNote => 'تمت إضافة الرسالة الصوتية. جارٍ النسخ…';
+
+  @override
+  String get unsupportedAudio =>
+      'لا يمكن لـ Convora فتح هذا الملف. شارك ملفًا صوتيًا أو رسالة صوتية.';
+
+  @override
+  String get importFailed => 'تعذّرت إضافة هذه الرسالة الصوتية.';
+
+  @override
+  String get showOriginal => 'الأصل';
+
+  @override
+  String get showConverted => 'المحوَّل';
+
+  @override
+  String get transcribeAgain => 'إعادة النسخ';
 }

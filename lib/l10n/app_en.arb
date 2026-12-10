@@ -406,5 +406,31 @@
   "backupFailed": "Couldn't back up. Tap to try again.",
   "backupOff": "Off",
   "downloadingAudio": "Downloading audio",
-  "audioDownloadFailed": "Couldn't download the audio. Check your connection."
+  "audioDownloadFailed": "Couldn't download the audio. Check your connection.",
+  "statusRewriting": "Converting…",
+  "rewritingTranscript": "Converting the transcript…",
+  "transcriptScript": "Transcript writing",
+  "transcriptScriptDetail": "How transcripts and summaries are written.",
+  "scriptAsSpoken": "As spoken",
+  "scriptAsSpokenDetail": "Written the way speech recognition hears it",
+  "scriptRomanUrdu": "Roman Urdu",
+  "scriptRomanUrduDetail": "Urdu in English letters, e.g. \"kal meeting 3 baje hai\"",
+  "scriptUrdu": "Urdu script",
+  "scriptUrduDetail": "Urdu in Urdu letters, even when it was heard as Hindi",
+  "scriptEnglish": "English (translated)",
+  "scriptEnglishDetail": "Translated into English",
+  "voiceNoteName": "Voice note · {date}",
+  "@voiceNoteName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importedVoiceNote": "Voice note added. Transcribing…",
+  "unsupportedAudio": "Convora can't open that file. Share an audio file or voice note.",
+  "importFailed": "Couldn't add that voice note.",
+  "showOriginal": "Original",
+  "showConverted": "Converted",
+  "transcribeAgain": "Transcribe again"
 }

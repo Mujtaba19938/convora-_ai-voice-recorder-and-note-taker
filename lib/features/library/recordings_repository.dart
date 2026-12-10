@@ -18,6 +18,7 @@ class Recording {
     required this.createdAt,
     this.filePath,
     this.transcript,
+    this.originalTranscript,
     this.summary,
     this.aiStatus = AiStatus.none,
     this.aiError,
@@ -36,6 +37,7 @@ class Recording {
       ).toLocal(),
       filePath: json['filePath'] as String?,
       transcript: json['transcript'] as String?,
+      originalTranscript: json['originalTranscript'] as String?,
       summary: summary is Map<String, Object?>
           ? AiSummary.fromJson(summary)
           : null,
@@ -63,6 +65,10 @@ class Recording {
   final String? filePath;
 
   final String? transcript;
+
+  /// The transcriber's own text, when [transcript] was rewritten from it
+  /// (e.g. into Roman Urdu).
+  final String? originalTranscript;
   final AiSummary? summary;
   final AiStatus aiStatus;
 
@@ -77,17 +83,21 @@ class Recording {
 
   /// Whether transcription or summarizing is running.
   bool get isProcessing =>
-      aiStatus == AiStatus.transcribing || aiStatus == AiStatus.summarizing;
+      aiStatus == AiStatus.transcribing ||
+      aiStatus == AiStatus.rewriting ||
+      aiStatus == AiStatus.summarizing;
 
   Recording copyWith({
     String? name,
     String? transcript,
+    String? originalTranscript,
     AiSummary? summary,
     AiStatus? aiStatus,
     String? aiError,
     bool clearError = false,
     String? filePath,
     bool? audioInCloud,
+    bool clearAi = false,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -95,8 +105,11 @@ class Recording {
     createdAt: createdAt,
     filePath: filePath ?? this.filePath,
     audioInCloud: audioInCloud ?? this.audioInCloud,
-    transcript: transcript ?? this.transcript,
-    summary: summary ?? this.summary,
+    // clearAi drops the transcript and summary, to transcribe again.
+    transcript: transcript ?? (clearAi ? null : this.transcript),
+    originalTranscript:
+        originalTranscript ?? (clearAi ? null : this.originalTranscript),
+    summary: summary ?? (clearAi ? null : this.summary),
     aiStatus: aiStatus ?? this.aiStatus,
     aiError: clearError ? null : aiError ?? this.aiError,
   );
@@ -108,6 +121,7 @@ class Recording {
     'createdAtMs': createdAt.toUtc().millisecondsSinceEpoch,
     'filePath': filePath,
     'transcript': transcript,
+    'originalTranscript': originalTranscript,
     'summary': summary?.toJson(),
     'aiStatus': aiStatus.name,
     'aiError': aiError,
@@ -191,6 +205,12 @@ abstract interface class RecordingsStore {
   /// Where to keep the audio of recording [id] when it comes back from the
   /// backup.
   Future<String> restoredAudioPath(String id);
+
+  /// A new path for an audio file shared into the app, ending in `.[ext]`.
+  Future<String> importedAudioPath(String ext);
+
+  /// Copies the audio file at [from] to [to].
+  Future<void> copyAudio(String from, String to);
 }
 
 /// Keeps nothing between launches: used on web and in tests.
@@ -234,6 +254,19 @@ class InMemoryRecordingsStore implements RecordingsStore {
 
   @override
   Future<String> restoredAudioPath(String id) async => '/restored/$id.m4a';
+
+  var _imports = 0;
+
+  @override
+  Future<String> importedAudioPath(String ext) async =>
+      '/imported/${++_imports}.$ext';
+
+  /// Each copy's source and target.
+  final copies = <(String, String)>[];
+
+  @override
+  Future<void> copyAudio(String from, String to) async =>
+      copies.add((from, to));
 }
 
 /// `recordings.json` in the app documents folder, next to the audio files.
@@ -307,6 +340,20 @@ class FileRecordingsStore implements RecordingsStore {
   Future<String> restoredAudioPath(String id) async {
     final docs = await getApplicationDocumentsDirectory();
     return '${docs.path}/recordings/restored_$id.m4a';
+  }
+
+  @override
+  Future<String> importedAudioPath(String ext) async {
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory('${docs.path}/recordings');
+    await dir.create(recursive: true);
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    return '${dir.path}/imported_$stamp.$ext';
+  }
+
+  @override
+  Future<void> copyAudio(String from, String to) async {
+    await File(from).copy(to);
   }
 
   @override

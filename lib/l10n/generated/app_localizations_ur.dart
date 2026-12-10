@@ -874,4 +874,65 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get audioDownloadFailed =>
       'آڈیو ڈاؤن لوڈ نہیں ہو سکی۔ اپنا کنکشن چیک کریں۔';
+
+  @override
+  String get statusRewriting => 'تبدیل ہو رہا ہے…';
+
+  @override
+  String get rewritingTranscript => 'ٹرانسکرپٹ تبدیل ہو رہا ہے…';
+
+  @override
+  String get transcriptScript => 'ٹرانسکرپٹ کی تحریر';
+
+  @override
+  String get transcriptScriptDetail => 'ٹرانسکرپٹ اور خلاصے کس طرح لکھے جائیں۔';
+
+  @override
+  String get scriptAsSpoken => 'جیسا بولا گیا';
+
+  @override
+  String get scriptAsSpokenDetail => 'جیسا آواز سے متن بنا';
+
+  @override
+  String get scriptRomanUrdu => 'رومن اردو';
+
+  @override
+  String get scriptRomanUrduDetail =>
+      'انگریزی حروف میں اردو، جیسے \"kal meeting 3 baje hai\"';
+
+  @override
+  String get scriptUrdu => 'اردو رسم الخط';
+
+  @override
+  String get scriptUrduDetail => 'اردو حروف میں، چاہے ہندی سمجھی گئی ہو';
+
+  @override
+  String get scriptEnglish => 'انگریزی (ترجمہ)';
+
+  @override
+  String get scriptEnglishDetail => 'انگریزی میں ترجمہ';
+
+  @override
+  String voiceNoteName(String date) {
+    return 'وائس نوٹ · $date';
+  }
+
+  @override
+  String get importedVoiceNote => 'وائس نوٹ شامل ہو گیا۔ ٹرانسکرائب ہو رہا ہے…';
+
+  @override
+  String get unsupportedAudio =>
+      'Convora یہ فائل نہیں کھول سکتا۔ کوئی آڈیو فائل یا وائس نوٹ شیئر کریں۔';
+
+  @override
+  String get importFailed => 'یہ وائس نوٹ شامل نہیں ہو سکا۔';
+
+  @override
+  String get showOriginal => 'اصل';
+
+  @override
+  String get showConverted => 'تبدیل شدہ';
+
+  @override
+  String get transcribeAgain => 'دوبارہ ٹرانسکرائب کریں';
 }

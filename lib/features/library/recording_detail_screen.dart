@@ -53,6 +53,16 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
   void _retry() =>
       unawaited(ref.read(aiProcessorProvider.notifier).process(widget.id));
 
+  Future<void> _redo() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.audioDownloadFailed;
+    try {
+      await ref.read(aiProcessorProvider.notifier).redo(widget.id);
+    } on CloudSyncFailure {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
@@ -123,6 +133,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                         _View.transcript => _TranscriptBody(
                           recording: recording,
                           onRetry: _retry,
+                          onRedo: () => unawaited(_redo()),
                           onCopy: (s) =>
                               _copy(s, context.l10n.transcriptCopied),
                         ),
@@ -347,44 +358,75 @@ class _Bullets extends StatelessWidget {
   }
 }
 
-class _TranscriptBody extends StatelessWidget {
+class _TranscriptBody extends StatefulWidget {
   const new({
     required this.recording,
     required this.onRetry,
+    required this.onRedo,
     required this.onCopy,
   });
 
   final Recording recording;
   final VoidCallback onRetry;
+  final VoidCallback onRedo;
   final ValueChanged<String> onCopy;
+
+  @override
+  State<_TranscriptBody> createState() => _TranscriptBodyState();
+}
+
+class _TranscriptBodyState extends State<_TranscriptBody> {
+  bool _showOriginal = false;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final transcript = recording.transcript;
-    if (transcript == null) {
-      return _Progress(recording: recording, onRetry: onRetry);
+    final l = context.l10n;
+    final recording = widget.recording;
+    final converted = recording.transcript;
+    if (converted == null) {
+      return _Progress(recording: recording, onRetry: widget.onRetry);
     }
+    final original = recording.originalTranscript;
+    final transcript = _showOriginal && original != null ? original : converted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(context.l10n.transcript, style: text.titleMedium),
-            ),
+            Expanded(child: Text(l.transcript, style: text.titleMedium)),
             IconButton(
-              tooltip: context.l10n.copyTranscript,
+              tooltip: l.copyTranscript,
               icon: const Icon(Icons.copy_rounded),
-              onPressed: () => onCopy(transcript),
+              onPressed: () => widget.onCopy(transcript),
             ),
           ],
         ),
+        if (original != null) ...[
+          const SizedBox(height: Space.sm),
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(l.showConverted)),
+              ButtonSegment(value: true, label: Text(l.showOriginal)),
+            ],
+            selected: {_showOriginal},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => _showOriginal = s.first),
+          ),
+        ],
         const SizedBox(height: Space.sm),
         SelectableText(
-          transcript.isEmpty ? context.l10n.noSpeechFound : transcript,
+          transcript.isEmpty ? l.noSpeechFound : transcript,
           style: text.bodyMedium?.copyWith(height: 1.5),
         ),
+        if (recording.hasAudio && !recording.isProcessing) ...[
+          const SizedBox(height: Space.md),
+          TextButton.icon(
+            onPressed: widget.onRedo,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(l.transcribeAgain),
+          ),
+        ],
       ],
     );
   }
@@ -404,6 +446,7 @@ class _Progress extends ConsumerWidget {
     final l = context.l10n;
     final (String label, bool busy) = switch (recording.aiStatus) {
       AiStatus.transcribing => (l.transcribingRecording, true),
+      AiStatus.rewriting => (l.rewritingTranscript, true),
       AiStatus.summarizing => (l.writingSummary, true),
       AiStatus.failed => (aiErrorText(l, recording.aiError), false),
       AiStatus.none || AiStatus.done => (l.noAiResults, false),

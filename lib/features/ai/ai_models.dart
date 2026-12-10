@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Where a recording is in the transcribe → summarize pipeline.
-enum AiStatus { none, transcribing, summarizing, done, failed }
+enum AiStatus { none, transcribing, rewriting, summarizing, done, failed }
 
 /// Claude's structured summary of one recording.
 @immutable

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 String aiStatusLabel(AppLocalizations l, Recording r) => switch (r.aiStatus) {
   AiStatus.none => '',
   AiStatus.transcribing => l.statusTranscribing,
+  AiStatus.rewriting => l.statusRewriting,
   AiStatus.summarizing => l.statusSummarizing,
   AiStatus.done => l.statusDone,
   AiStatus.failed => l.statusFailed,
@@ -27,7 +28,9 @@ class AiStatusChip extends StatelessWidget {
     if (status == AiStatus.none) return const SizedBox.shrink();
     final color = status == AiStatus.failed ? tokens.recordDot : tokens.brand;
     final icon = switch (status) {
-      AiStatus.transcribing || AiStatus.summarizing => SizedBox.square(
+      AiStatus.transcribing ||
+      AiStatus.rewriting ||
+      AiStatus.summarizing => SizedBox.square(
         dimension: 10,
         child: CircularProgressIndicator(strokeWidth: 1.6, color: color),
       ),

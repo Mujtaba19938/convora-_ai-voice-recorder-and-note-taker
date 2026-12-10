@@ -22,6 +22,10 @@ abstract interface class AiService {
 
   Future<AiSummary> summarize(String transcript, {String? name});
 
+  /// Writes [transcript] out again as [target]: `roman_urdu`, `urdu` or
+  /// `english` (see [TranscriptScript.target]).
+  Future<String> rewrite(String transcript, String target);
+
   /// Answers the last user message in [messages] from [recordings], as a
   /// stream of text pieces. [focused] says the chat is about one recording.
   Stream<String> chat({
@@ -150,6 +154,22 @@ class HttpAiService implements AiService {
       const Duration(seconds: 140),
     );
     return AiSummary.fromJson(_decode(response));
+  }
+
+  @override
+  Future<String> rewrite(String transcript, String target) async {
+    final headers = {...await _auth(), 'Content-Type': 'application/json'};
+    final response = await _send(
+      () => _client.post(
+        _route('rewrite'),
+        headers: headers,
+        body: jsonEncode({'transcript': transcript, 'target': target}),
+      ),
+      const Duration(seconds: 150),
+    );
+    final text = (_decode(response)['text'] as String?)?.trim() ?? '';
+    if (text.isEmpty) throw const AiServerFailure('Unexpected reply.');
+    return text;
   }
 
   @override
@@ -285,6 +305,10 @@ class UnconfiguredAiService implements AiService {
       Future.error(const AiNotConfigured());
 
   @override
+  Future<String> rewrite(String transcript, String target) =>
+      Future.error(const AiNotConfigured());
+
+  @override
   Stream<String> chat({
     required List<ChatMessage> messages,
     required List<Recording> recordings,
@@ -305,6 +329,13 @@ class FakeAiService implements AiService {
   /// Thrown by the next call to the matching method, then cleared.
   AiFailure? transcribeError;
   AiFailure? summarizeError;
+  AiFailure? rewriteError;
+
+  /// Each rewrite call's transcript and target.
+  final rewrites = <({String transcript, String target})>[];
+
+  /// What summarize was given, in order.
+  final summarized = <String>[];
 
   /// When set, calls wait for it to complete before answering.
   Completer<void>? gate;
@@ -330,6 +361,7 @@ class FakeAiService implements AiService {
   @override
   Future<AiSummary> summarize(String transcript, {String? name}) async {
     calls.add('summarize');
+    summarized.add(transcript);
     await gate?.future;
     final error = summarizeError;
     if (error != null) {
@@ -337,6 +369,19 @@ class FakeAiService implements AiService {
       throw error;
     }
     return summary;
+  }
+
+  @override
+  Future<String> rewrite(String transcript, String target) async {
+    calls.add('rewrite:$target');
+    rewrites.add((transcript: transcript, target: target));
+    await gate?.future;
+    final error = rewriteError;
+    if (error != null) {
+      rewriteError = null;
+      throw error;
+    }
+    return '[$target] $transcript';
   }
 
   /// The answer's pieces, sent in order.

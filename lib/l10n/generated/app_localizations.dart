@@ -1680,6 +1680,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t download the audio. Check your connection.'**
   String get audioDownloadFailed;
+
+  /// No description provided for @statusRewriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting…'**
+  String get statusRewriting;
+
+  /// No description provided for @rewritingTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting the transcript…'**
+  String get rewritingTranscript;
+
+  /// No description provided for @transcriptScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript writing'**
+  String get transcriptScript;
+
+  /// No description provided for @transcriptScriptDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How transcripts and summaries are written.'**
+  String get transcriptScriptDetail;
+
+  /// No description provided for @scriptAsSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'As spoken'**
+  String get scriptAsSpoken;
+
+  /// No description provided for @scriptAsSpokenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Written the way speech recognition hears it'**
+  String get scriptAsSpokenDetail;
+
+  /// No description provided for @scriptRomanUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'Roman Urdu'**
+  String get scriptRomanUrdu;
+
+  /// No description provided for @scriptRomanUrduDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu in English letters, e.g. \"kal meeting 3 baje hai\"'**
+  String get scriptRomanUrduDetail;
+
+  /// No description provided for @scriptUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu script'**
+  String get scriptUrdu;
+
+  /// No description provided for @scriptUrduDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu in Urdu letters, even when it was heard as Hindi'**
+  String get scriptUrduDetail;
+
+  /// No description provided for @scriptEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English (translated)'**
+  String get scriptEnglish;
+
+  /// No description provided for @scriptEnglishDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated into English'**
+  String get scriptEnglishDetail;
+
+  /// No description provided for @voiceNoteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note · {date}'**
+  String voiceNoteName(String date);
+
+  /// No description provided for @importedVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note added. Transcribing…'**
+  String get importedVoiceNote;
+
+  /// No description provided for @unsupportedAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora can\'t open that file. Share an audio file or voice note.'**
+  String get unsupportedAudio;
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add that voice note.'**
+  String get importFailed;
+
+  /// No description provided for @showOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get showOriginal;
+
+  /// No description provided for @showConverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted'**
+  String get showConverted;
+
+  /// No description provided for @transcribeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe again'**
+  String get transcribeAgain;
 }
 
 class _AppLocalizationsDelegate
