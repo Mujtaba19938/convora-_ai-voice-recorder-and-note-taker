@@ -128,6 +128,9 @@ class RecordPluginRecorderService implements RecorderService {
       // Standard keeps long recordings under the 25 MB AI upload cap.
       bitRate: quality.bitRate,
       sampleRate: quality.sampleRate,
+      // Keep going through brief audio-focus losses (a notification sound,
+      // the lock screen): the plugin would otherwise pause behind our back.
+      audioInterruption: AudioInterruptionMode.none,
       device: device == null
           ? null
           : InputDevice(id: device.id, label: device.label),

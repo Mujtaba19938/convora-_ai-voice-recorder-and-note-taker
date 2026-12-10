@@ -29,7 +29,9 @@ service = (
     '<service\n'
     '            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"\n'
     '            android:foregroundServiceType="microphone|dataSync"\n'
-    '            android:exported="false"/>\n    '
+    '            android:exported="false"\n'
+    # Stop when the app is swiped away from Recents, not when the screen locks.
+    '            android:stopWithTask="true"/>\n    '
 )
 assert s.count('</application>') == 1, 'expected one </application>'
 s = s.replace('</application>', service + '</application>', 1)

@@ -3,6 +3,7 @@ import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,17 @@ void main() {
   late Fakes fakes;
 
   setUp(() => fakes = Fakes());
+
+  test('the service is not stopped when the app leaves the screen', () {
+    // stopWithTask: true makes this plugin stop the service as soon as the
+    // app is no longer visible, so the phone locking cut the recording.
+    PluginBackgroundService();
+    expect(FlutterForegroundTask.foregroundTaskOptions?.stopWithTask, isNull);
+    expect(
+      FlutterForegroundTask.foregroundTaskOptions?.allowAutoRestart,
+      false,
+    );
+  });
 
   group('the notification', () {
     late ProviderContainer container;
@@ -91,6 +103,18 @@ void main() {
           .update(id, (r) => r.copyWith(aiStatus: AiStatus.done));
       await tester.pump(BackgroundKeeper.linger + const Duration(seconds: 1));
       expect(fakes.background.shown, isNull);
+    });
+
+    testWidgets('started again if Android stopped it', (tester) async {
+      open();
+      keeper().track(const RecordingState(status: RecordingStatus.recording));
+      await tester.pump();
+      fakes.background.killBySystem();
+
+      keeper().recheck();
+      await tester.pump();
+      expect(fakes.background.shown?.microphone, isTrue);
+      expect(fakes.background.starts, 2);
     });
 
     testWidgets('a failed start leaves recording alone and tries again', (

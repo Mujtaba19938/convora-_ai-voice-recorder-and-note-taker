@@ -62,6 +62,7 @@ jobs:
           grep -q 'FOREGROUND_SERVICE_MICROPHONE' "$manifest"
           grep -q 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' "$manifest"
           grep -q 'foregroundServiceType="microphone|dataSync"' "$manifest"
+          grep -q 'android:stopWithTask="true"' "$manifest"
 
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which

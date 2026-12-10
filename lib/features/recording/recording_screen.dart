@@ -56,6 +56,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Coming back from system settings: try again if access was granted.
     if (state == AppLifecycleState.resumed) {
+      ref.read(backgroundKeeperProvider.notifier).recheck();
       unawaited(_controller.retryIfBlocked());
     }
   }

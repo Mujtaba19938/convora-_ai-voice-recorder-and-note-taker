@@ -32,6 +32,9 @@ abstract interface class BackgroundService {
 
   Future<void> stop();
 
+  /// Whether Android still runs the service.
+  Future<bool> isRunning();
+
   /// Presses of the notification's Stop button.
   Stream<void> get stopPresses;
 }
@@ -74,7 +77,9 @@ class PluginBackgroundService implements BackgroundService {
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.nothing(),
         allowAutoRestart: false,
-        stopWithTask: true,
+        // Not stopWithTask here: in this plugin it stops the service as soon
+        // as the app leaves the screen, i.e. when the phone locks. Swiping
+        // the app away is handled by the manifest's android:stopWithTask.
       ),
     );
   }
@@ -135,6 +140,9 @@ class PluginBackgroundService implements BackgroundService {
   Future<void> stop() async {
     await FlutterForegroundTask.stopService();
   }
+
+  @override
+  Future<bool> isRunning() => FlutterForegroundTask.isRunningService;
 }
 
 /// No background service (web, desktop): recording works while on screen.
@@ -160,6 +168,9 @@ class NoBackgroundService implements BackgroundService {
   Future<void> stop() async {}
 
   @override
+  Future<bool> isRunning() async => false;
+
+  @override
   Stream<void> get stopPresses => const Stream.empty();
 }
 
@@ -172,6 +183,9 @@ class FakeBackgroundService implements BackgroundService {
   int starts = 0;
   int stops = 0;
   bool failStart = false;
+
+  /// Simulates Android stopping the service on its own.
+  void killBySystem() => shown = null;
 
   /// Simulates a press of the notification's Stop button.
   void pressStop() => _presses.add(null);
@@ -214,6 +228,9 @@ class FakeBackgroundService implements BackgroundService {
     stops++;
     shown = null;
   }
+
+  @override
+  Future<bool> isRunning() async => shown != null;
 
   @override
   Stream<void> get stopPresses => _presses.stream;
@@ -367,6 +384,17 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
 
   /// Called by the recording screen's controller on every change; null when
   /// the screen closes.
+  /// Starts the notification again if Android stopped it, e.g. on coming
+  /// back to the app.
+  void recheck() {
+    _enqueue(() async {
+      if (!_running || await _service.isRunning()) return;
+      _running = false;
+      _last = null;
+      _refresh();
+    });
+  }
+
   void track(RecordingState? recording) {
     if (!ref.mounted) return;
     _recording = recording;
