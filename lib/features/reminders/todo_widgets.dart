@@ -40,8 +40,8 @@ String _format(
   try {
     return pattern(l.localeName).format(at);
   } on Object {
-    // Locale data not loaded yet: English is always there.
-    return pattern('en').format(at);
+    // Locale data not loaded yet: only en_US is built into intl.
+    return pattern('en_US').format(at);
   }
 }
 
