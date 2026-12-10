@@ -3,15 +3,108 @@ import 'dart:async';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
+import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/ai/chat_view.dart';
+import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Summaries of every recording, with work in progress on top.
+/// What the AI tab shows.
+enum AiTabMode { chat, summaries }
+
+class AiTabModeController extends Notifier<AiTabMode> {
+  @override
+  AiTabMode build() => AiTabMode.chat;
+
+  // A method reads better as a tear-off for the segmented button.
+  // ignore: use_setters_to_change_properties
+  void select(AiTabMode mode) => state = mode;
+}
+
+final aiTabModeProvider = NotifierProvider<AiTabModeController, AiTabMode>(
+  AiTabModeController.new,
+);
+
+/// Chat about your recordings, and the summaries of each one.
 class AiTab extends ConsumerWidget {
   const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final mode = ref.watch(aiTabModeProvider);
+    final hasChat = ref.watch(
+      chatProvider.select((c) => c.messages.isNotEmpty || c.streaming),
+    );
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.xl, Space.lg, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text('AI', style: text.headlineMedium),
+                  ),
+                ),
+                if (mode == AiTabMode.chat && hasChat)
+                  CircleIconButton(
+                    icon: Icons.add_comment_outlined,
+                    tooltip: 'New chat',
+                    onPressed: ref.read(chatProvider.notifier).newChat,
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.md,
+              Space.lg,
+              Space.sm,
+            ),
+            child: SegmentedButton<AiTabMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: AiTabMode.chat,
+                  label: Text('Chat'),
+                  icon: Icon(Icons.chat_bubble_outline_rounded),
+                ),
+                ButtonSegment(
+                  value: AiTabMode.summaries,
+                  label: Text('Summaries'),
+                  icon: Icon(Icons.auto_awesome),
+                ),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) =>
+                  ref.read(aiTabModeProvider.notifier).select(s.first),
+            ),
+          ),
+          Expanded(
+            child: switch (mode) {
+              AiTabMode.chat => const ChatView(),
+              AiTabMode.summaries => const _SummariesView(),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every recording's summary, with work in progress on top.
+class _SummariesView extends ConsumerWidget {
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,57 +115,36 @@ class AiTab extends ConsumerWidget {
       ...all.where((r) => r.isProcessing || r.aiStatus == AiStatus.failed),
       ...all.where((r) => r.summary != null && !r.isProcessing),
     ];
-
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: Space.xl),
-            Semantics(
-              header: true,
-              child: Text('AI Summaries', style: text.headlineMedium),
-            ),
-            const SizedBox(height: Space.lg),
-            Expanded(
-              child: items.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.xl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.auto_awesome,
-                              size: 40,
-                              color: tokens.brand,
-                            ),
-                            const SizedBox(height: Space.md),
-                            Text(
-                              'Record something and Convora will '
-                              'transcribe and summarize it.',
-                              textAlign: TextAlign.center,
-                              style: text.bodyMedium?.copyWith(
-                                color: tokens.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 120),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: Space.sm),
-                      itemBuilder: (context, i) => _SummaryCard(items[i]),
-                    ),
-            ),
-          ],
+    if (items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 40, color: tokens.brand),
+              const SizedBox(height: Space.md),
+              Text(
+                'Record something and Convora will '
+                'transcribe and summarize it.',
+                textAlign: TextAlign.center,
+                style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
+              ),
+            ],
+          ),
         ),
+      );
+    }
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(
+        Space.lg,
+        Space.sm,
+        Space.lg,
+        MediaQuery.paddingOf(context).bottom + navPillClearance,
       ),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+      itemBuilder: (context, i) => _SummaryCard(items[i]),
     );
   }
 }

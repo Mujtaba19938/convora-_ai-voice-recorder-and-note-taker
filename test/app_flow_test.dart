@@ -128,7 +128,7 @@ void main() {
     );
   });
 
-  testWidgets('AI tab lists summaries', (tester) async {
+  testWidgets('AI tab lists summaries under Summaries', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.bySemanticsLabel('AI'));
     await tester.pumpAndSettle();
@@ -143,6 +143,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Summaries'));
     await tester.pumpAndSettle();
     expect(find.text('Beta launch plan'), findsOneWidget);
     expect(

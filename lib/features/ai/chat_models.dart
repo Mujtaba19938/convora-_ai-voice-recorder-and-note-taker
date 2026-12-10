@@ -1,0 +1,48 @@
+import 'package:flutter/foundation.dart';
+
+/// Who wrote a chat message.
+enum ChatRole { user, assistant }
+
+/// One message in the chat about the user's recordings.
+@immutable
+class ChatMessage {
+  const new({required this.role, required this.text, required this.at});
+
+  factory fromJson(Map<String, Object?> json) => ChatMessage(
+    role: ChatRole.values.asNameMap()[json['role']] ?? ChatRole.user,
+    text: json['text'] as String? ?? '',
+    at: DateTime.fromMillisecondsSinceEpoch(
+      json['atMs'] as int? ?? 0,
+      isUtc: true,
+    ).toLocal(),
+  );
+
+  final ChatRole role;
+  final String text;
+  final DateTime at;
+
+  bool get isUser => role == ChatRole.user;
+
+  ChatMessage withText(String text) =>
+      ChatMessage(role: role, text: text, at: at);
+
+  Map<String, Object?> toJson() => {
+    'role': role.name,
+    'text': text,
+    'atMs': at.toUtc().millisecondsSinceEpoch,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatMessage &&
+      other.role == role &&
+      other.text == text &&
+      other.at == at;
+
+  @override
+  int get hashCode => Object.hash(role, text, at);
+}
+
+/// The saved part of the chat: what was said and which recording it is
+/// about (null for all of them).
+typedef ChatSnapshot = ({List<ChatMessage> messages, String? scopeId});

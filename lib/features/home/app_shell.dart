@@ -4,6 +4,7 @@ import 'package:convora/features/home/home_screen.dart';
 import 'package:convora/features/library/history_tab.dart';
 import 'package:convora/features/settings/settings_tab.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppTab {
@@ -18,20 +19,34 @@ enum AppTab {
   final IconData icon;
 }
 
+/// The tab the shell shows; other screens can switch it.
+class SelectedTab extends Notifier<AppTab> {
+  @override
+  AppTab build() => AppTab.record;
+
+  // A method reads better as a tear-off for the nav pill.
+  // ignore: use_setters_to_change_properties
+  void select(AppTab tab) => state = tab;
+}
+
+final selectedTabProvider = NotifierProvider<SelectedTab, AppTab>(
+  SelectedTab.new,
+);
+
+/// Room the floating nav pill takes at the bottom of a tab, above the
+/// safe area.
+const double navPillClearance = Space.lg + 60 + Space.sm;
+
 /// Gradient background, tab content and the floating nav pill.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerWidget {
   const new({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
-  AppTab _tab = AppTab.record;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
+    final tab = ref.watch(selectedTabProvider);
+    // The pill would sit on the keyboard; typing doesn't need it.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       extendBody: true,
       body: GradientBackground(
@@ -40,7 +55,7 @@ class _AppShellState extends State<AppShell> {
           children: [
             Positioned.fill(
               child: IndexedStack(
-                index: _tab.index,
+                index: tab.index,
                 children: const [
                   HomeTab(),
                   HistoryTab(),
@@ -49,17 +64,18 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
-              child: Center(
-                child: _NavPill(
-                  selected: _tab,
-                  onSelected: (t) => setState(() => _tab = t),
+            if (!typing)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
+                child: Center(
+                  child: _NavPill(
+                    selected: tab,
+                    onSelected: ref.read(selectedTabProvider.notifier).select,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

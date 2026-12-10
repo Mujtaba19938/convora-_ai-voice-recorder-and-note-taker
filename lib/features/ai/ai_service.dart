@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:convora/core/config.dart';
 import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,57 @@ abstract interface class AiService {
   Future<String> transcribe(String audioPath);
 
   Future<AiSummary> summarize(String transcript, {String? name});
+
+  /// Answers the last user message in [messages] from [recordings], as a
+  /// stream of text pieces. [focused] says the chat is about one recording.
+  Stream<String> chat({
+    required List<ChatMessage> messages,
+    required List<Recording> recordings,
+    required bool focused,
+  });
+}
+
+/// The most recording text sent with one chat question.
+const chatContextBudget = 300000;
+
+/// [recordings] (newest first) as the chat route expects them.
+///
+/// Transcripts go in while they fit in [budget] characters; after that,
+/// older recordings carry their summary only.
+List<Map<String, Object?>> chatRecordingsJson(
+  List<Recording> recordings, {
+  int budget = chatContextBudget,
+}) {
+  var used = 0;
+  final out = <Map<String, Object?>>[];
+  for (final r in recordings) {
+    final summary = r.summary?.toPlainText();
+    final transcript = r.transcript?.trim();
+    used += (summary?.length ?? 0) + r.name.length;
+    final withTranscript =
+        transcript != null &&
+        transcript.isNotEmpty &&
+        used + transcript.length <= budget;
+    if (withTranscript) used += transcript.length;
+    if (used > budget) break;
+    out.add({
+      'name': r.name,
+      'date': chatDate(r.createdAt),
+      'durationMin': (r.duration.inSeconds / 60 * 10).round() / 10,
+      'summary': ?summary,
+      if (withTranscript) 'transcript': transcript,
+    });
+  }
+  return out;
+}
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// A local date and time the model reads easily, e.g. `Tue 2026-12-09 18:40`.
+String chatDate(DateTime at) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${_weekdays[at.weekday - 1]} ${at.year}-${two(at.month)}-'
+      '${two(at.day)} ${two(at.hour)}:${two(at.minute)}';
 }
 
 /// What the user told onboarding, sent along to tune summaries.
@@ -96,6 +149,61 @@ class HttpAiService implements AiService {
     return AiSummary.fromJson(_decode(response));
   }
 
+  @override
+  Stream<String> chat({
+    required List<ChatMessage> messages,
+    required List<Recording> recordings,
+    required bool focused,
+  }) async* {
+    final request = http.Request('POST', _route('chat'))
+      ..headers.addAll({...await _auth(), 'Content-Type': 'application/json'})
+      ..body = jsonEncode({
+        // Date only, so the cached context stays the same all day.
+        'today': chatDate(DateTime.now()).substring(0, 14),
+        'scope': focused ? 'one' : 'all',
+        'messages': [
+          for (final m in messages) {'role': m.role.name, 'content': m.text},
+        ],
+        'recordings': chatRecordingsJson(recordings),
+      });
+    try {
+      final response = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 60));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        _decode(await http.Response.fromStream(response));
+        throw AiServerFailure('Chat failed (${response.statusCode}).');
+      }
+      final lines = response.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .timeout(const Duration(seconds: 90));
+      await for (final line in lines) {
+        if (line.trim().isEmpty) continue;
+        final Object? event;
+        try {
+          event = jsonDecode(line);
+        } on FormatException {
+          throw const AiServerFailure('Unexpected reply.');
+        }
+        if (event is! Map<String, Object?>) continue;
+        if (event['t'] case final String piece) yield piece;
+        if (event['error'] case final Map<String, Object?> error) {
+          throw _failure(error['code'], error['message'], 200);
+        }
+        if (event['done'] == true) return;
+      }
+      // The connection closed before the answer finished.
+      throw const AiNetworkFailure();
+    } on TimeoutException {
+      throw const AiNetworkFailure();
+    } on http.ClientException {
+      throw const AiNetworkFailure();
+    } on SocketException {
+      throw const AiNetworkFailure();
+    }
+  }
+
   Future<Uint8List> _readAudio(String path) async {
     if (kIsWeb) {
       final r = await _send(
@@ -135,19 +243,23 @@ class HttpAiService implements AiService {
       return body;
     }
     final error = body?['error'];
-    final code = error is Map ? error['code'] : null;
-    final message = error is Map ? error['message'] : null;
-    throw switch (code) {
-      'signed_out' => const AiServerFailure('Please sign in again.'),
-      'not_configured' || 'unauthorized' => const AiNotConfigured(),
-      'too_large' => const AiTooLong(),
-      _ => AiServerFailure(
-        message is String
-            ? message
-            : 'AI request failed (${response.statusCode}).',
-      ),
-    };
+    throw _failure(
+      error is Map ? error['code'] : null,
+      error is Map ? error['message'] : null,
+      response.statusCode,
+    );
   }
+
+  AiFailure _failure(Object? code, Object? message, int status) =>
+      switch (code) {
+        'signed_out' => const AiServerFailure('Please sign in again.'),
+        'not_configured' || 'unauthorized' => const AiNotConfigured(),
+        'too_large' when message is String => AiServerFailure(message),
+        'too_large' => const AiTooLong(),
+        _ => AiServerFailure(
+          message is String ? message : 'AI request failed ($status).',
+        ),
+      };
 }
 
 /// Used when the build has no backend configured.
@@ -161,6 +273,13 @@ class UnconfiguredAiService implements AiService {
   @override
   Future<AiSummary> summarize(String transcript, {String? name}) =>
       Future.error(const AiNotConfigured());
+
+  @override
+  Stream<String> chat({
+    required List<ChatMessage> messages,
+    required List<Recording> recordings,
+    required bool focused,
+  }) => Stream.error(const AiNotConfigured());
 }
 
 /// Scripted stand-in for tests.
@@ -204,6 +323,41 @@ class FakeAiService implements AiService {
       throw error;
     }
     return summary;
+  }
+
+  /// The answer's pieces, sent in order.
+  List<String> chatReply = ['Key notes:\n', '• Beta ships Friday'];
+
+  /// Thrown after [chatReply], then cleared.
+  AiFailure? chatError;
+
+  /// What each chat call was asked.
+  final chatRequests =
+      <
+        ({List<ChatMessage> messages, List<Recording> recordings, bool focused})
+      >[];
+
+  @override
+  Stream<String> chat({
+    required List<ChatMessage> messages,
+    required List<Recording> recordings,
+    required bool focused,
+  }) async* {
+    calls.add('chat');
+    chatRequests.add((
+      messages: messages,
+      recordings: recordings,
+      focused: focused,
+    ));
+    await gate?.future;
+    for (final piece in chatReply) {
+      yield piece;
+    }
+    final error = chatError;
+    if (error != null) {
+      chatError = null;
+      throw error;
+    }
   }
 }
 

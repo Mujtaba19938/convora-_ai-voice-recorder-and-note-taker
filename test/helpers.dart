@@ -1,5 +1,6 @@
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 export 'package:convora/core/audio/playback_service.dart'
     show FakePlaybackService;
 export 'package:convora/features/ai/ai_service.dart' show FakeAiService;
+export 'package:convora/features/ai/chat_controller.dart' show InMemoryChatStore;
 export 'package:convora/features/auth/auth_service.dart'
     show AppUser, FakeAuthService;
 export 'package:convora/features/library/recordings_repository.dart'
@@ -56,6 +58,7 @@ class Fakes {
   final playback = FakePlaybackService();
   final ai = FakeAiService();
   final InMemorySettingsStore settings;
+  final chat = InMemoryChatStore();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -67,5 +70,6 @@ class Fakes {
     settingsStoreProvider.overrideWithValue(settings),
     initialSettingsProvider.overrideWithValue(settings.saved),
     authServiceProvider.overrideWithValue(auth),
+    chatStoreProvider.overrideWithValue(chat),
   ];
 }

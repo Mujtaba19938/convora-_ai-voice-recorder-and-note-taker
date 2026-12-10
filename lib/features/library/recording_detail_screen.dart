@@ -4,6 +4,9 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_processor.dart';
+import 'package:convora/features/ai/ai_tab.dart';
+import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/theme/tokens.dart';
@@ -32,6 +35,18 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
     unawaited(Clipboard.setData(ClipboardData(text: value)));
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('$what copied')));
+  }
+
+  /// Opens the AI chat pointed at this recording.
+  void _askAbout(String id) {
+    ref.read(chatProvider.notifier).focusOn(id);
+    ref.read(aiTabModeProvider.notifier).select(AiTabMode.chat);
+    ref.read(selectedTabProvider.notifier).select(AppTab.ai);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
   }
 
   void _retry() =>
@@ -111,6 +126,18 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                         ),
                       },
                     ),
+                    if (chatReadyRecordings([recording]).isNotEmpty) ...[
+                      const SizedBox(height: Space.md),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _askAbout(recording.id),
+                        icon: const Icon(Icons.forum_outlined),
+                        label: const Text('Ask about this recording'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(kMinTap + 8),
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                    ],
                     if (recording.summary == null &&
                         recording.aiStatus == AiStatus.none)
                       Padding(
