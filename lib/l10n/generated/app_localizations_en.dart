@@ -532,7 +532,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'recordings',
       one: 'recording',
     );
-    return 'This permanently deletes $count $_temp0, with their audio, transcripts and summaries.';
+    return 'This permanently deletes $count $_temp0, with their audio, transcripts and summaries, on this device and in your cloud backup.';
   }
 
   @override
@@ -549,7 +549,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutBody =>
-      'Your recordings stay on this device. Sign in again to keep using Convora.';
+      'Your recordings stay on this device and in your cloud backup. Sign in again to keep using Convora.';
 
   @override
   String get signOut => 'Sign out';
@@ -683,7 +683,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'This permanently deletes your Convora account and every recording, transcript and summary on this device.';
+      'This permanently deletes your Convora account and every recording, transcript and summary, on this device and in your cloud backup.';
 
   @override
   String get confirmWithPassword => 'Enter your password to confirm.';
@@ -861,4 +861,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goBack => 'Go back';
+
+  @override
+  String get cloudBackup => 'Cloud backup';
+
+  @override
+  String get backupSynced => 'Your recordings are saved to your account';
+
+  @override
+  String get backupSyncing => 'Backing up…';
+
+  @override
+  String get backupFailed => 'Couldn\'t back up. Tap to try again.';
+
+  @override
+  String get backupOff => 'Off';
+
+  @override
+  String get downloadingAudio => 'Downloading audio';
+
+  @override
+  String get audioDownloadFailed =>
+      'Couldn\'t download the audio. Check your connection.';
 }

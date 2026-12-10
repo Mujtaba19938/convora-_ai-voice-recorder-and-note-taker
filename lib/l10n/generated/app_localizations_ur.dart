@@ -529,7 +529,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String deleteAllBody(int count) {
-    return 'یہ $count ریکارڈنگز کو ان کی آڈیو، ٹرانسکرپٹس اور خلاصوں سمیت مستقل طور پر حذف کر دے گا۔';
+    return 'یہ $count ریکارڈنگز کو ان کی آڈیو، ٹرانسکرپٹس اور خلاصوں سمیت اس ڈیوائس اور آپ کے کلاؤڈ بیک اپ سے مستقل طور پر حذف کر دے گا۔';
   }
 
   @override
@@ -546,7 +546,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get signOutBody =>
-      'آپ کی ریکارڈنگز اسی ڈیوائس پر رہیں گی۔ Convora استعمال کرتے رہنے کے لیے دوبارہ سائن اِن کریں۔';
+      'آپ کی ریکارڈنگز اسی ڈیوائس اور آپ کے کلاؤڈ بیک اپ میں رہیں گی۔ Convora استعمال کرتے رہنے کے لیے دوبارہ سائن اِن کریں۔';
 
   @override
   String get signOut => 'سائن آؤٹ';
@@ -674,7 +674,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'یہ آپ کا Convora اکاؤنٹ اور اس ڈیوائس کی ہر ریکارڈنگ، ٹرانسکرپٹ اور خلاصہ مستقل طور پر حذف کر دے گا۔';
+      'یہ آپ کا Convora اکاؤنٹ اور ہر ریکارڈنگ، ٹرانسکرپٹ اور خلاصہ، اس ڈیوائس اور آپ کے کلاؤڈ بیک اپ سے مستقل طور پر حذف کر دے گا۔';
 
   @override
   String get confirmWithPassword => 'تصدیق کے لیے اپنا پاس ورڈ درج کریں۔';
@@ -852,4 +852,26 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get goBack => 'واپس جائیں';
+
+  @override
+  String get cloudBackup => 'کلاؤڈ بیک اپ';
+
+  @override
+  String get backupSynced => 'آپ کی ریکارڈنگز آپ کے اکاؤنٹ میں محفوظ ہیں';
+
+  @override
+  String get backupSyncing => 'بیک اپ ہو رہا ہے…';
+
+  @override
+  String get backupFailed => 'بیک اپ نہیں ہو سکا۔ دوبارہ کوشش کے لیے ٹیپ کریں۔';
+
+  @override
+  String get backupOff => 'بند';
+
+  @override
+  String get downloadingAudio => 'آڈیو ڈاؤن لوڈ ہو رہی ہے';
+
+  @override
+  String get audioDownloadFailed =>
+      'آڈیو ڈاؤن لوڈ نہیں ہو سکی۔ اپنا کنکشن چیک کریں۔';
 }

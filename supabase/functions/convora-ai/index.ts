@@ -8,19 +8,33 @@
 //        -> { title, overview, keyPoints, actionItems }
 //   POST /convora-ai/chat        JSON { messages, recordings, scope, today? }
 //        -> NDJSON stream: { t } lines, then { done } or { error }
+//   Cloud backup of the signed-in user's recordings:
+//   POST /convora-ai/sync-list    -> { recordings: [{ id, data, hasAudio }] }
+//   POST /convora-ai/sync-put     multipart: "id", "data" (JSON), optional
+//        "audio" -> { ok }
+//   POST /convora-ai/sync-audio   JSON { id } -> { url } (signed, 10 min)
+//   POST /convora-ai/sync-delete  JSON { ids } -> { ok }
+//   POST /convora-ai/sync-purge   deletes everything of the user -> { ok }
 // Errors: { error: { code, message } }
 //
 // Secrets (set in the Supabase dashboard, never in the app):
 //   GROQ_API_KEY, ANTHROPIC_API_KEY
-//   FIREBASE_PROJECT_ID (optional): when set, every request must carry a
-//   Firebase ID token for that project in `X-User-Token`.
+//   FIREBASE_PROJECT_ID (optional): the Firebase project whose ID tokens are
+//   accepted; defaults to Convora's. Every request must carry a valid token
+//   in `X-User-Token`.
 // The app sends the project's publishable key in the `apikey` header.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
+const MAX_BACKUP_AUDIO_BYTES = 50 * 1024 * 1024; // the bucket's file limit
+const MAX_BACKUP_DATA_CHARS = 1_000_000;
+// The Firebase project is public (it ships in the app), so it's no secret.
+const DEFAULT_FIREBASE_PROJECT = "convora-1f685";
+const BUCKET = "recordings";
 const MAX_TRANSCRIPT_CHARS = 400_000;
 const STT_MODEL = "whisper-large-v3-turbo";
 const SUMMARY_MODEL = "claude-opus-5-5";
@@ -46,7 +60,8 @@ type ErrorCode =
   | "stt_failed"
   | "ai_failed"
   | "refused"
-  | "not_found";
+  | "not_found"
+  | "sync_failed";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -91,21 +106,201 @@ const firebaseKeys = createRemoteJWKSet(
   ),
 );
 
-/** Whether the request carries a valid Firebase ID token, when required. */
-async function signedIn(req: Request): Promise<boolean> {
-  const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
-  if (!projectId) return true; // sign-in not enforced yet
+/** The Firebase uid of the signed-in caller, or null. */
+async function userId(req: Request): Promise<string | null> {
+  const projectId = Deno.env.get("FIREBASE_PROJECT_ID") ||
+    DEFAULT_FIREBASE_PROJECT;
   const token = req.headers.get("x-user-token");
-  if (!token) return false;
+  if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, firebaseKeys, {
       issuer: `https://securetoken.google.com/${projectId}`,
       audience: projectId,
     });
-    return typeof payload.sub === "string" && payload.sub.length > 0;
+    const sub = payload.sub;
+    // Firebase uids are at most 128 chars; keep them path-safe.
+    return typeof sub === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(sub)
+      ? sub
+      : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function admin() {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+const RECORDING_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+function audioPath(uid: string, id: string): string {
+  return `${uid}/${id}.m4a`;
+}
+
+async function syncList(uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  const { data, error } = await db
+    .from("recordings")
+    .select("id, data, has_audio")
+    .eq("user_id", uid)
+    .limit(5000);
+  if (error) {
+    console.error(`sync-list failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't load your backup.");
+  }
+  return json({
+    recordings: data.map((r) => ({
+      id: r.id,
+      data: r.data,
+      hasAudio: r.has_audio,
+    })),
+  });
+}
+
+async function syncPut(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > MAX_BACKUP_AUDIO_BYTES + MAX_BACKUP_DATA_CHARS * 4) {
+    return fail(413, "too_large", "Recording is too large to back up.");
+  }
+  let id: string;
+  let data: unknown;
+  let audio: File | null = null;
+  try {
+    const form = await req.formData();
+    const rawId = form.get("id");
+    const rawData = form.get("data");
+    if (typeof rawId !== "string" || !RECORDING_ID.test(rawId)) {
+      return fail(400, "bad_request", "Missing or bad id.");
+    }
+    if (typeof rawData !== "string" || rawData.length > MAX_BACKUP_DATA_CHARS) {
+      return fail(400, "bad_request", "Missing or oversized data.");
+    }
+    id = rawId;
+    data = JSON.parse(rawData);
+    const value = form.get("audio");
+    if (value instanceof File) audio = value;
+  } catch {
+    return fail(400, "bad_request", "Expected multipart form data.");
+  }
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    return fail(400, "bad_request", "Data must be an object.");
+  }
+  if (audio) {
+    if (audio.size === 0 || audio.size > MAX_BACKUP_AUDIO_BYTES) {
+      return fail(413, "too_large", "Recording is too large to back up.");
+    }
+    const { error } = await db.storage.from(BUCKET).upload(
+      audioPath(uid, id),
+      audio,
+      { upsert: true, contentType: "audio/mp4" },
+    );
+    if (error) {
+      console.error(`audio upload failed: ${error.name}`);
+      return fail(502, "sync_failed", "Couldn't back up the audio.");
+    }
+  }
+  const row: Record<string, unknown> = {
+    user_id: uid,
+    id,
+    data,
+    updated_at: new Date().toISOString(),
+  };
+  if (audio) row.has_audio = true;
+  const { error } = await db.from("recordings").upsert(row, {
+    onConflict: "user_id,id",
+  });
+  if (error) {
+    console.error(`sync-put failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't back up the recording.");
+  }
+  return json({ ok: true });
+}
+
+async function syncAudio(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  let id: unknown;
+  try {
+    id = (await req.json())?.id;
+  } catch {
+    return fail(400, "bad_request", "Expected JSON.");
+  }
+  if (typeof id !== "string" || !RECORDING_ID.test(id)) {
+    return fail(400, "bad_request", "Missing or bad id.");
+  }
+  const { data, error } = await db.storage
+    .from(BUCKET)
+    .createSignedUrl(audioPath(uid, id), 600);
+  if (error || !data) return fail(404, "not_found", "No audio for that recording.");
+  return json({ url: data.signedUrl });
+}
+
+async function syncDelete(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  let ids: unknown;
+  try {
+    ids = (await req.json())?.ids;
+  } catch {
+    return fail(400, "bad_request", "Expected JSON.");
+  }
+  if (
+    !Array.isArray(ids) || ids.length === 0 || ids.length > 1000 ||
+    !ids.every((i) => typeof i === "string" && RECORDING_ID.test(i))
+  ) {
+    return fail(400, "bad_request", "Expected ids.");
+  }
+  const remove = await db.storage
+    .from(BUCKET)
+    .remove(ids.map((i: string) => audioPath(uid, i)));
+  if (remove.error) {
+    console.error(`audio delete failed: ${remove.error.name}`);
+    return fail(502, "sync_failed", "Couldn't delete from your backup.");
+  }
+  const { error } = await db
+    .from("recordings")
+    .delete()
+    .eq("user_id", uid)
+    .in("id", ids);
+  if (error) {
+    console.error(`sync-delete failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't delete from your backup.");
+  }
+  return json({ ok: true });
+}
+
+async function syncPurge(uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  for (let round = 0; round < 50; round++) {
+    const { data, error } = await db.storage
+      .from(BUCKET)
+      .list(uid, { limit: 1000 });
+    if (error) {
+      console.error(`purge list failed: ${error.name}`);
+      return fail(502, "sync_failed", "Couldn't delete your backup.");
+    }
+    if (data.length === 0) break;
+    const remove = await db.storage
+      .from(BUCKET)
+      .remove(data.map((f) => `${uid}/${f.name}`));
+    if (remove.error) {
+      console.error(`purge remove failed: ${remove.error.name}`);
+      return fail(502, "sync_failed", "Couldn't delete your backup.");
+    }
+  }
+  const { error } = await db.from("recordings").delete().eq("user_id", uid);
+  if (error) {
+    console.error(`purge failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't delete your backup.");
+  }
+  return json({ ok: true });
 }
 
 async function transcribe(req: Request): Promise<Response> {
@@ -513,9 +708,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "bad_request", "Use POST.");
   if (!authorized(req)) return fail(401, "unauthorized", "Missing or wrong app key.");
-  if (!(await signedIn(req))) {
-    return fail(401, "signed_out", "Please sign in again.");
-  }
+  const uid = await userId(req);
+  if (!uid) return fail(401, "signed_out", "Please sign in again.");
 
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
   try {
@@ -526,6 +720,16 @@ Deno.serve(async (req) => {
         return await summarize(req);
       case "chat":
         return await chat(req);
+      case "sync-list":
+        return await syncList(uid);
+      case "sync-put":
+        return await syncPut(req, uid);
+      case "sync-audio":
+        return await syncAudio(req, uid);
+      case "sync-delete":
+        return await syncDelete(req, uid);
+      case "sync-purge":
+        return await syncPurge(uid);
       default:
         return fail(404, "not_found", "Unknown route.");
     }

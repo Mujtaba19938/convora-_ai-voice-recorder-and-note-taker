@@ -523,7 +523,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String deleteAllBody(int count) {
-    return 'سيؤدي هذا إلى حذف التسجيلات ($count) نهائيًا مع الصوت والنصوص والملخصات.';
+    return 'سيؤدي هذا إلى حذف التسجيلات ($count) نهائيًا مع الصوت والنصوص والملخصات، من هذا الجهاز ومن نسختك الاحتياطية السحابية.';
   }
 
   @override
@@ -540,7 +540,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signOutBody =>
-      'تبقى تسجيلاتك على هذا الجهاز. سجّل الدخول مجددًا لمواصلة استخدام Convora.';
+      'تبقى تسجيلاتك على هذا الجهاز وفي نسختك الاحتياطية السحابية. سجّل الدخول مجددًا لمواصلة استخدام Convora.';
 
   @override
   String get signOut => 'تسجيل الخروج';
@@ -677,7 +677,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'سيؤدي هذا إلى حذف حسابك في Convora وكل تسجيل ونص وملخص على هذا الجهاز نهائيًا.';
+      'سيؤدي هذا إلى حذف حسابك في Convora وكل تسجيل ونص وملخص نهائيًا، من هذا الجهاز ومن نسختك الاحتياطية السحابية.';
 
   @override
   String get confirmWithPassword => 'أدخل كلمة المرور للتأكيد.';
@@ -855,4 +855,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get goBack => 'رجوع';
+
+  @override
+  String get cloudBackup => 'النسخ الاحتياطي السحابي';
+
+  @override
+  String get backupSynced => 'تسجيلاتك محفوظة في حسابك';
+
+  @override
+  String get backupSyncing => 'جارٍ النسخ الاحتياطي…';
+
+  @override
+  String get backupFailed => 'تعذّر النسخ الاحتياطي. اضغط للمحاولة مرة أخرى.';
+
+  @override
+  String get backupOff => 'متوقف';
+
+  @override
+  String get downloadingAudio => 'جارٍ تنزيل الصوت';
+
+  @override
+  String get audioDownloadFailed => 'تعذّر تنزيل الصوت. تحقّق من اتصالك.';
 }

@@ -7,6 +7,7 @@ import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
+import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -158,13 +159,38 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
   }
 }
 
-class _Header extends ConsumerWidget {
+class _Header extends ConsumerStatefulWidget {
   const new({required this.recording});
 
   final Recording recording;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends ConsumerState<_Header> {
+  bool _downloading = false;
+
+  Future<void> _play() async {
+    final playback = ref.read(playbackServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.audioDownloadFailed;
+    setState(() => _downloading = true);
+    try {
+      final path = await ref
+          .read(recordingsProvider.notifier)
+          .ensureAudio(widget.recording.id);
+      if (path != null) await playback.play(path);
+    } on CloudSyncFailure {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recording = widget.recording;
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final playback = ref.watch(playbackServiceProvider);
@@ -190,18 +216,31 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
-        if (path != null)
+        if (_downloading)
+          Semantics(
+            label: context.l10n.downloadingAudio,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.md),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: tokens.brand,
+                ),
+              ),
+            ),
+          )
+        else if (recording.hasAudio)
           ValueListenableBuilder<String?>(
             valueListenable: playback.current,
             builder: (context, current, _) {
-              final playing = current == path;
+              final playing = path != null && current == path;
               return CircleIconButton(
                 icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
                 tooltip: playing ? context.l10n.stop : context.l10n.play,
                 background: tokens.brand,
                 foreground: Colors.white,
-                onPressed: () =>
-                    unawaited(playing ? playback.stop() : playback.play(path)),
+                onPressed: () => unawaited(playing ? playback.stop() : _play()),
               );
             },
           ),

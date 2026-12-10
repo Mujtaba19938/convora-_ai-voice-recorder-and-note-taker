@@ -218,7 +218,7 @@
   "styleActionFocused": "Action-focused",
   "styleActionFocusedDetail": "Decisions, owners and next steps first.",
   "deleteAllTitle": "Delete all recordings?",
-  "deleteAllBody": "This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries.",
+  "deleteAllBody": "This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries, on this device and in your cloud backup.",
   "@deleteAllBody": {
     "placeholders": {
       "count": {
@@ -230,7 +230,7 @@
   "allDeleted": "All recordings deleted",
   "summaryStyle": "Summary style",
   "signOutTitle": "Sign out?",
-  "signOutBody": "Your recordings stay on this device. Sign in again to keep using Convora.",
+  "signOutBody": "Your recordings stay on this device and in your cloud backup. Sign in again to keep using Convora.",
   "signOut": "Sign out",
   "accountDeleted": "Account deleted",
   "signedInAs": "Signed in as",
@@ -290,7 +290,7 @@
   "on": "On",
   "off": "Off",
   "nameHint": "Shown on the Record tab",
-  "deleteAccountWarning": "This permanently deletes your Convora account and every recording, transcript and summary on this device.",
+  "deleteAccountWarning": "This permanently deletes your Convora account and every recording, transcript and summary, on this device and in your cloud backup.",
   "confirmWithPassword": "Enter your password to confirm.",
   "confirmWithGoogle": "Pick your Google account to confirm.",
   "deleteAccountTitle": "Delete your account?",
@@ -399,5 +399,12 @@
   "noAiResults": "No AI results yet.",
   "transcribeAndSummarize": "Transcribe & summarize",
   "recordingDeleted": "This recording was deleted.",
-  "goBack": "Go back"
+  "goBack": "Go back",
+  "cloudBackup": "Cloud backup",
+  "backupSynced": "Your recordings are saved to your account",
+  "backupSyncing": "Backing up…",
+  "backupFailed": "Couldn't back up. Tap to try again.",
+  "backupOff": "Off",
+  "downloadingAudio": "Downloading audio",
+  "audioDownloadFailed": "Couldn't download the audio. Check your connection."
 }

@@ -1054,7 +1054,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAllBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries.'**
+  /// **'This permanently deletes {count} {count, plural, =1{recording} other{recordings}}, with their audio, transcripts and summaries, on this device and in your cloud backup.'**
   String deleteAllBody(int count);
 
   /// No description provided for @deleteAll.
@@ -1084,7 +1084,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutBody.
   ///
   /// In en, this message translates to:
-  /// **'Your recordings stay on this device. Sign in again to keep using Convora.'**
+  /// **'Your recordings stay on this device and in your cloud backup. Sign in again to keep using Convora.'**
   String get signOutBody;
 
   /// No description provided for @signOut.
@@ -1318,7 +1318,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountWarning.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes your Convora account and every recording, transcript and summary on this device.'**
+  /// **'This permanently deletes your Convora account and every recording, transcript and summary, on this device and in your cloud backup.'**
   String get deleteAccountWarning;
 
   /// No description provided for @confirmWithPassword.
@@ -1638,6 +1638,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go back'**
   String get goBack;
+
+  /// No description provided for @cloudBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud backup'**
+  String get cloudBackup;
+
+  /// No description provided for @backupSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recordings are saved to your account'**
+  String get backupSynced;
+
+  /// No description provided for @backupSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get backupSyncing;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t back up. Tap to try again.'**
+  String get backupFailed;
+
+  /// No description provided for @backupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get backupOff;
+
+  /// No description provided for @downloadingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading audio'**
+  String get downloadingAudio;
+
+  /// No description provided for @audioDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the audio. Check your connection.'**
+  String get audioDownloadFailed;
 }
 
 class _AppLocalizationsDelegate

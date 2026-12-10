@@ -5,6 +5,7 @@ import 'package:convora/core/config.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -198,9 +199,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       builder: (_) => _DeleteAccountDialog(
         needsPassword: needsPassword,
         onDelete: (password) async {
+          // Firebase tokens outlive the account briefly; this one lets the
+          // backup be deleted once the account is gone.
+          final token = await auth.idToken();
           await auth.deleteAccount(password);
           unawaited(playback.stop());
-          recordings.removeAll();
+          unawaited(recordings.forgetAccount(token));
           settings.reset();
         },
       ),
@@ -220,6 +224,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final controller = ref.read(settingsProvider.notifier);
     final count = ref.watch(recordingsProvider.select((r) => r.length));
     final usage = ref.watch(storageUsageProvider);
+    final backup = ref.watch(syncStatusProvider);
     final mic = ref.watch(micStatusProvider);
     final l = context.l10n;
 
@@ -385,6 +390,28 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   AsyncError() => l.sizeError,
                   _ => l.measuring,
                 }),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: Icon(switch (backup) {
+                  SyncStatus.failed => Icons.cloud_off_rounded,
+                  SyncStatus.syncing => Icons.cloud_upload_outlined,
+                  _ => Icons.cloud_done_outlined,
+                }),
+                title: Text(l.cloudBackup),
+                subtitle: Text(switch (backup) {
+                  SyncStatus.off => l.backupOff,
+                  SyncStatus.syncing => l.backupSyncing,
+                  SyncStatus.synced => l.backupSynced,
+                  SyncStatus.failed => l.backupFailed,
+                }),
+                onTap: backup == SyncStatus.failed
+                    ? () => unawaited(
+                        ref
+                            .read(recordingsProvider.notifier)
+                            .syncNow(pull: true),
+                      )
+                    : null,
               ),
               const _Divider(),
               ListTile(

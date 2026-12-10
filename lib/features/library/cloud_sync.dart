@@ -1,0 +1,290 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:convora/core/config.dart';
+import 'package:convora/features/auth/auth_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+/// A recording as the cloud backup holds it.
+@immutable
+class CloudRecording {
+  const new({required this.id, required this.data, required this.hasAudio});
+
+  final String id;
+
+  /// The recording's JSON, without local-only fields.
+  final Map<String, Object?> data;
+
+  /// Whether the backup also holds the audio.
+  final bool hasAudio;
+}
+
+/// Why a backup call failed; the next sync tries again.
+final class CloudSyncFailure implements Exception {
+  const new(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'CloudSyncFailure($reason)';
+}
+
+/// The signed-in user's recordings backup.
+///
+/// Every call throws [CloudSyncFailure] when it can't finish.
+abstract interface class CloudSync {
+  Future<List<CloudRecording>> list();
+
+  /// Saves [data] for recording [id], with the audio at [audioPath] if given.
+  Future<void> put(String id, Map<String, Object?> data, {String? audioPath});
+
+  /// Saves the backed-up audio of [id] to [toPath].
+  Future<void> downloadAudio(String id, String toPath);
+
+  Future<void> delete(List<String> ids);
+
+  /// Deletes the whole backup. [token] stands in for the signed-in user's,
+  /// for use right after the account itself was deleted.
+  Future<void> purge({String? token});
+}
+
+/// Talks to the `sync-*` routes of the `convora-ai` Edge Function.
+class HttpCloudSync implements CloudSync {
+  new({
+    required this.baseUrl,
+    required this.apiKey,
+    required this._userToken,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final String apiKey;
+  final Future<String?> Function() _userToken;
+  final http.Client _client;
+
+  Uri _route(String name) =>
+      Uri.parse('$baseUrl/functions/v1/convora-ai/$name');
+
+  Future<Map<String, String>> _auth([String? token]) async {
+    final user = token ?? await _userToken();
+    if (user == null) throw const CloudSyncFailure('signed out');
+    return {
+      'apikey': apiKey,
+      'Authorization': 'Bearer $apiKey',
+      'X-User-Token': user,
+    };
+  }
+
+  Future<Map<String, Object?>> _post(
+    String route,
+    Map<String, Object?> body, {
+    String? token,
+  }) async {
+    final headers = {...await _auth(token), 'Content-Type': 'application/json'};
+    final response = await _guard(
+      () =>
+          _client.post(_route(route), headers: headers, body: jsonEncode(body)),
+      const Duration(seconds: 30),
+    );
+    return _decode(response);
+  }
+
+  @override
+  Future<List<CloudRecording>> list() async {
+    final body = await _post('sync-list', const {});
+    final items = body['recordings'];
+    if (items is! List) throw const CloudSyncFailure('bad reply');
+    return [
+      for (final item in items)
+        if (item case {
+          'id': final String id,
+          'data': final Map<String, Object?> data,
+        })
+          CloudRecording(
+            id: id,
+            data: data,
+            hasAudio: item['hasAudio'] == true,
+          ),
+    ];
+  }
+
+  @override
+  Future<void> put(
+    String id,
+    Map<String, Object?> data, {
+    String? audioPath,
+  }) async {
+    final request = http.MultipartRequest('POST', _route('sync-put'))
+      ..headers.addAll(await _auth())
+      ..fields.addAll({'id': id, 'data': jsonEncode(data)});
+    if (audioPath != null) {
+      request.files.add(await http.MultipartFile.fromPath('audio', audioPath));
+    }
+    final response = await _guard(
+      () => _client.send(request).then(http.Response.fromStream),
+      const Duration(minutes: 5),
+    );
+    _decode(response);
+  }
+
+  @override
+  Future<void> downloadAudio(String id, String toPath) async {
+    final body = await _post('sync-audio', {'id': id});
+    final url = body['url'];
+    if (url is! String) throw const CloudSyncFailure('bad reply');
+    final response = await _guard(
+      () => _client.get(Uri.parse(url)),
+      const Duration(minutes: 5),
+    );
+    if (response.statusCode != 200) {
+      throw CloudSyncFailure('download ${response.statusCode}');
+    }
+    final file = File(toPath);
+    final tmp = File('$toPath.part');
+    await tmp.parent.create(recursive: true);
+    await tmp.writeAsBytes(response.bodyBytes);
+    await tmp.rename(file.path);
+  }
+
+  @override
+  Future<void> delete(List<String> ids) async {
+    // The server takes at most 1000 at a time.
+    for (var i = 0; i < ids.length; i += 1000) {
+      final end = i + 1000 < ids.length ? i + 1000 : ids.length;
+      await _post('sync-delete', {'ids': ids.sublist(i, end)});
+    }
+  }
+
+  @override
+  Future<void> purge({String? token}) async {
+    await _post('sync-purge', const {}, token: token);
+  }
+
+  Future<http.Response> _guard(
+    Future<http.Response> Function() call,
+    Duration timeout,
+  ) async {
+    try {
+      return await call().timeout(timeout);
+    } on TimeoutException {
+      throw const CloudSyncFailure('timeout');
+    } on http.ClientException catch (e) {
+      throw CloudSyncFailure('network: ${e.message}');
+    } on SocketException catch (e) {
+      throw CloudSyncFailure('network: ${e.message}');
+    }
+  }
+
+  Map<String, Object?> _decode(http.Response response) {
+    Object? body;
+    try {
+      body = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      body = null;
+    }
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        body is Map<String, Object?>) {
+      return body;
+    }
+    final code = body is Map && body['error'] is Map
+        ? (body['error'] as Map)['code']
+        : null;
+    throw CloudSyncFailure('HTTP ${response.statusCode} ${code ?? ''}'.trim());
+  }
+}
+
+/// In-memory backup for tests.
+class FakeCloudSync implements CloudSync {
+  /// What the backup holds, by recording id.
+  final records = <String, CloudRecording>{};
+
+  /// Audio paths uploaded, in order.
+  final uploadedAudio = <String>[];
+
+  /// Paths audio was downloaded to, in order.
+  final downloads = <String>[];
+
+  /// Tokens passed to [purge].
+  final purges = <String?>[];
+
+  /// While true, every call fails.
+  bool offline = false;
+
+  void _check() {
+    if (offline) throw const CloudSyncFailure('offline');
+  }
+
+  @override
+  Future<List<CloudRecording>> list() async {
+    _check();
+    return records.values.toList();
+  }
+
+  @override
+  Future<void> put(
+    String id,
+    Map<String, Object?> data, {
+    String? audioPath,
+  }) async {
+    _check();
+    if (audioPath != null) uploadedAudio.add(audioPath);
+    records[id] = CloudRecording(
+      id: id,
+      data: data,
+      hasAudio: audioPath != null || (records[id]?.hasAudio ?? false),
+    );
+  }
+
+  @override
+  Future<void> downloadAudio(String id, String toPath) async {
+    _check();
+    if (records[id]?.hasAudio != true) {
+      throw const CloudSyncFailure('no audio');
+    }
+    downloads.add(toPath);
+  }
+
+  @override
+  Future<void> delete(List<String> ids) async {
+    _check();
+    ids.forEach(records.remove);
+  }
+
+  @override
+  Future<void> purge({String? token}) async {
+    _check();
+    purges.add(token);
+    records.clear();
+  }
+}
+
+/// The backup, or null when this build has no backend.
+final cloudSyncProvider = Provider<CloudSync?>(
+  (ref) => AppConfig.hasBackend
+      ? HttpCloudSync(
+          baseUrl: AppConfig.supabaseUrl,
+          apiKey: AppConfig.supabaseKey,
+          userToken: () => ref.read(authServiceProvider).idToken(),
+        )
+      : null,
+);
+
+/// How the backup is doing, for Settings.
+enum SyncStatus { off, syncing, synced, failed }
+
+class SyncStatusNotifier extends Notifier<SyncStatus> {
+  @override
+  SyncStatus build() => SyncStatus.off;
+
+  // A plain setter would read as a field; this is a state change.
+  // ignore: use_setters_to_change_properties
+  void set(SyncStatus status) => state = status;
+}
+
+final syncStatusProvider = NotifierProvider<SyncStatusNotifier, SyncStatus>(
+  SyncStatusNotifier.new,
+);

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/cloud_sync.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,6 +21,7 @@ class Recording {
     this.summary,
     this.aiStatus = AiStatus.none,
     this.aiError,
+    this.audioInCloud = false,
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -38,8 +41,18 @@ class Recording {
           : null,
       aiStatus: AiStatus.values.asNameMap()[json['aiStatus']] ?? AiStatus.none,
       aiError: json['aiError'] as String?,
+      audioInCloud: json['audioInCloud'] == true,
     );
   }
+
+  /// A recording restored from the backup: its audio stays in the cloud
+  /// until it's played.
+  factory fromCloud(CloudRecording cloud) => Recording.fromJson({
+    ...cloud.data,
+    'id': cloud.id,
+    'filePath': null,
+    'audioInCloud': cloud.hasAudio,
+  });
 
   final String id;
   final String name;
@@ -56,6 +69,12 @@ class Recording {
   /// Why the last AI attempt failed, when [aiStatus] is failed.
   final String? aiError;
 
+  /// Whether the cloud backup holds this recording's audio.
+  final bool audioInCloud;
+
+  /// Whether there's audio to play, here or in the backup.
+  bool get hasAudio => filePath != null || audioInCloud;
+
   /// Whether transcription or summarizing is running.
   bool get isProcessing =>
       aiStatus == AiStatus.transcribing || aiStatus == AiStatus.summarizing;
@@ -67,12 +86,15 @@ class Recording {
     AiStatus? aiStatus,
     String? aiError,
     bool clearError = false,
+    String? filePath,
+    bool? audioInCloud,
   }) => Recording(
     id: id,
     name: name ?? this.name,
     duration: duration,
     createdAt: createdAt,
-    filePath: filePath,
+    filePath: filePath ?? this.filePath,
+    audioInCloud: audioInCloud ?? this.audioInCloud,
     transcript: transcript ?? this.transcript,
     summary: summary ?? this.summary,
     aiStatus: aiStatus ?? this.aiStatus,
@@ -89,6 +111,52 @@ class Recording {
     'summary': summary?.toJson(),
     'aiStatus': aiStatus.name,
     'aiError': aiError,
+    'audioInCloud': audioInCloud,
+  };
+
+  /// What the backup keeps: everything but this device's file details.
+  Map<String, Object?> toCloudJson() => toJson()
+    ..remove('filePath')
+    ..remove('audioInCloud')
+    ..remove('id');
+}
+
+/// What still has to reach the backup, and whose recordings these are.
+@immutable
+class SyncState {
+  const new({this.owner, this.dirty = const {}, this.deleted = const {}});
+
+  factory fromJson(Map<String, Object?> json) => SyncState(
+    owner: json['owner'] as String?,
+    dirty: {...(json['dirty'] as List<Object?>? ?? const []).cast<String>()},
+    deleted: {
+      ...(json['deleted'] as List<Object?>? ?? const []).cast<String>(),
+    },
+  );
+
+  /// The account the local recordings belong to; null before any sign-in.
+  final String? owner;
+
+  /// Recordings changed since they were last backed up.
+  final Set<String> dirty;
+
+  /// Recordings deleted here but maybe not yet from the backup.
+  final Set<String> deleted;
+
+  SyncState copyWith({
+    String? owner,
+    Set<String>? dirty,
+    Set<String>? deleted,
+  }) => SyncState(
+    owner: owner ?? this.owner,
+    dirty: dirty ?? this.dirty,
+    deleted: deleted ?? this.deleted,
+  );
+
+  Map<String, Object?> toJson() => {
+    'owner': owner,
+    'dirty': [...dirty],
+    'deleted': [...deleted],
   };
 }
 
@@ -113,6 +181,16 @@ abstract interface class RecordingsStore {
 
   /// Total size in bytes of the audio files that exist among [paths].
   Future<int> audioBytes(Iterable<String> paths);
+
+  Future<SyncState> loadSync();
+  Future<void> saveSync(SyncState sync);
+
+  /// Whether the audio file at [path] is still there.
+  Future<bool> audioExists(String path);
+
+  /// Where to keep the audio of recording [id] when it comes back from the
+  /// backup.
+  Future<String> restoredAudioPath(String id);
 }
 
 /// Keeps nothing between launches: used on web and in tests.
@@ -138,6 +216,24 @@ class InMemoryRecordingsStore implements RecordingsStore {
   @override
   Future<int> audioBytes(Iterable<String> paths) async =>
       paths.length * bytesPerFile;
+
+  SyncState sync = const SyncState();
+
+  @override
+  Future<SyncState> loadSync() async => sync;
+
+  @override
+  Future<void> saveSync(SyncState sync) async => this.sync = sync;
+
+  /// Audio paths that count as present; null means all of them.
+  Set<String>? existingAudio;
+
+  @override
+  Future<bool> audioExists(String path) async =>
+      existingAudio?.contains(path) ?? true;
+
+  @override
+  Future<String> restoredAudioPath(String id) async => '/restored/$id.m4a';
 }
 
 /// `recordings.json` in the app documents folder, next to the audio files.
@@ -181,6 +277,39 @@ class FileRecordingsStore implements RecordingsStore {
   }
 
   @override
+  Future<SyncState> loadSync() async {
+    final docs = await getApplicationDocumentsDirectory();
+    final file = File('${docs.path}/recordings_sync.json');
+    if (!file.existsSync()) return const SyncState();
+    try {
+      return SyncState.fromJson(
+        jsonDecode(await file.readAsString()) as Map<String, Object?>,
+      );
+    } on FormatException catch (e, st) {
+      debugPrint('recordings_sync.json unreadable, ignoring: $e\n$st');
+      return const SyncState();
+    }
+  }
+
+  @override
+  Future<void> saveSync(SyncState sync) async {
+    final docs = await getApplicationDocumentsDirectory();
+    final file = File('${docs.path}/recordings_sync.json');
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode(sync.toJson()));
+    await tmp.rename(file.path);
+  }
+
+  @override
+  Future<bool> audioExists(String path) async => File(path).existsSync();
+
+  @override
+  Future<String> restoredAudioPath(String id) async {
+    final docs = await getApplicationDocumentsDirectory();
+    return '${docs.path}/recordings/restored_$id.m4a';
+  }
+
+  @override
   Future<int> audioBytes(Iterable<String> paths) async {
     var total = 0;
     for (final path in paths) {
@@ -196,19 +325,30 @@ final recordingsStoreProvider = Provider<RecordingsStore>(
 );
 
 /// Saved recordings, newest first: the single write path for the list.
+///
+/// Every change is also queued for the signed-in user's cloud backup, and
+/// signing in pulls the backup back in, so recordings survive a reinstall.
 class RecordingsRepository extends Notifier<List<Recording>> {
   RecordingsStore get _store => ref.read(recordingsStoreProvider);
   Future<void> _pending = Future.value();
 
+  SyncState _sync = const SyncState();
+  bool _loaded = false;
+  bool _syncing = false;
+  bool _again = false;
+  bool _pullWanted = false;
+
   @override
   List<Recording> build() {
+    ref.listen(authProvider, (_, user) => unawaited(_onUser(user)));
     unawaited(_load());
     return const [];
   }
 
   Future<void> _load() async {
+    final (stored, sync) = await (_store.load(), _store.loadSync()).wait;
     final loaded = [
-      for (final r in await _store.load())
+      for (final r in stored)
         // Work that was running when the app was killed won't resume.
         if (r.isProcessing)
           r.copyWith(aiStatus: AiStatus.failed, aiError: 'Interrupted.')
@@ -216,10 +356,187 @@ class RecordingsRepository extends Notifier<List<Recording>> {
           r,
     ];
     if (!ref.mounted) return;
-    // Keep anything added while loading.
+    // Keep anything added (and queued) while loading.
     final ids = {for (final r in state) r.id};
     state = [...state, ...loaded.where((r) => !ids.contains(r.id))]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _sync = sync.copyWith(
+      dirty: {...sync.dirty, ..._sync.dirty},
+      deleted: {...sync.deleted, ..._sync.deleted},
+    );
+    _loaded = true;
+    await _onUser(ref.read(authProvider));
+  }
+
+  /// Adopts the signed-in [user]'s backup: another account's recordings
+  /// leave this device first, and recordings from before any sign-in join
+  /// this account.
+  Future<void> _onUser(AppUser? user) async {
+    if (!_loaded || user == null || !ref.mounted) return;
+    if (_sync.owner != user.id) {
+      if (_sync.owner != null) {
+        _wipeLocal();
+        _sync = SyncState(owner: user.id);
+      } else {
+        _sync = _sync.copyWith(
+          owner: user.id,
+          dirty: {..._sync.dirty, for (final r in state) r.id},
+        );
+      }
+      _saveSync();
+    }
+    await _syncNow(pull: true);
+  }
+
+  /// Backs up what changed, and with [pull] fetches the backup first.
+  /// Failures are left for the next change, sign-in or launch to retry.
+  Future<void> syncNow({bool pull = false}) => _syncNow(pull: pull);
+
+  Future<void> _syncNow({bool pull = false}) async {
+    _pullWanted |= pull;
+    if (_syncing) {
+      _again = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _again = false;
+        await _syncOnce();
+      } while (_again && ref.mounted);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    if (!_loaded || !ref.mounted) return;
+    final cloud = ref.read(cloudSyncProvider);
+    final user = ref.read(authProvider);
+    final status = ref.read(syncStatusProvider.notifier);
+    if (cloud == null || user == null || user.id != _sync.owner) {
+      status.set(SyncStatus.off);
+      return;
+    }
+    status.set(SyncStatus.syncing);
+    try {
+      if (_pullWanted) {
+        await _pull(cloud);
+        _pullWanted = false;
+      }
+      if (_sync.deleted.isNotEmpty) {
+        final ids = [..._sync.deleted];
+        await cloud.delete(ids);
+        _sync = _sync.copyWith(deleted: _sync.deleted.difference(ids.toSet()));
+        _saveSync();
+      }
+      for (final id in [..._sync.dirty]) {
+        if (!ref.mounted || user.id != _sync.owner) return;
+        final r = byId(id);
+        if (r == null) {
+          _sync = _sync.copyWith(dirty: {..._sync.dirty}..remove(id));
+          _saveSync();
+          continue;
+        }
+        // Back it up once the AI work has finished.
+        if (r.isProcessing) continue;
+        final path = r.filePath;
+        final withAudio =
+            !kIsWeb &&
+            !r.audioInCloud &&
+            path != null &&
+            await _store.audioExists(path);
+        await cloud.put(
+          id,
+          r.toCloudJson(),
+          audioPath: withAudio ? path : null,
+        );
+        if (!ref.mounted) return;
+        if (withAudio) _replace(id, (r) => r.copyWith(audioInCloud: true));
+        // A change made during the upload goes up next round.
+        final now = byId(id);
+        if (now == null ||
+            jsonEncode(now.toCloudJson()) == jsonEncode(r.toCloudJson())) {
+          _sync = _sync.copyWith(dirty: {..._sync.dirty}..remove(id));
+          _saveSync();
+        }
+      }
+      if (ref.mounted) {
+        status.set(
+          _sync.dirty.any((id) => byId(id)?.isProcessing == false)
+              ? SyncStatus.syncing
+              : SyncStatus.synced,
+        );
+      }
+    } on CloudSyncFailure catch (e) {
+      debugPrint('Backup failed: ${e.reason}');
+      if (ref.mounted) status.set(SyncStatus.failed);
+    }
+  }
+
+  /// Adds recordings only the backup has; keeps local ones as they are.
+  Future<void> _pull(CloudSync cloud) async {
+    final remote = await cloud.list();
+    if (!ref.mounted) return;
+    final local = {for (final r in state) r.id: r};
+    final remoteIds = <String>{};
+    final added = <Recording>[];
+    for (final c in remote) {
+      remoteIds.add(c.id);
+      if (_sync.deleted.contains(c.id)) continue;
+      final mine = local[c.id];
+      if (mine == null) {
+        try {
+          final r = Recording.fromCloud(c);
+          added.add(
+            r.isProcessing
+                ? r.copyWith(aiStatus: AiStatus.failed, aiError: 'Interrupted.')
+                : r,
+          );
+        } on Object catch (e) {
+          // One malformed entry must not stop the rest from coming back.
+          debugPrint('Skipping backup entry ${c.id}: $e');
+        }
+      } else if (mine.audioInCloud != c.hasAudio) {
+        _replace(c.id, (r) => r.copyWith(audioInCloud: c.hasAudio));
+      }
+    }
+    // Anything here that the backup lacks goes (back) up.
+    final missing = {
+      for (final r in state)
+        if (!remoteIds.contains(r.id)) r.id,
+    };
+    for (final id in missing) {
+      _replace(id, (r) => r.copyWith(audioInCloud: false));
+    }
+    if (missing.isNotEmpty) {
+      _sync = _sync.copyWith(dirty: {..._sync.dirty, ...missing});
+      _saveSync();
+    }
+    if (added.isNotEmpty) {
+      state = [...state, ...added]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      _persist();
+    }
+  }
+
+  /// The playable audio of [id], downloading it from the backup when it
+  /// isn't on this device; null when there's none.
+  ///
+  /// Throws [CloudSyncFailure] when the download fails.
+  Future<String?> ensureAudio(String id) async {
+    final r = byId(id);
+    if (r == null) return null;
+    final path = r.filePath;
+    if (path != null && (kIsWeb || await _store.audioExists(path))) {
+      return path;
+    }
+    final cloud = ref.read(cloudSyncProvider);
+    if (!r.audioInCloud || cloud == null) return null;
+    final target = await _store.restoredAudioPath(id);
+    await cloud.downloadAudio(id, target);
+    if (ref.mounted) _replace(id, (r) => r.copyWith(filePath: target));
+    return target;
   }
 
   /// Adds a recording and returns its id.
@@ -242,6 +559,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
       ...state,
     ];
     _persist();
+    _changed(id);
     return id;
   }
 
@@ -255,11 +573,8 @@ class RecordingsRepository extends Notifier<List<Recording>> {
   /// Replaces the recording [id] with `change(recording)`; no-op if it's gone.
   void update(String id, Recording Function(Recording r) change) {
     if (byId(id) == null) return;
-    state = [
-      for (final r in state)
-        if (r.id == id) change(r) else r,
-    ];
-    _persist();
+    _replace(id, change);
+    _changed(id);
   }
 
   void remove(String id) {
@@ -272,15 +587,32 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     for (final r in removed) {
       if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
     }
+    _deletedHere([id]);
   }
 
-  /// Deletes every recording and its audio.
+  /// Deletes every recording and its audio, here and in the backup.
   void removeAll() {
-    final removed = state;
-    state = const [];
-    _persist();
-    for (final r in removed) {
-      if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
+    final ids = [for (final r in state) r.id];
+    _wipeLocal();
+    _deletedHere(ids);
+  }
+
+  /// After the account was deleted: deletes its backup with [token] (taken
+  /// before the deletion) and forgets its recordings on this device.
+  Future<void> forgetAccount(String? token) async {
+    _wipeLocal();
+    _sync = const SyncState();
+    _saveSync();
+    ref.read(syncStatusProvider.notifier).set(SyncStatus.off);
+    final cloud = ref.read(cloudSyncProvider);
+    if (cloud == null || token == null) return;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        await cloud.purge(token: token);
+        return;
+      } on CloudSyncFailure catch (e) {
+        debugPrint('Deleting the backup failed: ${e.reason}');
+      }
     }
   }
 
@@ -288,7 +620,46 @@ class RecordingsRepository extends Notifier<List<Recording>> {
   Future<void> deleteOrphanAudio(String path) => _store.deleteAudio(path);
 
   /// Waits for queued writes; for tests.
-  Future<void> flush() => _pending;
+  Future<void> flush() async {
+    while (_syncing) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await _pending;
+  }
+
+  void _replace(String id, Recording Function(Recording r) change) {
+    state = [
+      for (final r in state)
+        if (r.id == id) change(r) else r,
+    ];
+    _persist();
+  }
+
+  void _changed(String id) {
+    _sync = _sync.copyWith(dirty: {..._sync.dirty, id});
+    _saveSync();
+    unawaited(_syncNow());
+  }
+
+  void _deletedHere(List<String> ids) {
+    if (ids.isEmpty) return;
+    _sync = _sync.copyWith(
+      dirty: _sync.dirty.difference(ids.toSet()),
+      deleted: {..._sync.deleted, ...ids},
+    );
+    _saveSync();
+    unawaited(_syncNow());
+  }
+
+  /// Removes every recording and its audio from this device only.
+  void _wipeLocal() {
+    final removed = state;
+    state = const [];
+    _persist();
+    for (final r in removed) {
+      if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
+    }
+  }
 
   void _persist() {
     final snapshot = state;
@@ -298,6 +669,16 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         .catchError(
           (Object e, StackTrace st) =>
               debugPrint('Saving recordings failed: $e\n$st'),
+        );
+  }
+
+  void _saveSync() {
+    final snapshot = _sync;
+    _pending = _pending
+        .then((_) => _store.saveSync(snapshot))
+        .catchError(
+          (Object e, StackTrace st) =>
+              debugPrint('Saving backup state failed: $e\n$st'),
         );
   }
 }
