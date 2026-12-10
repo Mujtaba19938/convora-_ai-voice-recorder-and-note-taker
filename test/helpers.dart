@@ -5,6 +5,7 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
+import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
@@ -79,6 +80,7 @@ class Fakes {
   final backgroundPermissions = FakeBackgroundPermissions();
   final reminders = FakeReminderScheduler();
   final todos = InMemoryManualTodosStore();
+  final share = FakeShareService();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -98,5 +100,6 @@ class Fakes {
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
     reminderSchedulerProvider.overrideWithValue(reminders),
     manualTodosStoreProvider.overrideWithValue(todos),
+    shareServiceProvider.overrideWithValue(share),
   ];
 }

@@ -1265,4 +1265,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tapLineToPlay => 'Tap a line to play it.';
+
+  @override
+  String get exportShare => 'Export or share';
+
+  @override
+  String get exportInclude => 'Include';
+
+  @override
+  String get exportBoth => 'Both';
+
+  @override
+  String get exportFormat => 'Format';
+
+  @override
+  String get formatPdf => 'PDF';
+
+  @override
+  String get formatWord => 'Word';
+
+  @override
+  String get formatText => 'Text';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get shareAudio => 'Share the audio';
+
+  @override
+  String get exportFailed => 'Couldn\'t make the file. Please try again.';
 }

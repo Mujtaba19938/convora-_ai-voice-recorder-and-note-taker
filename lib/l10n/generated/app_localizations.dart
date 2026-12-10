@@ -2334,6 +2334,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a line to play it.'**
   String get tapLineToPlay;
+
+  /// No description provided for @exportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Export or share'**
+  String get exportShare;
+
+  /// No description provided for @exportInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Include'**
+  String get exportInclude;
+
+  /// No description provided for @exportBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get exportBoth;
+
+  /// No description provided for @exportFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get exportFormat;
+
+  /// No description provided for @formatPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get formatPdf;
+
+  /// No description provided for @formatWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word'**
+  String get formatWord;
+
+  /// No description provided for @formatText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get formatText;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @shareAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the audio'**
+  String get shareAudio;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the file. Please try again.'**
+  String get exportFailed;
 }
 
 class _AppLocalizationsDelegate

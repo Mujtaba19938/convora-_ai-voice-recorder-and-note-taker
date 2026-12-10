@@ -372,5 +372,15 @@
   "starredEmpty": "لا توجد تسجيلات مميّزة بعد. ميّز تسجيلًا بنجمة لتجده هنا بسرعة.",
   "recordingActions": "إجراءات أخرى",
   "playFrom": "تشغيل من {time}",
-  "tapLineToPlay": "اضغط على سطر لتشغيله."
+  "tapLineToPlay": "اضغط على سطر لتشغيله.",
+  "exportShare": "تصدير أو مشاركة",
+  "exportInclude": "تضمين",
+  "exportBoth": "كلاهما",
+  "exportFormat": "الصيغة",
+  "formatPdf": "PDF",
+  "formatWord": "Word",
+  "formatText": "نص",
+  "share": "مشاركة",
+  "shareAudio": "مشاركة الصوت",
+  "exportFailed": "تعذّر إنشاء الملف. حاول مرة أخرى."
 }

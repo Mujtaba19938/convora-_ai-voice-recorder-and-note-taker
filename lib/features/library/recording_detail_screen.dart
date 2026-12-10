@@ -8,6 +8,7 @@ import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/cloud_sync.dart';
+import 'package:convora/features/library/export_sheet.dart';
 import 'package:convora/features/library/highlighted_text.dart';
 import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -147,6 +148,15 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                           onPressed: () => context.pop(),
                         ),
                         const Spacer(),
+                        if (canExport(recording)) ...[
+                          CircleIconButton(
+                            icon: Icons.ios_share_rounded,
+                            tooltip: context.l10n.exportShare,
+                            onPressed: () =>
+                                unawaited(showExportSheet(context, recording)),
+                          ),
+                          const SizedBox(width: Space.sm),
+                        ],
                         CircleIconButton(
                           icon: recording.starred
                               ? Icons.star_rounded

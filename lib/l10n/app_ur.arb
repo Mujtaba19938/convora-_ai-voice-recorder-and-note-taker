@@ -372,5 +372,15 @@
   "starredEmpty": "ابھی کوئی ستارے والی ریکارڈنگ نہیں۔ کسی پر ستارہ لگائیں تاکہ وہ یہاں جلدی ملے۔",
   "recordingActions": "مزید اختیارات",
   "playFrom": "{time} سے چلائیں",
-  "tapLineToPlay": "کوئی لائن چلانے کے لیے اسے ٹیپ کریں۔"
+  "tapLineToPlay": "کوئی لائن چلانے کے لیے اسے ٹیپ کریں۔",
+  "exportShare": "ایکسپورٹ یا شیئر کریں",
+  "exportInclude": "شامل کریں",
+  "exportBoth": "دونوں",
+  "exportFormat": "فارمیٹ",
+  "formatPdf": "PDF",
+  "formatWord": "Word",
+  "formatText": "ٹیکسٹ",
+  "share": "شیئر کریں",
+  "shareAudio": "آڈیو شیئر کریں",
+  "exportFailed": "فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔"
 }

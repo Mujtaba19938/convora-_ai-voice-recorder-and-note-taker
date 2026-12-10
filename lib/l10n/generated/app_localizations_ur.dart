@@ -1252,4 +1252,34 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get tapLineToPlay => 'کوئی لائن چلانے کے لیے اسے ٹیپ کریں۔';
+
+  @override
+  String get exportShare => 'ایکسپورٹ یا شیئر کریں';
+
+  @override
+  String get exportInclude => 'شامل کریں';
+
+  @override
+  String get exportBoth => 'دونوں';
+
+  @override
+  String get exportFormat => 'فارمیٹ';
+
+  @override
+  String get formatPdf => 'PDF';
+
+  @override
+  String get formatWord => 'Word';
+
+  @override
+  String get formatText => 'ٹیکسٹ';
+
+  @override
+  String get share => 'شیئر کریں';
+
+  @override
+  String get shareAudio => 'آڈیو شیئر کریں';
+
+  @override
+  String get exportFailed => 'فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔';
 }

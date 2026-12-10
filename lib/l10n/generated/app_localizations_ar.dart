@@ -1257,4 +1257,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tapLineToPlay => 'اضغط على سطر لتشغيله.';
+
+  @override
+  String get exportShare => 'تصدير أو مشاركة';
+
+  @override
+  String get exportInclude => 'تضمين';
+
+  @override
+  String get exportBoth => 'كلاهما';
+
+  @override
+  String get exportFormat => 'الصيغة';
+
+  @override
+  String get formatPdf => 'PDF';
+
+  @override
+  String get formatWord => 'Word';
+
+  @override
+  String get formatText => 'نص';
+
+  @override
+  String get share => 'مشاركة';
+
+  @override
+  String get shareAudio => 'مشاركة الصوت';
+
+  @override
+  String get exportFailed => 'تعذّر إنشاء الملف. حاول مرة أخرى.';
 }

@@ -653,5 +653,15 @@
       }
     }
   },
-  "tapLineToPlay": "Tap a line to play it."
+  "tapLineToPlay": "Tap a line to play it.",
+  "exportShare": "Export or share",
+  "exportInclude": "Include",
+  "exportBoth": "Both",
+  "exportFormat": "Format",
+  "formatPdf": "PDF",
+  "formatWord": "Word",
+  "formatText": "Text",
+  "share": "Share",
+  "shareAudio": "Share the audio",
+  "exportFailed": "Couldn't make the file. Please try again."
 }
