@@ -382,5 +382,14 @@
   "formatText": "نص",
   "share": "مشاركة",
   "shareAudio": "مشاركة الصوت",
-  "exportFailed": "تعذّر إنشاء الملف. حاول مرة أخرى."
+  "exportFailed": "تعذّر إنشاء الملف. حاول مرة أخرى.",
+  "sectionSecurity": "الأمان",
+  "appLock": "قفل التطبيق",
+  "appLockDetail": "اطلب بصمتك أو وجهك أو قفل الشاشة عند فتح Convora.",
+  "lockedTitle": "Convora مقفل",
+  "lockedBody": "تبقى تسجيلاتك خاصة حتى تفتح القفل.",
+  "unlock": "فتح القفل",
+  "unlockReason": "افتح Convora",
+  "confirmLockReason": "أكّد هويتك لتشغيل قفل التطبيق",
+  "needScreenLock": "اضبط قفل الشاشة على هاتفك أولًا."
 }

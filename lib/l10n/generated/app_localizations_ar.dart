@@ -1287,4 +1287,32 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exportFailed => 'تعذّر إنشاء الملف. حاول مرة أخرى.';
+
+  @override
+  String get sectionSecurity => 'الأمان';
+
+  @override
+  String get appLock => 'قفل التطبيق';
+
+  @override
+  String get appLockDetail =>
+      'اطلب بصمتك أو وجهك أو قفل الشاشة عند فتح Convora.';
+
+  @override
+  String get lockedTitle => 'Convora مقفل';
+
+  @override
+  String get lockedBody => 'تبقى تسجيلاتك خاصة حتى تفتح القفل.';
+
+  @override
+  String get unlock => 'فتح القفل';
+
+  @override
+  String get unlockReason => 'افتح Convora';
+
+  @override
+  String get confirmLockReason => 'أكّد هويتك لتشغيل قفل التطبيق';
+
+  @override
+  String get needScreenLock => 'اضبط قفل الشاشة على هاتفك أولًا.';
 }

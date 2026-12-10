@@ -12,7 +12,7 @@ void main() {
 
   Future<void> pumpApp(WidgetTester tester) async {
     // Tall enough that the whole Settings list is on screen.
-    tester.view.physicalSize = const Size(390, 2800);
+    tester.view.physicalSize = const Size(390, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

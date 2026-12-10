@@ -6,6 +6,7 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
@@ -139,7 +140,9 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
       themeAnimationDuration: Duration.zero,
       routerConfig: _router,
       builder: (context, child) {
-        Widget content = ThemeReveal(child: child ?? const SizedBox.shrink());
+        Widget content = AppLockGate(
+          child: ThemeReveal(child: child ?? const SizedBox.shrink()),
+        );
         // Urdu and Arabic: the only right-to-left languages the app has.
         if (Directionality.of(context) == TextDirection.rtl) {
           content = Theme(

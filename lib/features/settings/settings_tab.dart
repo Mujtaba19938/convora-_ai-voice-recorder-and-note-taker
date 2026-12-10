@@ -8,11 +8,13 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -186,6 +188,33 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     );
     if (picked != null && mounted) {
       ref.read(settingsProvider.notifier).setTranscriptScript(picked);
+    }
+  }
+
+  /// Turns the app lock on only once the phone's lock has let the user
+  /// in; off needs nothing, as the app is already open.
+  Future<void> _setAppLock({required bool enabled}) async {
+    final controller = ref.read(settingsProvider.notifier);
+    if (!enabled) {
+      controller.setAppLock(enabled: false);
+      return;
+    }
+    final auth = ref.read(deviceAuthProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
+    if (!await auth.isAvailable()) {
+      messenger.showSnackBar(SnackBar(content: Text(l.needScreenLock)));
+      return;
+    }
+    final result = await auth.authenticate(l.confirmLockReason);
+    if (!mounted) return;
+    switch (result) {
+      case AuthResult.success:
+        controller.setAppLock(enabled: true);
+      case AuthResult.unavailable:
+        messenger.showSnackBar(SnackBar(content: Text(l.needScreenLock)));
+      case AuthResult.failed:
+        break;
     }
   }
 
@@ -387,6 +416,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
             ],
           ),
+
+          if (!kIsWeb) ...[
+            _SectionTitle(l.sectionSecurity),
+            _Card(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.lock_outline_rounded),
+                  title: Text(l.appLock),
+                  subtitle: Text(l.appLockDetail),
+                  value: settings.appLock,
+                  activeThumbColor: tokens.brand,
+                  onChanged: (v) => unawaited(_setAppLock(enabled: v)),
+                ),
+              ],
+            ),
+          ],
 
           _SectionTitle(l.sectionLanguage),
           _Card(

@@ -113,6 +113,7 @@ class AppSettings {
     this.autoReminders = true,
     this.reminderLeadMinutes = 30,
     this.remindersAsked = false,
+    this.appLock = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -146,6 +147,7 @@ class AppSettings {
       _ => 30,
     },
     remindersAsked: (json['remindersAsked'] as bool?) ?? false,
+    appLock: (json['appLock'] as bool?) ?? false,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -186,6 +188,10 @@ class AppSettings {
   /// Whether the user was asked to allow reminder notifications.
   final bool remindersAsked;
 
+  /// Whether opening the app asks for the phone's fingerprint, face or
+  /// screen lock.
+  final bool appLock;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -203,6 +209,7 @@ class AppSettings {
     bool? autoReminders,
     int? reminderLeadMinutes,
     bool? remindersAsked,
+    bool? appLock,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -218,6 +225,7 @@ class AppSettings {
     autoReminders: autoReminders ?? this.autoReminders,
     reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
     remindersAsked: remindersAsked ?? this.remindersAsked,
+    appLock: appLock ?? this.appLock,
   );
 
   Map<String, Object?> toJson() => {
@@ -235,6 +243,7 @@ class AppSettings {
     'autoReminders': autoReminders,
     'reminderLeadMinutes': reminderLeadMinutes,
     'remindersAsked': remindersAsked,
+    'appLock': appLock,
   };
 }
 
@@ -265,6 +274,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'autoReminders': prefs.getBool('${_prefix}autoReminders'),
       'reminderLeadMinutes': prefs.getInt('${_prefix}reminderLeadMinutes'),
       'remindersAsked': prefs.getBool('${_prefix}remindersAsked'),
+      'appLock': prefs.getBool('${_prefix}appLock'),
     });
   }
 
@@ -296,6 +306,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       settings.reminderLeadMinutes,
     );
     await prefs.setBool('${_prefix}remindersAsked', settings.remindersAsked);
+    await prefs.setBool('${_prefix}appLock', settings.appLock);
   }
 }
 
@@ -364,6 +375,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setAutoReminders({required bool enabled}) =>
       _set(state.copyWith(autoReminders: enabled));
+
+  void setAppLock({required bool enabled}) =>
+      _set(state.copyWith(appLock: enabled));
 
   void setReminderLead(int minutes) =>
       _set(state.copyWith(reminderLeadMinutes: minutes));

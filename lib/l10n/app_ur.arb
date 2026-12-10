@@ -382,5 +382,14 @@
   "formatText": "ٹیکسٹ",
   "share": "شیئر کریں",
   "shareAudio": "آڈیو شیئر کریں",
-  "exportFailed": "فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔"
+  "exportFailed": "فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔",
+  "sectionSecurity": "حفاظت",
+  "appLock": "ایپ لاک",
+  "appLockDetail": "Convora کھلنے پر فنگر پرنٹ، چہرہ یا اسکرین لاک مانگیں۔",
+  "lockedTitle": "Convora لاک ہے",
+  "lockedBody": "ان لاک کرنے تک آپ کی ریکارڈنگز محفوظ رہیں گی۔",
+  "unlock": "ان لاک کریں",
+  "unlockReason": "Convora ان لاک کریں",
+  "confirmLockReason": "ایپ لاک آن کرنے کے لیے تصدیق کریں کہ یہ آپ ہیں",
+  "needScreenLock": "پہلے اپنے فون پر اسکرین لاک لگائیں۔"
 }

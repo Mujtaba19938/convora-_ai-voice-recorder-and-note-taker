@@ -84,6 +84,16 @@ jobs:
           grep -q 'desugar_jdk_libs' android/app/build.gradle.kts
           test -f android/app/src/main/res/raw/keep.xml
 
+      # App lock (local_auth): a FragmentActivity, an AppCompat launch theme
+      # for the prompt on Android 7-8, and USE_BIOMETRIC.
+      - name: Allow the app lock
+        run: |
+          python3 tool/android_app_lock.py android/app
+          grep -rq 'FlutterFragmentActivity()' android/app/src/main/kotlin
+          grep -q 'Theme.AppCompat.DayNight.NoActionBar' android/app/src/main/res/values/styles.xml
+          grep -q 'androidx.appcompat:appcompat' android/app/build.gradle.kts
+          grep -q 'USE_BIOMETRIC' android/app/src/main/AndroidManifest.xml
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).

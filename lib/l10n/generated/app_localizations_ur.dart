@@ -1282,4 +1282,33 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get exportFailed => 'فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get sectionSecurity => 'حفاظت';
+
+  @override
+  String get appLock => 'ایپ لاک';
+
+  @override
+  String get appLockDetail =>
+      'Convora کھلنے پر فنگر پرنٹ، چہرہ یا اسکرین لاک مانگیں۔';
+
+  @override
+  String get lockedTitle => 'Convora لاک ہے';
+
+  @override
+  String get lockedBody => 'ان لاک کرنے تک آپ کی ریکارڈنگز محفوظ رہیں گی۔';
+
+  @override
+  String get unlock => 'ان لاک کریں';
+
+  @override
+  String get unlockReason => 'Convora ان لاک کریں';
+
+  @override
+  String get confirmLockReason =>
+      'ایپ لاک آن کرنے کے لیے تصدیق کریں کہ یہ آپ ہیں';
+
+  @override
+  String get needScreenLock => 'پہلے اپنے فون پر اسکرین لاک لگائیں۔';
 }

@@ -1295,4 +1295,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportFailed => 'Couldn\'t make the file. Please try again.';
+
+  @override
+  String get sectionSecurity => 'Security';
+
+  @override
+  String get appLock => 'App lock';
+
+  @override
+  String get appLockDetail =>
+      'Ask for your fingerprint, face or screen lock when Convora opens.';
+
+  @override
+  String get lockedTitle => 'Convora is locked';
+
+  @override
+  String get lockedBody => 'Your recordings stay private until you unlock.';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get unlockReason => 'Unlock Convora';
+
+  @override
+  String get confirmLockReason => 'Confirm it\'s you to turn on the app lock';
+
+  @override
+  String get needScreenLock => 'Set a screen lock on your phone first.';
 }

@@ -663,5 +663,14 @@
   "formatText": "Text",
   "share": "Share",
   "shareAudio": "Share the audio",
-  "exportFailed": "Couldn't make the file. Please try again."
+  "exportFailed": "Couldn't make the file. Please try again.",
+  "sectionSecurity": "Security",
+  "appLock": "App lock",
+  "appLockDetail": "Ask for your fingerprint, face or screen lock when Convora opens.",
+  "lockedTitle": "Convora is locked",
+  "lockedBody": "Your recordings stay private until you unlock.",
+  "unlock": "Unlock",
+  "unlockReason": "Unlock Convora",
+  "confirmLockReason": "Confirm it's you to turn on the app lock",
+  "needScreenLock": "Set a screen lock on your phone first."
 }

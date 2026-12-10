@@ -2394,6 +2394,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t make the file. Please try again.'**
   String get exportFailed;
+
+  /// No description provided for @sectionSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get sectionSecurity;
+
+  /// No description provided for @appLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLock;
+
+  /// No description provided for @appLockDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or screen lock when Convora opens.'**
+  String get appLockDetail;
+
+  /// No description provided for @lockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora is locked'**
+  String get lockedTitle;
+
+  /// No description provided for @lockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recordings stay private until you unlock.'**
+  String get lockedBody;
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @unlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Convora'**
+  String get unlockReason;
+
+  /// No description provided for @confirmLockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn on the app lock'**
+  String get confirmLockReason;
+
+  /// No description provided for @needScreenLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on your phone first.'**
+  String get needScreenLock;
 }
 
 class _AppLocalizationsDelegate
