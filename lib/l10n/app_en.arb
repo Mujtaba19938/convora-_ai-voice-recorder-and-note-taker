@@ -611,5 +611,38 @@
     }
   },
   "previousMatch": "Previous match",
-  "nextMatch": "Next match"
+  "nextMatch": "Next match",
+  "filterAll": "All",
+  "starred": "Starred",
+  "star": "Star",
+  "unstar": "Remove star",
+  "moveToFolder": "Move to folder",
+  "newFolder": "New folder",
+  "noFolder": "No folder",
+  "folderName": "Folder name",
+  "renameFolder": "Rename folder",
+  "removeFolder": "Remove folder",
+  "removeFolderBody": "The recordings in \"{name}\" stay; they just won't be in a folder.",
+  "@removeFolderBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "create": "Create",
+  "rename": "Rename",
+  "remove": "Remove",
+  "deleteRecording": "Delete recording",
+  "movedToFolder": "Moved to {name}.",
+  "@movedToFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderEmpty": "Nothing in this folder yet.",
+  "starredEmpty": "No starred recordings yet. Star one to find it here quickly.",
+  "recordingActions": "More actions"
 }

@@ -1187,4 +1187,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nextMatch => 'النتيجة التالية';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get starred => 'المميّزة بنجمة';
+
+  @override
+  String get star => 'تمييز بنجمة';
+
+  @override
+  String get unstar => 'إزالة النجمة';
+
+  @override
+  String get moveToFolder => 'نقل إلى مجلد';
+
+  @override
+  String get newFolder => 'مجلد جديد';
+
+  @override
+  String get noFolder => 'بلا مجلد';
+
+  @override
+  String get folderName => 'اسم المجلد';
+
+  @override
+  String get renameFolder => 'إعادة تسمية المجلد';
+
+  @override
+  String get removeFolder => 'إزالة المجلد';
+
+  @override
+  String removeFolderBody(String name) {
+    return 'ستبقى التسجيلات في \"$name\"، لكنها لن تكون في مجلد.';
+  }
+
+  @override
+  String get create => 'إنشاء';
+
+  @override
+  String get rename => 'إعادة تسمية';
+
+  @override
+  String get remove => 'إزالة';
+
+  @override
+  String get deleteRecording => 'حذف التسجيل';
+
+  @override
+  String movedToFolder(String name) {
+    return 'نُقل إلى $name.';
+  }
+
+  @override
+  String get folderEmpty => 'لا شيء في هذا المجلد بعد.';
+
+  @override
+  String get starredEmpty =>
+      'لا توجد تسجيلات مميّزة بعد. ميّز تسجيلًا بنجمة لتجده هنا بسرعة.';
+
+  @override
+  String get recordingActions => 'إجراءات أخرى';
 }

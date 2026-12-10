@@ -1182,4 +1182,66 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get nextMatch => 'اگلا نتیجہ';
+
+  @override
+  String get filterAll => 'سب';
+
+  @override
+  String get starred => 'ستارے والی';
+
+  @override
+  String get star => 'ستارہ لگائیں';
+
+  @override
+  String get unstar => 'ستارہ ہٹائیں';
+
+  @override
+  String get moveToFolder => 'فولڈر میں رکھیں';
+
+  @override
+  String get newFolder => 'نیا فولڈر';
+
+  @override
+  String get noFolder => 'کوئی فولڈر نہیں';
+
+  @override
+  String get folderName => 'فولڈر کا نام';
+
+  @override
+  String get renameFolder => 'فولڈر کا نام بدلیں';
+
+  @override
+  String get removeFolder => 'فولڈر ہٹائیں';
+
+  @override
+  String removeFolderBody(String name) {
+    return '\"$name\" کی ریکارڈنگز رہیں گی، بس کسی فولڈر میں نہیں ہوں گی۔';
+  }
+
+  @override
+  String get create => 'بنائیں';
+
+  @override
+  String get rename => 'نام بدلیں';
+
+  @override
+  String get remove => 'ہٹائیں';
+
+  @override
+  String get deleteRecording => 'ریکارڈنگ حذف کریں';
+
+  @override
+  String movedToFolder(String name) {
+    return '$name میں رکھ دی گئی۔';
+  }
+
+  @override
+  String get folderEmpty => 'اس فولڈر میں ابھی کچھ نہیں۔';
+
+  @override
+  String get starredEmpty =>
+      'ابھی کوئی ستارے والی ریکارڈنگ نہیں۔ کسی پر ستارہ لگائیں تاکہ وہ یہاں جلدی ملے۔';
+
+  @override
+  String get recordingActions => 'مزید اختیارات';
 }

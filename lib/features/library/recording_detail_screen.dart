@@ -9,6 +9,7 @@ import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/highlighted_text.dart';
+import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
 import 'package:convora/features/recording/recording_controller.dart';
@@ -127,6 +128,32 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                           icon: Icons.arrow_back_rounded,
                           tooltip: context.l10n.back,
                           onPressed: () => context.pop(),
+                        ),
+                        const Spacer(),
+                        CircleIconButton(
+                          icon: recording.starred
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          tooltip: recording.starred
+                              ? context.l10n.unstar
+                              : context.l10n.star,
+                          foreground: recording.starred ? tokens.brand : null,
+                          onPressed: () => ref
+                              .read(recordingsProvider.notifier)
+                              .setStarred(
+                                recording.id,
+                                starred: !recording.starred,
+                              ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        CircleIconButton(
+                          icon: Icons.drive_file_move_outlined,
+                          tooltip: recording.folder == null
+                              ? context.l10n.moveToFolder
+                              : '${context.l10n.moveToFolder} '
+                                    '(${recording.folder})',
+                          onPressed: () =>
+                              pickFolderLater(context, ref, recording),
                         ),
                       ],
                     ),

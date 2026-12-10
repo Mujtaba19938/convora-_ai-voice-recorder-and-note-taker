@@ -1195,4 +1195,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextMatch => 'Next match';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get starred => 'Starred';
+
+  @override
+  String get star => 'Star';
+
+  @override
+  String get unstar => 'Remove star';
+
+  @override
+  String get moveToFolder => 'Move to folder';
+
+  @override
+  String get newFolder => 'New folder';
+
+  @override
+  String get noFolder => 'No folder';
+
+  @override
+  String get folderName => 'Folder name';
+
+  @override
+  String get renameFolder => 'Rename folder';
+
+  @override
+  String get removeFolder => 'Remove folder';
+
+  @override
+  String removeFolderBody(String name) {
+    return 'The recordings in \"$name\" stay; they just won\'t be in a folder.';
+  }
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get deleteRecording => 'Delete recording';
+
+  @override
+  String movedToFolder(String name) {
+    return 'Moved to $name.';
+  }
+
+  @override
+  String get folderEmpty => 'Nothing in this folder yet.';
+
+  @override
+  String get starredEmpty =>
+      'No starred recordings yet. Star one to find it here quickly.';
+
+  @override
+  String get recordingActions => 'More actions';
 }

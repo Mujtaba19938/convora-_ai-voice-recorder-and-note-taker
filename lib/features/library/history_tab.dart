@@ -4,6 +4,7 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/library/highlighted_text.dart';
+import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
 import 'package:convora/features/recording/recording_controller.dart';
@@ -24,6 +25,10 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _query = '';
+
+  /// What the list shows: everything, starred ones, or one folder.
+  _Filter _filter = _Filter.all;
+  String? _folder;
 
   @override
   void dispose() {
@@ -47,12 +52,47 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
     setState(() => _query = '');
   }
 
+  void _select(_Filter filter, [String? folder]) => setState(() {
+    _filter = filter;
+    _folder = folder;
+  });
+
+  Future<void> _folderActions(String folder) async {
+    final renamed = await showFolderActions(context, ref, folder);
+    if (!mounted || _folder != folder) return;
+    if (renamed == null) {
+      _select(_Filter.all);
+    } else {
+      _select(_Filter.folder, renamed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
-    final items = ref.watch(recordingsProvider);
+    final all = ref.watch(recordingsProvider);
+    final folders = ref.watch(foldersProvider);
     final l = context.l10n;
+    // A folder that no longer exists shows everything again.
+    final filter = _filter == _Filter.folder && !folders.contains(_folder)
+        ? _Filter.all
+        : _filter;
+    final items = switch (filter) {
+      _Filter.all => all,
+      _Filter.starred => [
+        for (final r in all)
+          if (r.starred) r,
+      ],
+      _Filter.folder => [
+        for (final r in all)
+          if (r.folder == _folder) r,
+      ],
+    };
+    final showChips =
+        folders.isNotEmpty ||
+        filter != _Filter.all ||
+        all.any((r) => r.starred);
     final searching = queryWords(_query).isNotEmpty;
     final hits = searching
         ? searchRecordings(items, _query)
@@ -79,7 +119,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
               child: Text(l.tabHistory, style: text.headlineMedium),
             ),
             const SizedBox(height: Space.lg),
-            if (items.isNotEmpty) ...[
+            if (all.isNotEmpty) ...[
               TextField(
                 controller: _search,
                 onChanged: _onChanged,
@@ -104,9 +144,25 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
               ),
               const SizedBox(height: Space.md),
             ],
+            if (showChips) ...[
+              _FilterChips(
+                filter: filter,
+                folder: _folder,
+                folders: folders,
+                onSelect: _select,
+                onFolderActions: (f) => unawaited(_folderActions(f)),
+              ),
+              const SizedBox(height: Space.md),
+            ],
             Expanded(
-              child: items.isEmpty
+              child: all.isEmpty
                   ? message(l.historyEmpty)
+                  : items.isEmpty
+                  ? message(
+                      filter == _Filter.starred
+                          ? l.starredEmpty
+                          : l.folderEmpty,
+                    )
                   : searching
                   ? hits.isEmpty
                         ? message(l.searchNoResults(_query))
@@ -136,6 +192,81 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
                       },
                     ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _Filter { all, starred, folder }
+
+/// All · Starred · one chip per folder; long-press a folder to rename it.
+class _FilterChips extends StatelessWidget {
+  const new({
+    required this.filter,
+    required this.folder,
+    required this.folders,
+    required this.onSelect,
+    required this.onFolderActions,
+  });
+
+  final _Filter filter;
+  final String? folder;
+  final List<String> folders;
+  final void Function(_Filter filter, [String? folder]) onSelect;
+  final ValueChanged<String> onFolderActions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget chip({
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+      IconData? icon,
+    }) => ChoiceChip(
+      avatar: icon == null ? null : Icon(icon, size: 18),
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
+    );
+
+    return SizedBox(
+      height: kMinTap + 4,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            chip(
+              label: l.filterAll,
+              selected: filter == _Filter.all,
+              onTap: () => onSelect(_Filter.all),
+            ),
+            const SizedBox(width: Space.sm),
+            chip(
+              label: l.starred,
+              icon: Icons.star_rounded,
+              selected: filter == _Filter.starred,
+              onTap: () => onSelect(_Filter.starred),
+            ),
+            for (final f in folders) ...[
+              const SizedBox(width: Space.sm),
+              Semantics(
+                onLongPressHint: l.renameFolder,
+                onLongPress: () => onFolderActions(f),
+                child: GestureDetector(
+                  onLongPress: () => onFolderActions(f),
+                  child: chip(
+                    label: f,
+                    icon: Icons.folder_outlined,
+                    selected: filter == _Filter.folder && folder == f,
+                    onTap: () => onSelect(_Filter.folder, f),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -213,6 +344,7 @@ class _HistoryTile extends ConsumerWidget {
         borderRadius: BorderRadius.circular(Radii.md),
       ),
       onTap: () => unawaited(context.push('/recording/${r.id}')),
+      onLongPress: () => unawaited(showRecordingActions(context, ref, r)),
       leading: CircleAvatar(
         backgroundColor: tokens.brand.withValues(alpha: 0.12),
         foregroundColor: tokens.brand,
@@ -220,8 +352,23 @@ class _HistoryTile extends ConsumerWidget {
           r.summary != null ? Icons.auto_awesome : Icons.mic_none_rounded,
         ),
       ),
-      title: Text(
-        r.summary?.title.isNotEmpty ?? false ? r.summary!.title : r.name,
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              r.summary?.title.isNotEmpty ?? false ? r.summary!.title : r.name,
+            ),
+          ),
+          if (r.starred) ...[
+            const SizedBox(width: Space.xs),
+            Icon(
+              Icons.star_rounded,
+              size: 18,
+              color: tokens.brand,
+              semanticLabel: context.l10n.starred,
+            ),
+          ],
+        ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -23,6 +23,8 @@ class Recording {
     this.aiStatus = AiStatus.none,
     this.aiError,
     this.audioInCloud = false,
+    this.starred = false,
+    this.folder,
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -44,6 +46,11 @@ class Recording {
       aiStatus: AiStatus.values.asNameMap()[json['aiStatus']] ?? AiStatus.none,
       aiError: json['aiError'] as String?,
       audioInCloud: json['audioInCloud'] == true,
+      starred: json['starred'] == true,
+      folder: switch (json['folder']) {
+        final String f when f.trim().isNotEmpty => f.trim(),
+        _ => null,
+      },
     );
   }
 
@@ -78,6 +85,12 @@ class Recording {
   /// Whether the cloud backup holds this recording's audio.
   final bool audioInCloud;
 
+  /// Whether the user starred this recording as a favourite.
+  final bool starred;
+
+  /// The folder the user filed this recording in, or null for none.
+  final String? folder;
+
   /// Whether there's audio to play, here or in the backup.
   bool get hasAudio => filePath != null || audioInCloud;
 
@@ -98,6 +111,9 @@ class Recording {
     String? filePath,
     bool? audioInCloud,
     bool clearAi = false,
+    bool? starred,
+    String? folder,
+    bool clearFolder = false,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -112,6 +128,8 @@ class Recording {
     summary: summary ?? (clearAi ? null : this.summary),
     aiStatus: aiStatus ?? this.aiStatus,
     aiError: clearError ? null : aiError ?? this.aiError,
+    starred: starred ?? this.starred,
+    folder: clearFolder ? null : folder ?? this.folder,
   );
 
   Map<String, Object?> toJson() => {
@@ -126,6 +144,8 @@ class Recording {
     'aiStatus': aiStatus.name,
     'aiError': aiError,
     'audioInCloud': audioInCloud,
+    if (starred) 'starred': true,
+    'folder': ?folder,
   };
 
   /// What the backup keeps: everything but this device's file details.
@@ -648,6 +668,38 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     _changed(id);
   }
 
+  void setStarred(String id, {required bool starred}) =>
+      update(id, (r) => r.copyWith(starred: starred));
+
+  /// Files [id] in [folder]; null or blank takes it out of any folder.
+  void moveToFolder(String id, String? folder) {
+    final name = folder?.trim() ?? '';
+    update(
+      id,
+      (r) => name.isEmpty
+          ? r.copyWith(clearFolder: true)
+          : r.copyWith(folder: name),
+    );
+  }
+
+  /// Gives every recording in folder [from] the folder [to] instead.
+  void renameFolder(String from, String to) {
+    final name = to.trim();
+    if (name.isEmpty || name == from) return;
+    for (final r in [...state]) {
+      if (r.folder == from) update(r.id, (r) => r.copyWith(folder: name));
+    }
+  }
+
+  /// Takes every recording out of [folder]; the recordings stay.
+  void removeFolder(String folder) {
+    for (final r in [...state]) {
+      if (r.folder == folder) {
+        update(r.id, (r) => r.copyWith(clearFolder: true));
+      }
+    }
+  }
+
   void remove(String id) {
     final removed = state.where((r) => r.id == id).toList();
     state = [
@@ -778,4 +830,12 @@ final weeklyActivityProvider = Provider<WeeklyActivity>((ref) {
     recorded: recent.fold(Duration.zero, (sum, r) => sum + r.duration),
     summaries: recent.where((r) => r.summary != null).length,
   );
+});
+
+/// The folders in use, sorted by name.
+final foldersProvider = Provider<List<String>>((ref) {
+  final names = {
+    for (final r in ref.watch(recordingsProvider)) ?r.folder,
+  }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return names;
 });

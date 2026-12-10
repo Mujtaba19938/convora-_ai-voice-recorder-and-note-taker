@@ -2208,6 +2208,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next match'**
   String get nextMatch;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @starred.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred'**
+  String get starred;
+
+  /// No description provided for @star.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get star;
+
+  /// No description provided for @unstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove star'**
+  String get unstar;
+
+  /// No description provided for @moveToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get moveToFolder;
+
+  /// No description provided for @newFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get newFolder;
+
+  /// No description provided for @noFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder'**
+  String get noFolder;
+
+  /// No description provided for @folderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get folderName;
+
+  /// No description provided for @renameFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename folder'**
+  String get renameFolder;
+
+  /// No description provided for @removeFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder'**
+  String get removeFolder;
+
+  /// No description provided for @removeFolderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The recordings in \"{name}\" stay; they just won\'t be in a folder.'**
+  String removeFolderBody(String name);
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @deleteRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recording'**
+  String get deleteRecording;
+
+  /// No description provided for @movedToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {name}.'**
+  String movedToFolder(String name);
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this folder yet.'**
+  String get folderEmpty;
+
+  /// No description provided for @starredEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No starred recordings yet. Star one to find it here quickly.'**
+  String get starredEmpty;
+
+  /// No description provided for @recordingActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get recordingActions;
 }
 
 class _AppLocalizationsDelegate
