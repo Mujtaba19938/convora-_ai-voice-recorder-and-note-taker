@@ -406,5 +406,14 @@
   "unlock": "ان لاک کریں",
   "unlockReason": "Convora ان لاک کریں",
   "confirmLockReason": "ایپ لاک آن کرنے کے لیے تصدیق کریں کہ یہ آپ ہیں",
-  "needScreenLock": "پہلے اپنے فون پر اسکرین لاک لگائیں۔"
+  "needScreenLock": "پہلے اپنے فون پر اسکرین لاک لگائیں۔",
+  "skipBack10": "10 سیکنڈ پیچھے",
+  "skipForward10": "10 سیکنڈ آگے",
+  "playbackSpeedLabel": "چلانے کی رفتار {speed}",
+  "seekLabel": "ریکارڈنگ میں مقام",
+  "markMoment": "نشان لگائیں",
+  "markMomentHint": "اس لمحے پر نشان لگائیں",
+  "marksCount": "{count} نشانات",
+  "marksTitle": "نشان زدہ لمحات",
+  "playFromMark": "{time} سے چلائیں"
 }

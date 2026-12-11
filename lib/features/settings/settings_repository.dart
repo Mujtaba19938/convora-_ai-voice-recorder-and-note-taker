@@ -96,6 +96,9 @@ enum TranscriptScript {
 }
 
 /// The user's preferences.
+/// The speeds the player offers, in the order its button steps through.
+const playbackSpeeds = [1.0, 1.25, 1.5, 2.0, 0.75];
+
 @immutable
 class AppSettings {
   const new({
@@ -116,6 +119,7 @@ class AppSettings {
     this.appLock = false,
     this.folders = const [],
     this.lastSaveFolder,
+    this.playbackSpeed = 1,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -157,6 +161,10 @@ class AppSettings {
     lastSaveFolder: switch (json['lastSaveFolder']) {
       final String f when f.trim().isNotEmpty => f.trim(),
       _ => null,
+    },
+    playbackSpeed: switch (json['playbackSpeed']) {
+      final num v when playbackSpeeds.contains(v.toDouble()) => v.toDouble(),
+      _ => 1,
     },
   );
 
@@ -208,6 +216,9 @@ class AppSettings {
   /// The folder last picked on the save sheet, offered again next time.
   final String? lastSaveFolder;
 
+  /// How fast recordings play back; one of [playbackSpeeds].
+  final double playbackSpeed;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -229,6 +240,7 @@ class AppSettings {
     List<String>? folders,
     String? lastSaveFolder,
     bool clearLastSaveFolder = false,
+    double? playbackSpeed,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -249,6 +261,7 @@ class AppSettings {
     lastSaveFolder: clearLastSaveFolder
         ? null
         : lastSaveFolder ?? this.lastSaveFolder,
+    playbackSpeed: playbackSpeed ?? this.playbackSpeed,
   );
 
   Map<String, Object?> toJson() => {
@@ -269,6 +282,7 @@ class AppSettings {
     'appLock': appLock,
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
+    'playbackSpeed': playbackSpeed,
   };
 }
 
@@ -302,6 +316,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'appLock': prefs.getBool('${_prefix}appLock'),
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
+      'playbackSpeed': prefs.getDouble('${_prefix}playbackSpeed'),
     });
   }
 
@@ -340,6 +355,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
     } else {
       await prefs.remove('${_prefix}lastSaveFolder');
     }
+    await prefs.setDouble('${_prefix}playbackSpeed', settings.playbackSpeed);
   }
 }
 
@@ -411,6 +427,11 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setAppLock({required bool enabled}) =>
       _set(state.copyWith(appLock: enabled));
+
+  void setPlaybackSpeed(double speed) {
+    if (!playbackSpeeds.contains(speed)) return;
+    _set(state.copyWith(playbackSpeed: speed));
+  }
 
   /// Keeps [name] as a folder even while it's empty.
   void addFolder(String name) {

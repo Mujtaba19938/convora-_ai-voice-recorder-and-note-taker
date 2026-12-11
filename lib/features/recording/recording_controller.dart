@@ -28,6 +28,7 @@ class RecordingState {
     this.devices = const [],
     this.device,
     this.errorMessage,
+    this.marks = const [],
   });
 
   final RecordingStatus status;
@@ -43,6 +44,9 @@ class RecordingState {
   final MicDevice? device;
   final String? errorMessage;
 
+  /// Moments marked so far, as times into the recording.
+  final List<Duration> marks;
+
   static const int maxLevels = 240;
 
   bool get isRecording => status == RecordingStatus.recording;
@@ -56,6 +60,7 @@ class RecordingState {
     List<MicDevice>? devices,
     MicDevice? device,
     String? errorMessage,
+    List<Duration>? marks,
   }) {
     return RecordingState(
       status: status ?? this.status,
@@ -64,12 +69,17 @@ class RecordingState {
       devices: devices ?? this.devices,
       device: device ?? this.device,
       errorMessage: errorMessage ?? this.errorMessage,
+      marks: marks ?? this.marks,
     );
   }
 }
 
 /// Result of finishing a recording.
-typedef FinishedRecording = ({String? path, Duration duration});
+typedef FinishedRecording = ({
+  String? path,
+  Duration duration,
+  List<Duration> marks,
+});
 
 /// Drives one recording session: permission, timer, levels and the recorder.
 class RecordingController extends Notifier<RecordingState> {
@@ -205,6 +215,19 @@ class RecordingController extends Notifier<RecordingState> {
 
   void togglePause() => state.isRecording ? pause() : resume();
 
+  /// Marks this moment. Returns whether a mark was added: one within a
+  /// second of the last counts as the same mark.
+  bool mark() {
+    if (!state.isActive) return false;
+    final at =
+        _accumulated +
+        (_resumedAt == null ? Duration.zero : _now().difference(_resumedAt!));
+    final last = state.marks.lastOrNull;
+    if (last != null && at - last < const Duration(seconds: 1)) return false;
+    state = state.copyWith(marks: [...state.marks, at]);
+    return true;
+  }
+
   /// Finishes the file. Returns its path and the recorded duration.
   Future<FinishedRecording> stop() async {
     if (state.isRecording) _bank();
@@ -221,7 +244,7 @@ class RecordingController extends Notifier<RecordingState> {
     } on Object catch (e) {
       if (ref.mounted) _fail(ref.read(l10nProvider).recErrSave('$e'));
     }
-    return (path: path, duration: _accumulated);
+    return (path: path, duration: _accumulated, marks: state.marks);
   }
 
   /// Abandons the current recording and deletes its file.

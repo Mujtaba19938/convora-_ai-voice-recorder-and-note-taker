@@ -1362,4 +1362,37 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get needScreenLock => 'پہلے اپنے فون پر اسکرین لاک لگائیں۔';
+
+  @override
+  String get skipBack10 => '10 سیکنڈ پیچھے';
+
+  @override
+  String get skipForward10 => '10 سیکنڈ آگے';
+
+  @override
+  String playbackSpeedLabel(String speed) {
+    return 'چلانے کی رفتار $speed';
+  }
+
+  @override
+  String get seekLabel => 'ریکارڈنگ میں مقام';
+
+  @override
+  String get markMoment => 'نشان لگائیں';
+
+  @override
+  String get markMomentHint => 'اس لمحے پر نشان لگائیں';
+
+  @override
+  String marksCount(int count) {
+    return '$count نشانات';
+  }
+
+  @override
+  String get marksTitle => 'نشان زدہ لمحات';
+
+  @override
+  String playFromMark(String time) {
+    return '$time سے چلائیں';
+  }
 }

@@ -56,6 +56,7 @@ void main() {
         title: 'Recording',
         text: '01:05',
         toggle: (id: NoticeButtons.pause, label: 'Pause'),
+        markLabel: 'Mark',
         stopLabel: 'Stop',
         microphone: true,
       ));
@@ -100,6 +101,7 @@ void main() {
       expect(fakes.background.shown?.text, 'Standup');
       expect(fakes.background.shown?.toggle, isNull);
       expect(fakes.background.shown?.stopLabel, isNull);
+      expect(fakes.background.shown?.markLabel, isNull);
 
       container
           .read(recordingsProvider.notifier)

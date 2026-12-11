@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
@@ -17,6 +18,7 @@ import 'package:convora/features/library/search.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/rendering.dart';
@@ -187,6 +189,14 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                     ),
                     const SizedBox(height: Space.lg),
                     _Header(recording: recording),
+                    _PlayerBar(recording: recording),
+                    if (recording.marks.isNotEmpty && recording.hasAudio) ...[
+                      const SizedBox(height: Space.md),
+                      _MarksRow(
+                        marks: recording.marks,
+                        onPlay: (at) => unawaited(_playFrom(at)),
+                      ),
+                    ],
                     const SizedBox(height: Space.lg),
                     SegmentedButton<_View>(
                       segments: [
@@ -542,6 +552,9 @@ class _TranscriptBody extends StatefulWidget {
 class _TranscriptBodyState extends State<_TranscriptBody> {
   bool _showOriginal = false;
 
+  bool _hasMark(List<TranscriptSegment> timed, int i) =>
+      _hasMarkIn(widget.recording.marks, timed, i);
+
   /// Which search match is picked out, and the paragraph keys used to
   /// scroll to it.
   int _current = 0;
@@ -754,6 +767,7 @@ extension on _TranscriptBodyState {
             : _TimedLine(
                 segment: timed[i],
                 playing: false,
+                flagged: _hasMark(timed, i),
                 onPlay: widget.onPlayFrom,
                 child: rich,
               ),
@@ -800,6 +814,14 @@ extension on _TranscriptBodyState {
   }
 }
 
+/// Whether a mark falls in line [i] of [timed]: from its start (or the
+/// recording's start, for the first) up to the next line's start.
+bool _hasMarkIn(List<Duration> marks, List<TranscriptSegment> timed, int i) {
+  final from = i == 0 ? Duration.zero : timed[i].start;
+  final to = i + 1 < timed.length ? timed[i + 1].start : null;
+  return marks.any((m) => m >= from && (to == null || m < to));
+}
+
 /// One timed line of the transcript: its start time, and a tap plays
 /// from there.
 class _TimedLine extends StatelessWidget {
@@ -808,10 +830,14 @@ class _TimedLine extends StatelessWidget {
     required this.playing,
     required this.onPlay,
     required this.child,
+    this.flagged = false,
   });
 
   final TranscriptSegment segment;
   final bool playing;
+
+  /// Whether a moment marked while recording falls in this line.
+  final bool flagged;
   final ValueChanged<Duration> onPlay;
   final Widget child;
 
@@ -821,6 +847,7 @@ class _TimedLine extends StatelessWidget {
       : _TimedLine(
           segment: segment,
           playing: playing,
+          flagged: flagged,
           onPlay: onPlay,
           child: child,
         );
@@ -833,7 +860,9 @@ class _TimedLine extends StatelessWidget {
     return Semantics(
       button: true,
       selected: playing,
-      label: context.l10n.playFrom(time),
+      label: flagged
+          ? '${context.l10n.playFrom(time)}, ${context.l10n.markMoment}'
+          : context.l10n.playFrom(time),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -860,12 +889,25 @@ class _TimedLine extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        time,
-                        style: text.labelMedium?.copyWith(
-                          color: tokens.brand,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            time,
+                            style: text.labelMedium?.copyWith(
+                              color: tokens.brand,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          if (flagged)
+                            Icon(
+                              Icons.flag_rounded,
+                              size: 16,
+                              color: tokens.recordDot,
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -876,6 +918,218 @@ class _TimedLine extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shown under the header while this recording plays: where it is, skip
+/// back and forward, pause, and the speed.
+class _PlayerBar extends ConsumerStatefulWidget {
+  const new({required this.recording});
+
+  final Recording recording;
+
+  @override
+  ConsumerState<_PlayerBar> createState() => _PlayerBarState();
+}
+
+class _PlayerBarState extends ConsumerState<_PlayerBar> {
+  /// Where the slider is while being dragged; null otherwise.
+  double? _dragMs;
+
+  static const _skip = Duration(seconds: 10);
+
+  void _nextSpeed(double current) {
+    final i = playbackSpeeds.indexOf(current);
+    ref
+        .read(settingsProvider.notifier)
+        .setPlaybackSpeed(playbackSpeeds[(i + 1) % playbackSpeeds.length]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playback = ref.watch(playbackServiceProvider);
+    final speed = ref.watch(settingsProvider.select((s) => s.playbackSpeed));
+    final path = widget.recording.filePath;
+    final l = context.l10n;
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        playback.current,
+        playback.position,
+        playback.duration,
+        playback.playing,
+      ]),
+      builder: (context, _) {
+        if (path == null || playback.current.value != path) {
+          return const SizedBox.shrink();
+        }
+        // Until the player reports the length, the saved one stands in.
+        final reported = playback.duration.value;
+        final total = reported > Duration.zero
+            ? reported
+            : widget.recording.duration;
+        final totalMs = math.max(1, total.inMilliseconds).toDouble();
+        final at = playback.position.value;
+        final value = (_dragMs ?? at.inMilliseconds.toDouble()).clamp(
+          0.0,
+          totalMs,
+        );
+        final shown = Duration(milliseconds: value.round());
+        final playing = playback.playing.value;
+        final tabular = text.labelMedium?.copyWith(
+          color: tokens.inkMuted,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.md),
+          child: GlassSurface(
+            tint: tokens.surfaceCard.withValues(alpha: 0.85),
+            padding: const EdgeInsets.fromLTRB(
+              Space.sm,
+              Space.xs,
+              Space.sm,
+              Space.sm,
+            ),
+            child: Column(
+              children: [
+                Slider(
+                  value: value,
+                  max: totalMs,
+                  label: clockTime(shown),
+                  semanticFormatterCallback: (v) =>
+                      clockTime(Duration(milliseconds: v.round())),
+                  onChanged: (v) => setState(() => _dragMs = v),
+                  onChangeEnd: (v) {
+                    setState(() => _dragMs = null);
+                    unawaited(playback.seek(Duration(milliseconds: v.round())));
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                  child: Row(
+                    children: [
+                      Text(clockTime(shown), style: tabular),
+                      const Spacer(),
+                      Text(clockTime(total), style: tabular),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                Row(
+                  children: [
+                    Tooltip(
+                      message: l.playbackSpeedLabel(speedLabel(speed)),
+                      child: TextButton(
+                        onPressed: () => _nextSpeed(speed),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(kMinTap + 16, kMinTap),
+                          shape: const StadiumBorder(),
+                          backgroundColor: tokens.brand.withValues(alpha: 0.12),
+                        ),
+                        child: Text(
+                          speedLabel(speed),
+                          // "1.5×" reads left to right in every language.
+                          textDirection: TextDirection.ltr,
+                          semanticsLabel: l.playbackSpeedLabel(
+                            speedLabel(speed),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: l.skipBack10,
+                      icon: const Icon(Icons.replay_10_rounded),
+                      onPressed: () => unawaited(playback.seek(at - _skip)),
+                    ),
+                    const SizedBox(width: Space.xs),
+                    IconButton.filled(
+                      tooltip: playing ? l.pause : l.resume,
+                      style: IconButton.styleFrom(
+                        backgroundColor: tokens.brand,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.square(52),
+                      ),
+                      icon: Icon(
+                        playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      onPressed: () => unawaited(
+                        playing ? playback.pause() : playback.resume(),
+                      ),
+                    ),
+                    const SizedBox(width: Space.xs),
+                    IconButton(
+                      tooltip: l.skipForward10,
+                      icon: const Icon(Icons.forward_10_rounded),
+                      onPressed: () => unawaited(playback.seek(at + _skip)),
+                    ),
+                    const Spacer(),
+                    // Balances the speed button, keeping the controls
+                    // centred.
+                    const SizedBox(width: kMinTap + 16),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "1×", "1.25×", "0.75×".
+String speedLabel(double speed) =>
+    '${speed == speed.roundToDouble() ? speed.toInt() : speed}×';
+
+/// The moments marked while recording; a tap plays from just before one.
+class _MarksRow extends StatelessWidget {
+  const new({required this.marks, required this.onPlay});
+
+  final List<Duration> marks;
+  final ValueChanged<Duration> onPlay;
+
+  /// How much before a mark playback starts, to catch the lead-in.
+  static const lead = Duration(seconds: 2);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            l.marksTitle,
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: tokens.inkMuted),
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.sm,
+          children: [
+            for (final m in marks)
+              ActionChip(
+                avatar: Icon(
+                  Icons.flag_rounded,
+                  size: 18,
+                  color: tokens.recordDot,
+                ),
+                label: Text(clockTime(m)),
+                tooltip: l.playFromMark(clockTime(m)),
+                onPressed: () => onPlay(m > lead ? m - lead : Duration.zero),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

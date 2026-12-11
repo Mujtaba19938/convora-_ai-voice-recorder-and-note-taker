@@ -10,6 +10,7 @@ import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
         _controller.resume();
       case NoticeButtons.stop:
         unawaited(_stopFromNotification());
+      case NoticeButtons.mark:
+        _controller.mark();
     }
   }
 
@@ -86,10 +89,15 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
       _stopping = false;
       return; // error state is shown on screen
     }
-    saveUnderDefaultName(container, path: path, duration: finished.duration);
+    saveUnderDefaultName(
+      container,
+      path: path,
+      duration: finished.duration,
+      marks: finished.marks,
+    );
     if (!mounted) return;
     controller.discard();
-    router.pop();
+    _leave(router);
   }
 
   Future<void> _stop() async {
@@ -107,15 +115,30 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
       context,
       path: finished.path!,
       duration: finished.duration,
+      marks: finished.marks,
     );
     if (!mounted) return;
     controller.discard();
-    router.pop();
+    _leave(router);
   }
 
   void _back() {
     _controller.discard();
-    GoRouter.of(context).pop();
+    _leave(GoRouter.of(context));
+  }
+
+  /// Back to where recording was started from; home when it was opened
+  /// straight from the widget, tile or app shortcut.
+  void _leave(GoRouter router) {
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go('/');
+    }
+  }
+
+  void _mark() {
+    if (_controller.mark()) unawaited(HapticFeedback.selectionClick());
   }
 
   Future<void> _switchMic(MicDevice device) async {
@@ -201,8 +224,12 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                     : state.levels,
               ),
               const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Wraps onto a second line when the labels are long, e.g. in
+              // Urdu or at a large text size.
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: Space.sm,
+                runSpacing: Space.sm,
                 children: [
                   GlassPillButton(
                     label: context.l10n.stop,
@@ -216,7 +243,6 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                     ),
                     onPressed: state.isActive ? () => unawaited(_stop()) : null,
                   ),
-                  const SizedBox(width: Space.sm),
                   GlassPillButton(
                     label: state.isRecording
                         ? context.l10n.pause
@@ -229,6 +255,20 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                       size: 18,
                     ),
                     onPressed: state.isActive ? _controller.togglePause : null,
+                  ),
+                  Semantics(
+                    hint: context.l10n.markMomentHint,
+                    child: GlassPillButton(
+                      label: state.marks.isEmpty
+                          ? context.l10n.markMoment
+                          : context.l10n.marksCount(state.marks.length),
+                      leading: const Icon(
+                        Icons.flag_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      onPressed: state.isActive ? _mark : null,
+                    ),
                   ),
                 ],
               ),

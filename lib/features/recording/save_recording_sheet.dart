@@ -26,6 +26,7 @@ Future<SaveSheetResult> showSaveRecordingSheet(
   BuildContext context, {
   required String path,
   required Duration duration,
+  List<Duration> marks = const [],
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final result =
@@ -34,7 +35,8 @@ Future<SaveSheetResult> showSaveRecordingSheet(
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         barrierColor: Colors.black.withValues(alpha: 0.05),
-        builder: (_) => SaveRecordingSheet(path: path, duration: duration),
+        builder: (_) =>
+            SaveRecordingSheet(path: path, duration: duration, marks: marks),
       ) ??
       (SaveSheetResult.dismissed, null);
   final repo = container.read(recordingsProvider.notifier);
@@ -45,7 +47,12 @@ Future<SaveSheetResult> showSaveRecordingSheet(
     case (SaveSheetResult.cancelled, _):
       await repo.deleteOrphanAudio(path);
     case (SaveSheetResult.dismissed, _):
-      saveUnderDefaultName(container, path: path, duration: duration);
+      saveUnderDefaultName(
+        container,
+        path: path,
+        duration: duration,
+        marks: marks,
+      );
   }
   return result.$1;
 }
@@ -56,6 +63,7 @@ String saveUnderDefaultName(
   ProviderContainer container, {
   required String path,
   required Duration duration,
+  List<Duration> marks = const [],
 }) {
   final id = container
       .read(recordingsProvider.notifier)
@@ -66,6 +74,7 @@ String saveUnderDefaultName(
         ),
         duration: duration,
         filePath: path,
+        marks: marks,
       );
   startAiProcessing(container, id);
   return id;
@@ -84,10 +93,18 @@ String defaultRecordingName(AppLocalizations l, DateTime now) {
 }
 
 class SaveRecordingSheet extends ConsumerStatefulWidget {
-  const new({required this.path, required this.duration, super.key});
+  const new({
+    required this.path,
+    required this.duration,
+    this.marks = const [],
+    super.key,
+  });
 
   final String path;
   final Duration duration;
+
+  /// Moments marked while recording, saved with it.
+  final List<Duration> marks;
 
   @override
   ConsumerState<SaveRecordingSheet> createState() => _SaveRecordingSheetState();
@@ -154,6 +171,7 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
           filePath: widget.path,
           folder: _folder,
           named: name.isNotEmpty && name != _defaultName,
+          marks: widget.marks,
         );
     ref.read(settingsProvider.notifier).setLastSaveFolder(_folder);
     Navigator.of(context).pop((SaveSheetResult.saved, id));

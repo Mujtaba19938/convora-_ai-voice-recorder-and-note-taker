@@ -1365,4 +1365,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get needScreenLock => 'اضبط قفل الشاشة على هاتفك أولًا.';
+
+  @override
+  String get skipBack10 => 'رجوع 10 ثوانٍ';
+
+  @override
+  String get skipForward10 => 'تقديم 10 ثوانٍ';
+
+  @override
+  String playbackSpeedLabel(String speed) {
+    return 'سرعة التشغيل $speed';
+  }
+
+  @override
+  String get seekLabel => 'الموضع في التسجيل';
+
+  @override
+  String get markMoment => 'علامة';
+
+  @override
+  String get markMomentHint => 'ضع علامة على هذه اللحظة';
+
+  @override
+  String marksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count علامة',
+      few: '$count علامات',
+      two: 'علامتان',
+      one: 'علامة واحدة',
+      zero: 'لا علامات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get marksTitle => 'اللحظات المعلَّمة';
+
+  @override
+  String playFromMark(String time) {
+    return 'تشغيل من $time';
+  }
 }

@@ -704,5 +704,35 @@
   "unlock": "Unlock",
   "unlockReason": "Unlock Convora",
   "confirmLockReason": "Confirm it's you to turn on the app lock",
-  "needScreenLock": "Set a screen lock on your phone first."
+  "needScreenLock": "Set a screen lock on your phone first.",
+  "skipBack10": "Back 10 seconds",
+  "skipForward10": "Forward 10 seconds",
+  "playbackSpeedLabel": "Playback speed {speed}",
+  "@playbackSpeedLabel": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "seekLabel": "Position in recording",
+  "markMoment": "Mark",
+  "markMomentHint": "Mark this moment",
+  "marksCount": "{count, plural, =1{1 mark} other{{count} marks}}",
+  "@marksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marksTitle": "Marked moments",
+  "playFromMark": "Play from {time}",
+  "@playFromMark": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

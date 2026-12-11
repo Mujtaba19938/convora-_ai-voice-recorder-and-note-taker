@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_screen.dart';
@@ -120,7 +121,14 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
         if (ref.read(recordingsProvider.notifier).byId(id) != null) {
           unawaited(_router.push('/recording/$id'));
         }
-      }, fireImmediately: true);
+      }, fireImmediately: true)
+      // Everything plays at the speed last picked.
+      ..listenManual(
+        settingsProvider.select((s) => s.playbackSpeed),
+        (_, speed) =>
+            unawaited(ref.read(playbackServiceProvider).setSpeed(speed)),
+        fireImmediately: true,
+      );
   }
 
   @override

@@ -2538,6 +2538,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set a screen lock on your phone first.'**
   String get needScreenLock;
+
+  /// No description provided for @skipBack10.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get skipBack10;
+
+  /// No description provided for @skipForward10.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get skipForward10;
+
+  /// No description provided for @playbackSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed {speed}'**
+  String playbackSpeedLabel(String speed);
+
+  /// No description provided for @seekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in recording'**
+  String get seekLabel;
+
+  /// No description provided for @markMoment.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark'**
+  String get markMoment;
+
+  /// No description provided for @markMomentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this moment'**
+  String get markMomentHint;
+
+  /// No description provided for @marksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark} other{{count} marks}}'**
+  String marksCount(int count);
+
+  /// No description provided for @marksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked moments'**
+  String get marksTitle;
+
+  /// No description provided for @playFromMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from {time}'**
+  String playFromMark(String time);
 }
 
 class _AppLocalizationsDelegate

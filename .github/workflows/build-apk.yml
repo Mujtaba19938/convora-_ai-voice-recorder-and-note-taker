@@ -102,6 +102,20 @@ jobs:
           grep -q 'androidx.appcompat:appcompat' android/app/build.gradle.kts
           grep -q 'USE_BIOMETRIC' android/app/src/main/AndroidManifest.xml
 
+      # Start recording in one tap: a home-screen widget, a Quick Settings
+      # tile and a long-press app shortcut, all opening convora://app/record.
+      - name: Add one-tap recording
+        run: |
+          python3 tool/android_quick_record.py android/app
+          manifest=android/app/src/main/AndroidManifest.xml
+          grep -q 'RecordTileService' "$manifest"
+          grep -q 'RecordWidgetProvider' "$manifest"
+          grep -q 'android.app.shortcuts' "$manifest"
+          grep -q 'flutter_deeplinking_enabled' "$manifest"
+          test -f android/app/src/main/res/xml/record_widget_info.xml
+          test -f android/app/src/main/res/layout/record_widget.xml
+          ls android/app/src/main/kotlin/com/convora/convora/
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).

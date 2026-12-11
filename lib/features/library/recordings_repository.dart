@@ -31,6 +31,7 @@ class Recording {
     this.folder,
     this.segments = const [],
     this.named = false,
+    this.marks = const [],
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -55,6 +56,7 @@ class Recording {
       starred: json['starred'] == true,
       segments: parseSegments(json['segments']),
       named: json['named'] == true,
+      marks: parseMarks(json['marks']),
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -107,6 +109,9 @@ class Recording {
   /// renaming); then the name beats the AI's title.
   final bool named;
 
+  /// Moments marked while recording, in order, as times into the audio.
+  final List<Duration> marks;
+
   /// What lists show: the user's own name, else the AI's title, else the
   /// default name.
   String get displayTitle {
@@ -147,6 +152,7 @@ class Recording {
     bool clearFolder = false,
     List<TranscriptSegment>? segments,
     bool? named,
+    List<Duration>? marks,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -165,6 +171,7 @@ class Recording {
     folder: clearFolder ? null : folder ?? this.folder,
     segments: segments ?? (clearAi ? const [] : this.segments),
     named: named ?? this.named,
+    marks: marks ?? this.marks,
   );
 
   Map<String, Object?> toJson() => {
@@ -183,6 +190,7 @@ class Recording {
     if (named) 'named': true,
     'folder': ?folder,
     if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
+    if (marks.isNotEmpty) 'marks': [for (final m in marks) m.inMilliseconds],
   };
 
   /// What the backup keeps: everything but this device's file details.
@@ -190,6 +198,16 @@ class Recording {
     ..remove('filePath')
     ..remove('audioInCloud')
     ..remove('id');
+}
+
+/// Reads marks saved as milliseconds, skipping bad entries, in order.
+List<Duration> parseMarks(Object? json) {
+  if (json is! List) return const [];
+  final marks = [
+    for (final m in json)
+      if (m is int && m >= 0) Duration(milliseconds: m),
+  ]..sort();
+  return marks;
 }
 
 /// What still has to reach the backup, and whose recordings these are.
@@ -661,6 +679,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     DateTime? at,
     String? folder,
     bool named = false,
+    List<Duration> marks = const [],
   }) {
     final createdAt = at ?? DateTime.now();
     final inFolder = folder?.trim() ?? '';
@@ -674,6 +693,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         filePath: filePath,
         folder: inFolder.isEmpty ? null : inFolder,
         named: named,
+        marks: marks,
       ),
       ...state,
     ];

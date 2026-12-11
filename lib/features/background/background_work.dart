@@ -15,6 +15,7 @@ abstract final class NoticeButtons {
   static const pause = 'pause';
   static const resume = 'resume';
   static const stop = 'stop';
+  static const mark = 'mark';
 }
 
 /// A notification button: what it sends back, and what it says.
@@ -36,15 +37,17 @@ abstract interface class BackgroundService {
     required String text,
     required bool microphone,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   });
 
-  /// Changes the notification; a null [toggle] or [stopLabel] hides that
-  /// button.
+  /// Changes the notification; a null [toggle], [markLabel] or [stopLabel]
+  /// hides that button.
   Future<void> update({
     required String title,
     required String text,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   });
 
@@ -118,6 +121,7 @@ class PluginBackgroundService implements BackgroundService {
 
   List<NotificationButton> _buttons(
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   ) => [
     if (toggle != null) NotificationButton(id: toggle.id, text: toggle.label),
@@ -135,6 +139,7 @@ class PluginBackgroundService implements BackgroundService {
     required String text,
     required bool microphone,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {
     final result = await FlutterForegroundTask.startService(
@@ -145,7 +150,7 @@ class PluginBackgroundService implements BackgroundService {
       notificationTitle: title,
       notificationText: text,
       notificationIcon: _icon,
-      notificationButtons: _buttons(toggle, stopLabel),
+      notificationButtons: _buttons(toggle, markLabel, stopLabel),
       callback: backgroundTaskCallback,
     );
     if (result case ServiceRequestFailure(:final error)) {
@@ -158,13 +163,14 @@ class PluginBackgroundService implements BackgroundService {
     required String title,
     required String text,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {
     final result = await FlutterForegroundTask.updateService(
       notificationTitle: title,
       notificationText: text,
       notificationIcon: _icon,
-      notificationButtons: _buttons(toggle, stopLabel),
+      notificationButtons: _buttons(toggle, markLabel, stopLabel),
     );
     if (result case ServiceRequestFailure(:final error)) {
       throw StateError('$error');
@@ -190,6 +196,7 @@ class NoBackgroundService implements BackgroundService {
     required String text,
     required bool microphone,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {}
 
@@ -198,6 +205,7 @@ class NoBackgroundService implements BackgroundService {
     required String title,
     required String text,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {}
 
@@ -220,6 +228,7 @@ class FakeBackgroundService implements BackgroundService {
     String title,
     String text,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
     bool microphone,
   })?
@@ -240,6 +249,7 @@ class FakeBackgroundService implements BackgroundService {
     required String text,
     required bool microphone,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {
     starts++;
@@ -248,6 +258,7 @@ class FakeBackgroundService implements BackgroundService {
       title: title,
       text: text,
       toggle: toggle,
+      markLabel: markLabel,
       stopLabel: stopLabel,
       microphone: microphone,
     );
@@ -258,6 +269,7 @@ class FakeBackgroundService implements BackgroundService {
     required String title,
     required String text,
     NoticeButton? toggle,
+    String? markLabel,
     String? stopLabel,
   }) async {
     final now = shown;
@@ -266,6 +278,7 @@ class FakeBackgroundService implements BackgroundService {
       title: title,
       text: text,
       toggle: toggle,
+      markLabel: markLabel,
       stopLabel: stopLabel,
       microphone: now.microphone,
     );
@@ -406,7 +419,14 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
   RecordingState? _recording;
   bool _running = false;
   bool _microphone = false;
-  ({String title, String text, NoticeButton? toggle, String? stopLabel})? _last;
+  ({
+    String title,
+    String text,
+    NoticeButton? toggle,
+    String? markLabel,
+    String? stopLabel,
+  })?
+  _last;
   Future<void> _queue = Future.value();
   Timer? _stopTimer;
 
@@ -461,6 +481,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
       String title,
       String text,
       NoticeButton? toggle,
+      String? markLabel,
       String? stopLabel,
     })?
     notice;
@@ -473,6 +494,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
         toggle: paused
             ? (id: NoticeButtons.resume, label: l.bgResume)
             : (id: NoticeButtons.pause, label: l.bgPause),
+        markLabel: l.markMoment,
         stopLabel: l.bgStop,
       );
     } else if (busy.isNotEmpty) {
@@ -487,6 +509,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
         title: busy.length == 1 ? step : l.bgWorkingMany(busy.length),
         text: busy.length == 1 ? first.name : '${first.name} · $step',
         toggle: null,
+        markLabel: null,
         stopLabel: null,
       );
     } else {
@@ -498,7 +521,13 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
   }
 
   void _apply(
-    ({String title, String text, NoticeButton? toggle, String? stopLabel})?
+    ({
+      String title,
+      String text,
+      NoticeButton? toggle,
+      String? markLabel,
+      String? stopLabel,
+    })?
     notice, {
     required bool microphone,
   }) {
@@ -534,6 +563,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
           title: latest.title,
           text: latest.text,
           toggle: latest.toggle,
+          markLabel: latest.markLabel,
           stopLabel: latest.stopLabel,
         );
       } else {
@@ -545,6 +575,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
             title: latest.title,
             text: latest.text,
             toggle: latest.toggle,
+            markLabel: latest.markLabel,
             stopLabel: latest.stopLabel,
             microphone: microphone,
           );

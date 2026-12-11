@@ -406,5 +406,14 @@
   "unlock": "فتح القفل",
   "unlockReason": "افتح Convora",
   "confirmLockReason": "أكّد هويتك لتشغيل قفل التطبيق",
-  "needScreenLock": "اضبط قفل الشاشة على هاتفك أولًا."
+  "needScreenLock": "اضبط قفل الشاشة على هاتفك أولًا.",
+  "skipBack10": "رجوع 10 ثوانٍ",
+  "skipForward10": "تقديم 10 ثوانٍ",
+  "playbackSpeedLabel": "سرعة التشغيل {speed}",
+  "seekLabel": "الموضع في التسجيل",
+  "markMoment": "علامة",
+  "markMomentHint": "ضع علامة على هذه اللحظة",
+  "marksCount": "{count, plural, =0{لا علامات} =1{علامة واحدة} =2{علامتان} few{{count} علامات} other{{count} علامة}}",
+  "marksTitle": "اللحظات المعلَّمة",
+  "playFromMark": "تشغيل من {time}"
 }

@@ -1374,4 +1374,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get needScreenLock => 'Set a screen lock on your phone first.';
+
+  @override
+  String get skipBack10 => 'Back 10 seconds';
+
+  @override
+  String get skipForward10 => 'Forward 10 seconds';
+
+  @override
+  String playbackSpeedLabel(String speed) {
+    return 'Playback speed $speed';
+  }
+
+  @override
+  String get seekLabel => 'Position in recording';
+
+  @override
+  String get markMoment => 'Mark';
+
+  @override
+  String get markMomentHint => 'Mark this moment';
+
+  @override
+  String marksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks',
+      one: '1 mark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get marksTitle => 'Marked moments';
+
+  @override
+  String playFromMark(String time) {
+    return 'Play from $time';
+  }
 }
