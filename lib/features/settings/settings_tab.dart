@@ -12,6 +12,7 @@ import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
+import 'package:convora/features/reminders/reminder_check.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -418,6 +419,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                     unawaited(_pickReminderLead(settings.reminderLeadMinutes)),
               ),
               const _ExactRemindersTile(),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(l.checkReminders),
+                subtitle: Text(l.checkRemindersHint),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(showReminderCheck(context)),
+              ),
             ],
           ),
 

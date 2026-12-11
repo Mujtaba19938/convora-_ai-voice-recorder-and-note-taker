@@ -51,6 +51,18 @@ abstract interface class ReminderScheduler {
 
   /// Opens Android's "Alarms & reminders" setting for Convora.
   Future<void> askForExact();
+
+  /// Whether notifications are allowed, without asking.
+  Future<bool> notificationsAllowed();
+
+  /// Shows [reminder] right away; for the reminder check.
+  Future<void> showNow(Reminder reminder, {required String channelName});
+
+  /// The time zone reminders are scheduled in, e.g. "Asia/Karachi".
+  String get timeZone;
+
+  /// Why the time zone couldn't be read, if it couldn't.
+  String? get setupProblem;
 }
 
 bool get _onAndroid =>
@@ -59,6 +71,12 @@ bool get _onAndroid =>
 class PluginReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  @override
+  String? setupProblem;
+
+  @override
+  String get timeZone => tz.local.name;
 
   static const _channelId = 'convora_reminders';
   static const _brand = Color(0xFF2F5D4E);
@@ -73,6 +91,7 @@ class PluginReminderScheduler implements ReminderScheduler {
     } on Object catch (e) {
       // Unknown zone name: fall back to UTC offsets, still the right instant.
       debugPrint('Time zone lookup failed: $e');
+      setupProblem = 'Time zone lookup failed: $e';
     }
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -109,18 +128,36 @@ class PluginReminderScheduler implements ReminderScheduler {
     androidScheduleMode: await canBeExact()
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle,
-    notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        channelName,
-        importance: Importance.high,
-        priority: Priority.high,
-        color: _brand,
-        category: AndroidNotificationCategory.reminder,
-        styleInformation: const BigTextStyleInformation(''),
-      ),
-    ),
+    notificationDetails: _details(channelName, reminder.body),
   );
+
+  NotificationDetails _details(String channelName, String body) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          channelName,
+          importance: Importance.high,
+          priority: Priority.high,
+          color: _brand,
+          category: AndroidNotificationCategory.reminder,
+          // Long titles and bodies wrap when the reminder is opened out.
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      );
+
+  @override
+  Future<void> showNow(Reminder reminder, {required String channelName}) =>
+      _plugin.show(
+        id: reminder.id,
+        title: reminder.title,
+        body: reminder.body,
+        payload: reminder.recordingId,
+        notificationDetails: _details(channelName, reminder.body),
+      );
+
+  @override
+  Future<bool> notificationsAllowed() async =>
+      await _android?.areNotificationsEnabled() ?? false;
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
@@ -186,6 +223,21 @@ class NoReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> askForExact() async {}
+
+  @override
+  Future<bool> notificationsAllowed() async => false;
+
+  @override
+  Future<void> showNow(
+    Reminder reminder, {
+    required String channelName,
+  }) async {}
+
+  @override
+  String get timeZone => 'UTC';
+
+  @override
+  String? get setupProblem => null;
 }
 
 /// In-memory stand-in for tests.
@@ -200,6 +252,15 @@ class FakeReminderScheduler implements ReminderScheduler {
 
   /// Whether each scheduled reminder was set to come on the minute.
   final exact = <int, bool>{};
+
+  /// Reminders shown right away.
+  final shown = <Reminder>[];
+
+  /// Thrown by [schedule] when set; tests use it to make scheduling fail.
+  Exception? scheduleError;
+
+  @override
+  String? setupProblem;
   String? launchedFrom;
   void Function(String recordingId)? _onTap;
 
@@ -218,6 +279,7 @@ class FakeReminderScheduler implements ReminderScheduler {
     Reminder reminder, {
     required String channelName,
   }) async {
+    if (scheduleError case final e?) throw e;
     scheduled[reminder.id] = reminder;
     exact[reminder.id] = exactAllowed;
   }
@@ -239,6 +301,18 @@ class FakeReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> askForExact() async => exactAsks++;
+
+  @override
+  Future<bool> notificationsAllowed() async => allowed;
+
+  @override
+  Future<void> showNow(
+    Reminder reminder, {
+    required String channelName,
+  }) async => shown.add(reminder);
+
+  @override
+  String get timeZone => 'Asia/Karachi';
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>(
@@ -300,6 +374,18 @@ String _body(TodoEntry t, DateTime at, AppLocalizations l) {
   );
 }
 
+/// The last thing that went wrong setting reminders, for the reminder
+/// check; kept in memory only.
+class ReminderProblem extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void report(Object error) => state = '$error';
+}
+
+final NotifierProvider<ReminderProblem, String?> reminderProblemProvider =
+    NotifierProvider<ReminderProblem, String?>(ReminderProblem.new);
+
 /// Keeps the phone's pending reminders in step with the to-dos: ticking
 /// one done, deleting its recording or summarizing again cancels it.
 ///
@@ -340,6 +426,7 @@ class ReminderKeeper extends Notifier<String?> {
         await work();
       } on Object catch (e, st) {
         debugPrint('Reminders: $e\n$st');
+        if (ref.mounted) ref.read(reminderProblemProvider.notifier).report(e);
       }
     });
   }
@@ -361,7 +448,8 @@ class ReminderKeeper extends Notifier<String?> {
     // want, then (re)schedule the rest.
     final wanted = _wanted();
     for (final id in await _scheduler.pending()) {
-      if (!wanted.containsKey(id)) await _scheduler.cancel(id);
+      // Ids under 1000 aren't to-dos' (e.g. the reminder check's test).
+      if (id >= 1000 && !wanted.containsKey(id)) await _scheduler.cancel(id);
     }
     _exact = await _scheduler.canBeExact();
     for (final r in wanted.values) {
@@ -426,6 +514,9 @@ class ReminderKeeper extends Notifier<String?> {
   }
 
   String get _channelName => ref.read(l10nProvider).remindersChannel;
+
+  /// What this keeper last asked the phone for, by id.
+  Map<int, Reminder> get scheduled => _scheduled ?? const {};
 
   /// Waits for queued work; for tests.
   Future<void> flush() => _queue;

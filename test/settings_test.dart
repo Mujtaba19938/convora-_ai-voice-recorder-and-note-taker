@@ -1,4 +1,5 @@
 import 'package:convora/app.dart';
+import 'package:convora/features/reminders/reminder_check.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/features/settings/settings_tab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,6 +113,56 @@ void main() {
     await tester.tap(find.text('Reminders on time'));
     await tester.pumpAndSettle();
     expect(fakes.reminders.exactAsks, 1);
+  });
+
+  testWidgets('the reminder check shows what could stop a reminder', (
+    tester,
+  ) async {
+    fakes.reminders.exactAllowed = false;
+    await pumpApp(tester);
+    await openSettings(tester);
+    await tester.scrollUntilVisible(
+      find.text('Check reminders'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Check reminders'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Allowed'), findsWidgets);
+    expect(find.text('Not allowed: reminders may come late'), findsOneWidget);
+    expect(find.text('No reminders waiting'), findsOneWidget);
+    expect(find.text('Time zone: Asia/Karachi'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Allow'));
+    await tester.pumpAndSettle();
+    expect(fakes.reminders.exactAsks, 1);
+
+    await tester.tap(find.text('Send a test reminder'));
+    await tester.pumpAndSettle();
+    expect(fakes.reminders.shown.single.title, 'Convora test reminder');
+    expect(fakes.reminders.shown.single.body, 'Notifications work.');
+    final later = fakes.reminders.scheduled[testReminderLaterId]!;
+    expect(later.at, DateTime(2026, 12, 8, 21, 41));
+    expect(later.body, 'Scheduled reminders work too.');
+    expect(find.textContaining('Test sent.'), findsOneWidget);
+  });
+
+  testWidgets('the reminder check shows the last problem', (tester) async {
+    fakes.reminders.scheduleError = Exception('boom');
+    await pumpApp(tester);
+    await openSettings(tester);
+    await tester.scrollUntilVisible(
+      find.text('Check reminders'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Check reminders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send a test reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last problem'), findsOneWidget);
+    expect(find.textContaining('boom'), findsWidgets);
   });
 
   testWidgets('setting your name updates Home and is saved', (tester) async {

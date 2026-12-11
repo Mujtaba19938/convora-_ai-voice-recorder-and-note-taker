@@ -58,21 +58,34 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
     if (item == null) return;
     if (todoDay(item) case final day?) _select(day);
     // Say when the reminder will come, and make sure it can.
-    final now = ref.read(clockProvider)();
-    final settings = ref.read(settingsProvider);
-    final at = reminderTime(
-      item,
-      lead: settings.reminderLead,
-      auto: settings.autoReminders,
-      now: now,
-    );
-    if (at == null || !at.isAfter(now)) return;
     final l = context.l10n;
     final toast = Toaster.of(context);
-    if (!await ensureReminderWillArrive(context, ref)) return;
-    unawaited(
-      toast.show(l.reminderSet(whenLabel(l, at, withTime: true, now: now))),
-    );
+    try {
+      final now = ref.read(clockProvider)();
+      final settings = ref.read(settingsProvider);
+      final at = reminderTime(
+        item,
+        lead: settings.reminderLead,
+        auto: settings.autoReminders,
+        now: now,
+      );
+      if (at == null || !at.isAfter(now)) {
+        // Nothing will come: say why rather than staying quiet.
+        if (item.due != null && settings.autoReminders) {
+          unawaited(toast.show(l.reminderPassed, kind: ToastKind.info));
+        } else if (!settings.autoReminders) {
+          unawaited(toast.show(l.remindersOffNote, kind: ToastKind.info));
+        }
+        return;
+      }
+      if (!await ensureReminderWillArrive(context, ref)) return;
+      unawaited(
+        toast.show(l.reminderSet(whenLabel(l, at, withTime: true, now: now))),
+      );
+    } on Object catch (e) {
+      debugPrint('Setting a reminder failed: $e');
+      unawaited(toast.show(l.reminderFailed('$e'), kind: ToastKind.error));
+    }
   }
 
   @override

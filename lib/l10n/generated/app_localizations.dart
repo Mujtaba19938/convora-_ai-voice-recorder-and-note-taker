@@ -2622,6 +2622,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off: reminders may come a few minutes late. Tap to allow.'**
   String get remindersOnTimeOff;
+
+  /// No description provided for @reminderPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has already passed, so there\'s no reminder.'**
+  String get reminderPassed;
+
+  /// No description provided for @remindersOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic reminders are off in Settings.'**
+  String get remindersOffNote;
+
+  /// No description provided for @reminderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t set the reminder: {reason}'**
+  String reminderFailed(String reason);
+
+  /// No description provided for @checkReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Check reminders'**
+  String get checkReminders;
+
+  /// No description provided for @checkRemindersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'See what could stop a reminder, and send a test'**
+  String get checkRemindersHint;
+
+  /// No description provided for @notificationsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsStatus;
+
+  /// No description provided for @notificationsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get notificationsOn;
+
+  /// No description provided for @notificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: reminders can\'t show'**
+  String get notificationsOff;
+
+  /// No description provided for @exactStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms & reminders'**
+  String get exactStatus;
+
+  /// No description provided for @exactOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get exactOn;
+
+  /// No description provided for @exactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed: reminders may come late'**
+  String get exactOff;
+
+  /// No description provided for @waitingReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No reminders waiting} =1{1 reminder waiting} other{{count} reminders waiting}}'**
+  String waitingReminders(int count);
+
+  /// No description provided for @nextReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}, {when}'**
+  String nextReminder(String title, String when);
+
+  /// No description provided for @lastReminderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last problem'**
+  String get lastReminderError;
+
+  /// No description provided for @timeZoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get timeZoneLabel;
+
+  /// No description provided for @sendTestReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test reminder'**
+  String get sendTestReminder;
+
+  /// No description provided for @testReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora test reminder'**
+  String get testReminderTitle;
+
+  /// No description provided for @testReminderNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications work.'**
+  String get testReminderNow;
+
+  /// No description provided for @testReminderLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled reminders work too.'**
+  String get testReminderLater;
+
+  /// No description provided for @testReminderSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test sent. Another comes in 1 minute: lock the phone to check.'**
+  String get testReminderSent;
 }
 
 class _AppLocalizationsDelegate

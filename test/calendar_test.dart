@@ -412,7 +412,10 @@ void main() {
       );
     });
 
-    Future<void> addTimedTodo(WidgetTester tester) async {
+    Future<void> addTimedTodoWith(
+      WidgetTester tester,
+      void Function() beforeSave,
+    ) async {
       await pumpApp(tester);
       await tester.tap(
         find.bySemanticsLabel('Thursday, December 10, no to-dos'),
@@ -425,9 +428,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK')); // 9:00 AM
       await tester.pumpAndSettle();
+      beforeSave();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
     }
+
+    Future<void> addTimedTodo(WidgetTester tester) =>
+        addTimedTodoWith(tester, () {});
 
     testWidgets('adding a timed to-do says when the reminder comes', (
       tester,
@@ -469,6 +476,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Get reminders right on time?'), findsNothing);
       expect(fakes.reminders.exactAsks, 1);
+    });
+
+    testWidgets('a time that has passed says no reminder will come', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      // Today, Tue 8 Dec, at 9:00 AM: long gone at 21:40.
+      await tester.tap(find.byTooltip('Add to-do'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Too late');
+      await tester.tap(find.text('Add time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("That time has already passed, so there's no reminder."),
+        findsOneWidget,
+      );
+      expect(fakes.reminders.scheduled, isEmpty);
+    });
+
+    testWidgets('a reminder that fails to set says why', (tester) async {
+      fakes.reminders.exactAllowed = false;
+      await addTimedTodoWith(tester, () {
+        fakes.reminders.scheduleError = Exception('no alarms');
+      });
+      // The on-time dialog first; then the keeper's error is recorded.
+      if (find.text('Not now').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Not now'));
+        await tester.pumpAndSettle();
+      }
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      expect(container.read(reminderProblemProvider), contains('no alarms'));
     });
 
     testWidgets('blocked notifications say so and offer settings', (

@@ -1412,4 +1412,74 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get remindersOnTimeOff =>
       'بند: یاد دہانیاں چند منٹ دیر سے آ سکتی ہیں۔ اجازت کے لیے ٹیپ کریں۔';
+
+  @override
+  String get reminderPassed =>
+      'یہ وقت گزر چکا ہے، اس لیے یاد دہانی نہیں آئے گی۔';
+
+  @override
+  String get remindersOffNote => 'خودکار یاد دہانیاں سیٹنگز میں بند ہیں۔';
+
+  @override
+  String reminderFailed(String reason) {
+    return 'یاد دہانی سیٹ نہیں ہو سکی: $reason';
+  }
+
+  @override
+  String get checkReminders => 'یاد دہانیاں جانچیں';
+
+  @override
+  String get checkRemindersHint =>
+      'دیکھیں کیا چیز یاد دہانی روک سکتی ہے، اور ٹیسٹ بھیجیں';
+
+  @override
+  String get notificationsStatus => 'اطلاعات';
+
+  @override
+  String get notificationsOn => 'اجازت ہے';
+
+  @override
+  String get notificationsOff => 'بند: یاد دہانیاں نظر نہیں آ سکتیں';
+
+  @override
+  String get exactStatus => 'الارم اور یاد دہانیاں';
+
+  @override
+  String get exactOn => 'وقت پر';
+
+  @override
+  String get exactOff => 'اجازت نہیں: یاد دہانیاں دیر سے آ سکتی ہیں';
+
+  @override
+  String waitingReminders(int count) {
+    return '$count یاد دہانیاں منتظر';
+  }
+
+  @override
+  String nextReminder(String title, String when) {
+    return 'اگلی: $title، $when';
+  }
+
+  @override
+  String get lastReminderError => 'آخری مسئلہ';
+
+  @override
+  String get timeZoneLabel => 'ٹائم زون';
+
+  @override
+  String get sendTestReminder => 'ٹیسٹ یاد دہانی بھیجیں';
+
+  @override
+  String get testReminderTitle => 'Convora ٹیسٹ یاد دہانی';
+
+  @override
+  String get testReminderNow => 'اطلاعات کام کر رہی ہیں۔';
+
+  @override
+  String get testReminderLater =>
+      'شیڈول کی گئی یاد دہانیاں بھی کام کر رہی ہیں۔';
+
+  @override
+  String get testReminderSent =>
+      'ٹیسٹ بھیج دیا گیا۔ ایک اور 1 منٹ میں آئے گی: جانچنے کے لیے فون لاک کریں۔';
 }

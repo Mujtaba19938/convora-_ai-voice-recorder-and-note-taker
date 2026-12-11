@@ -739,5 +739,49 @@
   "exactAlarmBody": "Android may hold reminders back by several minutes. Allow Convora to set alarms & reminders so they arrive on the minute.",
   "allowAction": "Allow",
   "remindersOnTime": "Reminders on time",
-  "remindersOnTimeOff": "Off: reminders may come a few minutes late. Tap to allow."
+  "remindersOnTimeOff": "Off: reminders may come a few minutes late. Tap to allow.",
+  "reminderPassed": "That time has already passed, so there's no reminder.",
+  "remindersOffNote": "Automatic reminders are off in Settings.",
+  "reminderFailed": "Couldn't set the reminder: {reason}",
+  "@reminderFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "checkReminders": "Check reminders",
+  "checkRemindersHint": "See what could stop a reminder, and send a test",
+  "notificationsStatus": "Notifications",
+  "notificationsOn": "Allowed",
+  "notificationsOff": "Off: reminders can't show",
+  "exactStatus": "Alarms & reminders",
+  "exactOn": "On time",
+  "exactOff": "Not allowed: reminders may come late",
+  "waitingReminders": "{count, plural, =0{No reminders waiting} =1{1 reminder waiting} other{{count} reminders waiting}}",
+  "@waitingReminders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nextReminder": "Next: {title}, {when}",
+  "@nextReminder": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastReminderError": "Last problem",
+  "timeZoneLabel": "Time zone",
+  "sendTestReminder": "Send a test reminder",
+  "testReminderTitle": "Convora test reminder",
+  "testReminderNow": "Notifications work.",
+  "testReminderLater": "Scheduled reminders work too.",
+  "testReminderSent": "Test sent. Another comes in 1 minute: lock the phone to check."
 }

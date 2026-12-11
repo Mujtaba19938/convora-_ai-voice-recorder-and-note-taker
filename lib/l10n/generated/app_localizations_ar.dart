@@ -1424,4 +1424,81 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get remindersOnTimeOff =>
       'متوقف: قد تتأخر التذكيرات بضع دقائق. انقر للسماح.';
+
+  @override
+  String get reminderPassed => 'لقد مضى هذا الوقت، لذا لا يوجد تذكير.';
+
+  @override
+  String get remindersOffNote => 'التذكيرات التلقائية متوقفة في الإعدادات.';
+
+  @override
+  String reminderFailed(String reason) {
+    return 'تعذّر ضبط التذكير: $reason';
+  }
+
+  @override
+  String get checkReminders => 'فحص التذكيرات';
+
+  @override
+  String get checkRemindersHint =>
+      'اعرف ما قد يمنع التذكير، وأرسل تذكيرًا تجريبيًا';
+
+  @override
+  String get notificationsStatus => 'الإشعارات';
+
+  @override
+  String get notificationsOn => 'مسموح بها';
+
+  @override
+  String get notificationsOff => 'متوقفة: لا يمكن عرض التذكيرات';
+
+  @override
+  String get exactStatus => 'المنبّهات والتذكيرات';
+
+  @override
+  String get exactOn => 'في موعدها';
+
+  @override
+  String get exactOff => 'غير مسموح: قد تتأخر التذكيرات';
+
+  @override
+  String waitingReminders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تذكيرًا منتظرًا',
+      few: '$count تذكيرات منتظرة',
+      two: 'تذكيران منتظران',
+      one: 'تذكير واحد منتظر',
+      zero: 'لا تذكيرات منتظرة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nextReminder(String title, String when) {
+    return 'التالي: $title، $when';
+  }
+
+  @override
+  String get lastReminderError => 'آخر مشكلة';
+
+  @override
+  String get timeZoneLabel => 'المنطقة الزمنية';
+
+  @override
+  String get sendTestReminder => 'إرسال تذكير تجريبي';
+
+  @override
+  String get testReminderTitle => 'تذكير تجريبي من Convora';
+
+  @override
+  String get testReminderNow => 'الإشعارات تعمل.';
+
+  @override
+  String get testReminderLater => 'التذكيرات المجدولة تعمل أيضًا.';
+
+  @override
+  String get testReminderSent =>
+      'أُرسل التذكير التجريبي. سيصل آخر بعد دقيقة: اقفل الهاتف للتحقق.';
 }

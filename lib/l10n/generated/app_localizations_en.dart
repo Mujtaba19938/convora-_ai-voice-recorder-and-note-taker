@@ -1430,4 +1430,80 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get remindersOnTimeOff =>
       'Off: reminders may come a few minutes late. Tap to allow.';
+
+  @override
+  String get reminderPassed =>
+      'That time has already passed, so there\'s no reminder.';
+
+  @override
+  String get remindersOffNote => 'Automatic reminders are off in Settings.';
+
+  @override
+  String reminderFailed(String reason) {
+    return 'Couldn\'t set the reminder: $reason';
+  }
+
+  @override
+  String get checkReminders => 'Check reminders';
+
+  @override
+  String get checkRemindersHint =>
+      'See what could stop a reminder, and send a test';
+
+  @override
+  String get notificationsStatus => 'Notifications';
+
+  @override
+  String get notificationsOn => 'Allowed';
+
+  @override
+  String get notificationsOff => 'Off: reminders can\'t show';
+
+  @override
+  String get exactStatus => 'Alarms & reminders';
+
+  @override
+  String get exactOn => 'On time';
+
+  @override
+  String get exactOff => 'Not allowed: reminders may come late';
+
+  @override
+  String waitingReminders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reminders waiting',
+      one: '1 reminder waiting',
+      zero: 'No reminders waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nextReminder(String title, String when) {
+    return 'Next: $title, $when';
+  }
+
+  @override
+  String get lastReminderError => 'Last problem';
+
+  @override
+  String get timeZoneLabel => 'Time zone';
+
+  @override
+  String get sendTestReminder => 'Send a test reminder';
+
+  @override
+  String get testReminderTitle => 'Convora test reminder';
+
+  @override
+  String get testReminderNow => 'Notifications work.';
+
+  @override
+  String get testReminderLater => 'Scheduled reminders work too.';
+
+  @override
+  String get testReminderSent =>
+      'Test sent. Another comes in 1 minute: lock the phone to check.';
 }

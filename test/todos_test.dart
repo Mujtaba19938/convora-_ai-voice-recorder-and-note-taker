@@ -327,6 +327,34 @@ void main() {
       expect(fakes.reminders.scheduled, isEmpty);
     });
 
+    test('a scheduling error is kept for the reminder check', () async {
+      fakes.reminders.scheduleError = Exception('exact_alarms_not_permitted');
+      await open([
+        recordingWith('r1', [
+          ActionItem(text: 'Call Ali', remindAt: DateTime(2026, 12, 9, 9)),
+        ]),
+      ]);
+      expect(
+        container.read(reminderProblemProvider),
+        contains('exact_alarms_not_permitted'),
+      );
+    });
+
+    test(
+      'test reminders (ids under 1000) survive the start-up clean-up',
+      () async {
+        fakes.reminders.scheduled[998] = (
+          id: 998,
+          at: DateTime(2026, 12, 8, 21, 41),
+          title: 'test',
+          body: '',
+          recordingId: '',
+        );
+        await open([]);
+        expect(fakes.reminders.scheduled.keys, [998]);
+      },
+    );
+
     test('ticks are saved', () async {
       await open([
         recordingWith('r1', [const ActionItem(text: 'a')]),
