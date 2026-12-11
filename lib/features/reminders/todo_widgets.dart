@@ -59,6 +59,7 @@ class TodoTile extends ConsumerWidget {
       item,
       lead: settings.reminderLead,
       auto: settings.autoReminders,
+      now: now,
     );
     final reminderAhead = remindAt != null && remindAt.isAfter(now);
     final manual = switch (todo) {
@@ -249,6 +250,7 @@ Future<void> editReminder(
     item,
     lead: settings.reminderLead,
     auto: settings.autoReminders,
+    now: now,
   );
   if (current != null && current.isAfter(now)) {
     final remove = await showModalBottomSheet<bool>(
@@ -311,10 +313,31 @@ Future<void> editReminder(
     return;
   }
 
-  // This is the one-time ask too; the reminder keeper won't ask again.
-  ref.read(settingsProvider.notifier).markRemindersAsked();
-  final allowed = await ref.read(reminderSchedulerProvider).requestPermission();
+  if (!await ensureReminderWillArrive(context, ref)) return;
   if (!context.mounted) return;
+  actions.update(todo, (a) => a.copyWith(remindAt: at));
+  unawaited(
+    toast.show(
+      l.reminderSet(
+        whenLabel(l, at, withTime: true, now: ref.read(clockProvider)()),
+      ),
+    ),
+  );
+}
+
+/// Before a reminder is counted on: asks to show notifications (saying how
+/// to turn them on when they're off), and the first time, offers to let
+/// reminders come on the minute. False when notifications are off.
+Future<bool> ensureReminderWillArrive(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final l = context.l10n;
+  final toast = Toaster.of(context);
+  final scheduler = ref.read(reminderSchedulerProvider);
+  // This is the one-time ask too; the reminder keeper won't ask again.
+  final settings = ref.read(settingsProvider.notifier)..markRemindersAsked();
+  final allowed = await scheduler.requestPermission();
   if (!allowed) {
     unawaited(
       toast.show(
@@ -326,14 +349,30 @@ Future<void> editReminder(
         ),
       ),
     );
-    return;
+    return false;
   }
-  actions.update(todo, (a) => a.copyWith(remindAt: at));
-  unawaited(
-    toast.show(
-      l.reminderSet(
-        whenLabel(l, at, withTime: true, now: ref.read(clockProvider)()),
-      ),
+  if (ref.read(settingsProvider).exactAlarmAsked) return true;
+  if (await scheduler.canBeExact()) return true;
+  if (!context.mounted) return true;
+  settings.markExactAlarmAsked();
+  final allow = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      icon: const Icon(Icons.alarm_rounded),
+      title: Text(l.exactAlarmTitle),
+      content: Text(l.exactAlarmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: Text(l.notNow),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(l.allowAction),
+        ),
+      ],
     ),
   );
+  if (allow ?? false) await scheduler.askForExact();
+  return true;
 }

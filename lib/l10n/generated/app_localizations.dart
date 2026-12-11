@@ -2592,6 +2592,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play from {time}'**
   String playFromMark(String time);
+
+  /// No description provided for @exactAlarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get reminders right on time?'**
+  String get exactAlarmTitle;
+
+  /// No description provided for @exactAlarmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may hold reminders back by several minutes. Allow Convora to set alarms & reminders so they arrive on the minute.'**
+  String get exactAlarmBody;
+
+  /// No description provided for @allowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allowAction;
+
+  /// No description provided for @remindersOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders on time'**
+  String get remindersOnTime;
+
+  /// No description provided for @remindersOnTimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: reminders may come a few minutes late. Tap to allow.'**
+  String get remindersOnTimeOff;
 }
 
 class _AppLocalizationsDelegate

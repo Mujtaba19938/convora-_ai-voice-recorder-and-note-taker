@@ -57,6 +57,49 @@ void main() {
       );
     });
 
+    test('a meeting sooner than the lead reminds at its own time', () {
+      // 21:40 now; the meeting is at 21:45, inside the 30-minute lead.
+      final soon = ActionItem(
+        text: 'Call',
+        due: DateTime(2026, 12, 8, 21, 45),
+        dueHasTime: true,
+      );
+      expect(
+        reminderTime(soon, lead: half, auto: true, now: now),
+        DateTime(2026, 12, 8, 21, 45),
+      );
+      // Without a clock it keeps the plain lead time.
+      expect(
+        reminderTime(soon, lead: half, auto: true),
+        DateTime(2026, 12, 8, 21, 15),
+      );
+      // One that has already started keeps its past time, which is dropped.
+      final started = ActionItem(
+        text: 'Call',
+        due: DateTime(2026, 12, 8, 21, 30),
+        dueHasTime: true,
+      );
+      expect(
+        reminderTime(started, lead: half, auto: true, now: now),
+        DateTime(2026, 12, 8, 21),
+      );
+      // Far enough away, the lead time stands.
+      expect(
+        reminderTime(meeting, lead: half, auto: true, now: now),
+        DateTime(2026, 12, 9, 18, 30),
+      );
+      // Day-only and picked times don't move.
+      expect(
+        reminderTime(groceries, lead: half, auto: true, now: now),
+        DateTime(2026, 12, 14, 9),
+      );
+      final picked = soon.copyWith(remindAt: DateTime(2026, 12, 8, 21, 42));
+      expect(
+        reminderTime(picked, lead: half, auto: true, now: now),
+        DateTime(2026, 12, 8, 21, 42),
+      );
+    });
+
     test('a day-only to-do reminds at 9 AM that day', () {
       expect(
         reminderTime(groceries, lead: half, auto: true),
@@ -140,6 +183,25 @@ void main() {
     Reminder only() => fakes.reminders.scheduled.values.single;
 
     setUp(() => fakes = Fakes());
+
+    test('a meeting in 5 minutes still gets its reminder', () async {
+      await start([
+        recordingWith('r1', [
+          ActionItem(
+            text: 'Quick sync',
+            due: DateTime(2026, 12, 8, 21, 45),
+            dueHasTime: true,
+          ),
+          ActionItem(
+            text: 'Started already',
+            due: DateTime(2026, 12, 8, 21, 30),
+            dueHasTime: true,
+          ),
+        ]),
+      ]);
+      expect(only().title, 'Quick sync');
+      expect(only().at, DateTime(2026, 12, 8, 21, 45));
+    });
 
     test('a meeting tomorrow at 7 PM reminds at 6:30 PM by itself', () async {
       await start([
@@ -348,6 +410,81 @@ void main() {
         fakes.reminders.scheduled.values.single.at,
         DateTime(2026, 12, 10, 8, 30),
       );
+    });
+
+    Future<void> addTimedTodo(WidgetTester tester) async {
+      await pumpApp(tester);
+      await tester.tap(
+        find.bySemanticsLabel('Thursday, December 10, no to-dos'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add to-do'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Finish homework');
+      await tester.tap(find.text('Add time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK')); // 9:00 AM
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('adding a timed to-do says when the reminder comes', (
+      tester,
+    ) async {
+      await addTimedTodo(tester);
+      // The time may use a narrow space before AM, as intl writes it.
+      expect(
+        find.textContaining(
+          RegExp(r"^I'll remind you Thu, Dec 10, 8:30\sAM\.$"),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Get reminders right on time?'), findsNothing);
+    });
+
+    testWidgets('asks once for on-time reminders when Android holds them', (
+      tester,
+    ) async {
+      fakes.reminders.exactAllowed = false;
+      await addTimedTodo(tester);
+      expect(find.text('Get reminders right on time?'), findsOneWidget);
+      await tester.tap(find.text('Allow'));
+      await tester.pumpAndSettle();
+      expect(fakes.reminders.exactAsks, 1);
+      expect(fakes.settings.saved.exactAlarmAsked, isTrue);
+      expect(find.textContaining("I'll remind you"), findsOneWidget);
+
+      // Not again, even though it's still off.
+      await tester.tap(find.textContaining("I'll remind you")); // close it
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add to-do'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Second');
+      await tester.tap(find.text('Add time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Get reminders right on time?'), findsNothing);
+      expect(fakes.reminders.exactAsks, 1);
+    });
+
+    testWidgets('blocked notifications say so and offer settings', (
+      tester,
+    ) async {
+      fakes.reminders.allowed = false;
+      await addTimedTodo(tester);
+      expect(
+        find.text(
+          "Notifications are off for Convora, so it can't remind you. "
+          'Turn them on in settings.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Open settings'), findsOneWidget);
+      expect(find.textContaining("I'll remind you"), findsNothing);
     });
 
     testWidgets('a hand-added to-do can be deleted and brought back', (

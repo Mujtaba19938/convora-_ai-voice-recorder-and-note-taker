@@ -44,6 +44,13 @@ abstract interface class ReminderScheduler {
 
   /// Asks to show notifications; true when allowed.
   Future<bool> requestPermission();
+
+  /// Whether Android lets reminders come on the minute rather than
+  /// whenever it next batches alarms.
+  Future<bool> canBeExact();
+
+  /// Opens Android's "Alarms & reminders" setting for Convora.
+  Future<void> askForExact();
 }
 
 bool get _onAndroid =>
@@ -88,27 +95,32 @@ class PluginReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> schedule(Reminder reminder, {required String channelName}) =>
-      _plugin.zonedSchedule(
-        id: reminder.id,
-        scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
-        title: reminder.title,
-        body: reminder.body,
-        payload: reminder.recordingId,
-        // Inexact needs no alarm permission; a few minutes late is fine.
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            channelName,
-            importance: Importance.high,
-            priority: Priority.high,
-            color: _brand,
-            category: AndroidNotificationCategory.reminder,
-            styleInformation: const BigTextStyleInformation(''),
-          ),
-        ),
-      );
+  Future<void> schedule(
+    Reminder reminder, {
+    required String channelName,
+  }) async => await _plugin.zonedSchedule(
+    id: reminder.id,
+    scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
+    title: reminder.title,
+    body: reminder.body,
+    payload: reminder.recordingId,
+    // On the minute when Android allows it; otherwise Android may
+    // deliver it some minutes late.
+    androidScheduleMode: await canBeExact()
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelId,
+        channelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        color: _brand,
+        category: AndroidNotificationCategory.reminder,
+        styleInformation: const BigTextStyleInformation(''),
+      ),
+    ),
+  );
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
@@ -127,6 +139,20 @@ class PluginReminderScheduler implements ReminderScheduler {
     if (android == null) return false;
     if (await android.areNotificationsEnabled() ?? false) return true;
     return await android.requestNotificationsPermission() ?? false;
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  @override
+  Future<bool> canBeExact() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
+
+  @override
+  Future<void> askForExact() async {
+    await _android?.requestExactAlarmsPermission();
   }
 }
 
@@ -154,6 +180,12 @@ class NoReminderScheduler implements ReminderScheduler {
 
   @override
   Future<bool> requestPermission() async => false;
+
+  @override
+  Future<bool> canBeExact() async => false;
+
+  @override
+  Future<void> askForExact() async {}
 }
 
 /// In-memory stand-in for tests.
@@ -161,6 +193,13 @@ class FakeReminderScheduler implements ReminderScheduler {
   final scheduled = <int, Reminder>{};
   bool allowed = true;
   int permissionRequests = 0;
+
+  /// Whether exact reminders are allowed; tests flip it.
+  bool exactAllowed = true;
+  int exactAsks = 0;
+
+  /// Whether each scheduled reminder was set to come on the minute.
+  final exact = <int, bool>{};
   String? launchedFrom;
   void Function(String recordingId)? _onTap;
 
@@ -178,7 +217,10 @@ class FakeReminderScheduler implements ReminderScheduler {
   Future<void> schedule(
     Reminder reminder, {
     required String channelName,
-  }) async => scheduled[reminder.id] = reminder;
+  }) async {
+    scheduled[reminder.id] = reminder;
+    exact[reminder.id] = exactAllowed;
+  }
 
   @override
   Future<void> cancel(int id) async => scheduled.remove(id);
@@ -191,6 +233,12 @@ class FakeReminderScheduler implements ReminderScheduler {
     permissionRequests++;
     return allowed;
   }
+
+  @override
+  Future<bool> canBeExact() async => exactAllowed;
+
+  @override
+  Future<void> askForExact() async => exactAsks++;
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>(
@@ -227,7 +275,7 @@ List<Reminder> wantedReminders(
   required bool auto,
 }) => [
   for (final t in todos)
-    if (reminderTime(t.item, lead: lead, auto: auto) case final at?
+    if (reminderTime(t.item, lead: lead, auto: auto, now: now) case final at?
         when at.isAfter(now))
       (
         id: todoReminderId(t.ref),
@@ -262,6 +310,9 @@ class ReminderKeeper extends Notifier<String?> {
 
   /// What this keeper last scheduled, by id.
   Map<int, Reminder>? _scheduled;
+
+  /// Whether those were scheduled on the minute; see [recheckExact].
+  bool? _exact;
   Future<void> _queue = Future.value();
 
   @override
@@ -312,12 +363,27 @@ class ReminderKeeper extends Notifier<String?> {
     for (final id in await _scheduler.pending()) {
       if (!wanted.containsKey(id)) await _scheduler.cancel(id);
     }
+    _exact = await _scheduler.canBeExact();
     for (final r in wanted.values) {
       await _scheduler.schedule(r, channelName: _channelName);
     }
     _scheduled = wanted;
     await _askOnce(wanted);
   }
+
+  /// Called when the app comes back, e.g. from Android's settings: if
+  /// reminders may now come on the minute (or no longer may), sets the
+  /// pending ones again so they follow.
+  void recheckExact() => _enqueue(() async {
+    final scheduled = _scheduled;
+    if (scheduled == null) return;
+    final exact = await _scheduler.canBeExact();
+    if (exact == _exact) return;
+    _exact = exact;
+    for (final r in scheduled.values) {
+      await _scheduler.schedule(r, channelName: _channelName);
+    }
+  });
 
   /// The first time there's something to remind about, asks to show
   /// notifications, so automatic reminders aren't silently blocked.

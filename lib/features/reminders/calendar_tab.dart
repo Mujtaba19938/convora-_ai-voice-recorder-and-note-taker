@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/add_todo_sheet.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,9 +55,24 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
         .where((t) => t.ref == added)
         .firstOrNull
         ?.item;
-    if (item != null) {
-      if (todoDay(item) case final day?) _select(day);
-    }
+    if (item == null) return;
+    if (todoDay(item) case final day?) _select(day);
+    // Say when the reminder will come, and make sure it can.
+    final now = ref.read(clockProvider)();
+    final settings = ref.read(settingsProvider);
+    final at = reminderTime(
+      item,
+      lead: settings.reminderLead,
+      auto: settings.autoReminders,
+      now: now,
+    );
+    if (at == null || !at.isAfter(now)) return;
+    final l = context.l10n;
+    final toast = Toaster.of(context);
+    if (!await ensureReminderWillArrive(context, ref)) return;
+    unawaited(
+      toast.show(l.reminderSet(whenLabel(l, at, withTime: true, now: now))),
+    );
   }
 
   @override

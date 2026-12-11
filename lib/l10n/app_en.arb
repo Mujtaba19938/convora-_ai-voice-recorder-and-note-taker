@@ -734,5 +734,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "exactAlarmTitle": "Get reminders right on time?",
+  "exactAlarmBody": "Android may hold reminders back by several minutes. Allow Convora to set alarms & reminders so they arrive on the minute.",
+  "allowAction": "Allow",
+  "remindersOnTime": "Reminders on time",
+  "remindersOnTimeOff": "Off: reminders may come a few minutes late. Tap to allow."
 }

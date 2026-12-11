@@ -105,9 +105,15 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
   final ValueNotifier<int> _refresh = ValueNotifier(0);
   late final GoRouter _router = buildRouter(ref, _refresh);
 
+  /// Back from Android's settings, reminders may now come on the minute.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(reminderKeeperProvider.notifier).recheckExact(),
+    );
     ref
       ..listenManual(authProvider, (_, _) => _refresh.value++)
       ..listenManual(
@@ -133,6 +139,7 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _router.dispose();
     _refresh.dispose();
     super.dispose();

@@ -1395,4 +1395,21 @@ class AppLocalizationsUr extends AppLocalizations {
   String playFromMark(String time) {
     return '$time سے چلائیں';
   }
+
+  @override
+  String get exactAlarmTitle => 'یاد دہانیاں بالکل وقت پر چاہییں؟';
+
+  @override
+  String get exactAlarmBody =>
+      'اینڈرائیڈ یاد دہانیوں کو کئی منٹ روک سکتا ہے۔ Convora کو الارم اور یاد دہانیاں سیٹ کرنے کی اجازت دیں تاکہ وہ ٹھیک وقت پر آئیں۔';
+
+  @override
+  String get allowAction => 'اجازت دیں';
+
+  @override
+  String get remindersOnTime => 'وقت پر یاد دہانیاں';
+
+  @override
+  String get remindersOnTimeOff =>
+      'بند: یاد دہانیاں چند منٹ دیر سے آ سکتی ہیں۔ اجازت کے لیے ٹیپ کریں۔';
 }

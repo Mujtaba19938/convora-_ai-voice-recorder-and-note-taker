@@ -2,7 +2,8 @@
 
 CI generates the Android project with `flutter create`, so this patches it:
 - the manifest: the plugin's receivers, which show scheduled reminders and
-  put them back after a reboot or an app update;
+  put them back after a reboot or an app update, and the exact-alarm
+  permission;
 - app/build.gradle.kts: core library desugaring, which the plugin needs;
 - res/raw/keep.xml: keeps the notification icon, which the plugin looks up
   by name, through resource shrinking.
@@ -17,13 +18,16 @@ manifest_path = os.path.join(app, 'src', 'main', 'AndroidManifest.xml')
 gradle_path = os.path.join(app, 'build.gradle.kts')
 
 s = open(manifest_path).read()
-if 'android.permission.RECEIVE_BOOT_COMPLETED"' not in s:
-    assert s.count('<application') == 1, 'expected one <application>'
-    s = s.replace(
-        '<application',
-        '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application',
-        1,
-    )
+# SCHEDULE_EXACT_ALARM lets reminders come on the minute once the user
+# allows "Alarms & reminders" (asked in the app); without it they're inexact.
+for permission in ('RECEIVE_BOOT_COMPLETED', 'SCHEDULE_EXACT_ALARM'):
+    if f'android.permission.{permission}"' not in s:
+        assert s.count('<application') == 1, 'expected one <application>'
+        s = s.replace(
+            '<application',
+            f'<uses-permission android:name="android.permission.{permission}"/>\n    <application',
+            1,
+        )
 pkg = 'com.dexterous.flutterlocalnotifications'
 receivers = (
     f'<receiver android:exported="false" android:name="{pkg}.ScheduledNotificationReceiver"/>\n'

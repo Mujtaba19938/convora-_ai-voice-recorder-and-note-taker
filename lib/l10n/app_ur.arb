@@ -415,5 +415,10 @@
   "markMomentHint": "اس لمحے پر نشان لگائیں",
   "marksCount": "{count} نشانات",
   "marksTitle": "نشان زدہ لمحات",
-  "playFromMark": "{time} سے چلائیں"
+  "playFromMark": "{time} سے چلائیں",
+  "exactAlarmTitle": "یاد دہانیاں بالکل وقت پر چاہییں؟",
+  "exactAlarmBody": "اینڈرائیڈ یاد دہانیوں کو کئی منٹ روک سکتا ہے۔ Convora کو الارم اور یاد دہانیاں سیٹ کرنے کی اجازت دیں تاکہ وہ ٹھیک وقت پر آئیں۔",
+  "allowAction": "اجازت دیں",
+  "remindersOnTime": "وقت پر یاد دہانیاں",
+  "remindersOnTimeOff": "بند: یاد دہانیاں چند منٹ دیر سے آ سکتی ہیں۔ اجازت کے لیے ٹیپ کریں۔"
 }

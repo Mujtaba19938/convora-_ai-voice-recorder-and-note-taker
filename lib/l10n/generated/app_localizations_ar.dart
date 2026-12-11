@@ -1407,4 +1407,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String playFromMark(String time) {
     return 'تشغيل من $time';
   }
+
+  @override
+  String get exactAlarmTitle => 'هل تريد التذكيرات في وقتها تمامًا؟';
+
+  @override
+  String get exactAlarmBody =>
+      'قد يؤخّر أندرويد التذكيرات بضع دقائق. اسمح لـ Convora بضبط المنبّهات والتذكيرات لتصل في موعدها تمامًا.';
+
+  @override
+  String get allowAction => 'السماح';
+
+  @override
+  String get remindersOnTime => 'تذكيرات في موعدها';
+
+  @override
+  String get remindersOnTimeOff =>
+      'متوقف: قد تتأخر التذكيرات بضع دقائق. انقر للسماح.';
 }

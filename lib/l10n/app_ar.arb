@@ -415,5 +415,10 @@
   "markMomentHint": "ضع علامة على هذه اللحظة",
   "marksCount": "{count, plural, =0{لا علامات} =1{علامة واحدة} =2{علامتان} few{{count} علامات} other{{count} علامة}}",
   "marksTitle": "اللحظات المعلَّمة",
-  "playFromMark": "تشغيل من {time}"
+  "playFromMark": "تشغيل من {time}",
+  "exactAlarmTitle": "هل تريد التذكيرات في وقتها تمامًا؟",
+  "exactAlarmBody": "قد يؤخّر أندرويد التذكيرات بضع دقائق. اسمح لـ Convora بضبط المنبّهات والتذكيرات لتصل في موعدها تمامًا.",
+  "allowAction": "السماح",
+  "remindersOnTime": "تذكيرات في موعدها",
+  "remindersOnTimeOff": "متوقف: قد تتأخر التذكيرات بضع دقائق. انقر للسماح."
 }

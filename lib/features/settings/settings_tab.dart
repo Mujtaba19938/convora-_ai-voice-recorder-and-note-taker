@@ -12,6 +12,7 @@ import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
+import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -416,6 +417,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 onTap: () =>
                     unawaited(_pickReminderLead(settings.reminderLeadMinutes)),
               ),
+              const _ExactRemindersTile(),
             ],
           ),
 
@@ -664,6 +666,59 @@ class _MicTile extends ConsumerWidget {
 
 /// The Dark mode switch. Flipping it plays the circular reveal from where
 /// the user touched.
+/// Shown only while Android may hold reminders back: a tap opens the
+/// "Alarms & reminders" setting. Checks again when the app comes back.
+class _ExactRemindersTile extends ConsumerStatefulWidget {
+  const new();
+
+  @override
+  ConsumerState<_ExactRemindersTile> createState() =>
+      _ExactRemindersTileState();
+}
+
+class _ExactRemindersTileState extends ConsumerState<_ExactRemindersTile> {
+  bool _exact = true;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_check()));
+    unawaited(_check());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final exact = await ref.read(reminderSchedulerProvider).canBeExact();
+    if (mounted && exact != _exact) setState(() => _exact = exact);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_exact) return const SizedBox.shrink();
+    final l = context.l10n;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _Divider(),
+        ListTile(
+          leading: const Icon(Icons.alarm_rounded),
+          title: Text(l.remindersOnTime),
+          subtitle: Text(l.remindersOnTimeOff),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () =>
+              unawaited(ref.read(reminderSchedulerProvider).askForExact()),
+        ),
+      ],
+    );
+  }
+}
+
 class _DarkModeTile extends ConsumerStatefulWidget {
   const new();
 

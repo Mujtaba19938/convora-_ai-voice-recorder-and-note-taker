@@ -116,6 +116,7 @@ class AppSettings {
     this.autoReminders = true,
     this.reminderLeadMinutes = 30,
     this.remindersAsked = false,
+    this.exactAlarmAsked = false,
     this.appLock = false,
     this.folders = const [],
     this.lastSaveFolder,
@@ -153,6 +154,7 @@ class AppSettings {
       _ => 30,
     },
     remindersAsked: (json['remindersAsked'] as bool?) ?? false,
+    exactAlarmAsked: (json['exactAlarmAsked'] as bool?) ?? false,
     appLock: (json['appLock'] as bool?) ?? false,
     folders: [
       for (final f in (json['folders'] as List<Object?>?) ?? const [])
@@ -206,6 +208,9 @@ class AppSettings {
   /// Whether the user was asked to allow reminder notifications.
   final bool remindersAsked;
 
+  /// Whether the user was asked to let reminders come on the minute.
+  final bool exactAlarmAsked;
+
   /// Whether opening the app asks for the phone's fingerprint, face or
   /// screen lock.
   final bool appLock;
@@ -236,6 +241,7 @@ class AppSettings {
     bool? autoReminders,
     int? reminderLeadMinutes,
     bool? remindersAsked,
+    bool? exactAlarmAsked,
     bool? appLock,
     List<String>? folders,
     String? lastSaveFolder,
@@ -256,6 +262,7 @@ class AppSettings {
     autoReminders: autoReminders ?? this.autoReminders,
     reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
     remindersAsked: remindersAsked ?? this.remindersAsked,
+    exactAlarmAsked: exactAlarmAsked ?? this.exactAlarmAsked,
     appLock: appLock ?? this.appLock,
     folders: folders ?? this.folders,
     lastSaveFolder: clearLastSaveFolder
@@ -279,6 +286,7 @@ class AppSettings {
     'autoReminders': autoReminders,
     'reminderLeadMinutes': reminderLeadMinutes,
     'remindersAsked': remindersAsked,
+    'exactAlarmAsked': exactAlarmAsked,
     'appLock': appLock,
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
@@ -313,6 +321,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'autoReminders': prefs.getBool('${_prefix}autoReminders'),
       'reminderLeadMinutes': prefs.getInt('${_prefix}reminderLeadMinutes'),
       'remindersAsked': prefs.getBool('${_prefix}remindersAsked'),
+      'exactAlarmAsked': prefs.getBool('${_prefix}exactAlarmAsked'),
       'appLock': prefs.getBool('${_prefix}appLock'),
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
@@ -348,6 +357,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       settings.reminderLeadMinutes,
     );
     await prefs.setBool('${_prefix}remindersAsked', settings.remindersAsked);
+    await prefs.setBool('${_prefix}exactAlarmAsked', settings.exactAlarmAsked);
     await prefs.setBool('${_prefix}appLock', settings.appLock);
     await prefs.setStringList('${_prefix}folders', settings.folders);
     if (settings.lastSaveFolder case final f?) {
@@ -476,6 +486,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setReminderLead(int minutes) =>
       _set(state.copyWith(reminderLeadMinutes: minutes));
+
+  void markExactAlarmAsked() {
+    if (!state.exactAlarmAsked) _set(state.copyWith(exactAlarmAsked: true));
+  }
 
   void markRemindersAsked() {
     if (!state.remindersAsked) _set(state.copyWith(remindersAsked: true));

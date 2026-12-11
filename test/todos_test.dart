@@ -303,6 +303,30 @@ void main() {
       expect(fakes.reminders.scheduled, isEmpty);
     });
 
+    test('reminders come on the minute when Android allows it', () async {
+      fakes.reminders.exactAllowed = false;
+      await open([
+        recordingWith('r1', [
+          ActionItem(text: 'Call Ali', remindAt: DateTime(2026, 12, 9, 9)),
+        ]),
+      ]);
+      final id = reminderId('r1', 0);
+      expect(fakes.reminders.exact[id], isFalse);
+
+      // Coming back from Android's settings with it allowed re-schedules.
+      fakes.reminders.exactAllowed = true;
+      container.read(reminderKeeperProvider.notifier).recheckExact();
+      await settle();
+      expect(fakes.reminders.exact[id], isTrue);
+      expect(fakes.reminders.scheduled.keys, [id]);
+
+      // Nothing changed: nothing is scheduled again.
+      fakes.reminders.scheduled.clear();
+      container.read(reminderKeeperProvider.notifier).recheckExact();
+      await settle();
+      expect(fakes.reminders.scheduled, isEmpty);
+    });
+
     test('ticks are saved', () async {
       await open([
         recordingWith('r1', [const ActionItem(text: 'a')]),

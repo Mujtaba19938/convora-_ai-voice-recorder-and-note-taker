@@ -1413,4 +1413,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String playFromMark(String time) {
     return 'Play from $time';
   }
+
+  @override
+  String get exactAlarmTitle => 'Get reminders right on time?';
+
+  @override
+  String get exactAlarmBody =>
+      'Android may hold reminders back by several minutes. Allow Convora to set alarms & reminders so they arrive on the minute.';
+
+  @override
+  String get allowAction => 'Allow';
+
+  @override
+  String get remindersOnTime => 'Reminders on time';
+
+  @override
+  String get remindersOnTimeOff =>
+      'Off: reminders may come a few minutes late. Tap to allow.';
 }

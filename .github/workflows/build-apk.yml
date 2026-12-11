@@ -80,6 +80,7 @@ jobs:
           python3 tool/android_reminders.py android/app
           grep -q 'ScheduledNotificationBootReceiver' android/app/src/main/AndroidManifest.xml
           grep -q 'RECEIVE_BOOT_COMPLETED' android/app/src/main/AndroidManifest.xml
+          grep -q 'SCHEDULE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
           grep -q 'isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
           grep -q 'desugar_jdk_libs' android/app/build.gradle.kts
           test -f android/app/src/main/res/raw/keep.xml

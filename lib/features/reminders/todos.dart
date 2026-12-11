@@ -87,16 +87,24 @@ const dayReminderHour = 9;
 /// A time the user picked wins. Otherwise, when [auto] is on, a timed to-do
 /// reminds [lead] before it's due and a day-only one at 9 AM that day.
 /// Done to-dos and ones whose reminder was turned off never remind.
+///
+/// Given [now], a timed to-do due sooner than [lead] reminds when it's due
+/// instead of not at all, e.g. a meeting added five minutes before.
 DateTime? reminderTime(
   ActionItem item, {
   required Duration lead,
   required bool auto,
+  DateTime? now,
 }) {
   if (item.done || item.reminderOff) return null;
   if (item.remindAt case final at?) return at;
   final due = item.due;
   if (!auto || due == null) return null;
-  if (item.dueHasTime) return due.subtract(lead);
+  if (item.dueHasTime) {
+    final early = due.subtract(lead);
+    if (now != null && !early.isAfter(now) && due.isAfter(now)) return due;
+    return early;
+  }
   return DateTime(due.year, due.month, due.day, dayReminderHour);
 }
 

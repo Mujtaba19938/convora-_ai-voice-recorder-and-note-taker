@@ -90,6 +90,30 @@ void main() {
     expect(find.text('Sara Khan'), findsOneWidget);
   });
 
+  testWidgets('no on-time row when reminders already come on time', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openSettings(tester);
+    expect(find.text('Reminders on time'), findsNothing);
+  });
+
+  testWidgets('the on-time row asks Android when reminders may be late', (
+    tester,
+  ) async {
+    fakes.reminders.exactAllowed = false;
+    await pumpApp(tester);
+    await openSettings(tester);
+    await tester.scrollUntilVisible(
+      find.text('Reminders on time'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Reminders on time'));
+    await tester.pumpAndSettle();
+    expect(fakes.reminders.exactAsks, 1);
+  });
+
   testWidgets('setting your name updates Home and is saved', (tester) async {
     await pumpApp(tester);
     await openSettings(tester);
