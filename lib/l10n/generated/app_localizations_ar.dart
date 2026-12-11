@@ -1536,4 +1536,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get morningSummaryTime => 'وقت ملخص الصباح';
+
+  @override
+  String get notesTab => 'ملاحظات';
+
+  @override
+  String get noteStyleMinutes => 'محضر الاجتماع';
+
+  @override
+  String get noteStyleLecture => 'ملاحظات المحاضرة';
+
+  @override
+  String get noteStyleStudy => 'دليل المذاكرة';
+
+  @override
+  String get noteStyleEmail => 'رسالة ملخّصة';
+
+  @override
+  String get noteMinutesHint => 'من حضر، وما نوقش وتقرّر، ومن يفعل ماذا ومتى.';
+
+  @override
+  String get noteLectureHint =>
+      'كل موضوع بالترتيب، مع التعريفات والأمثلة وأهم الخلاصات.';
+
+  @override
+  String get noteStudyHint =>
+      'ملخص ومصطلحات أساسية وأسئلة محتملة وبطاقات لاختبار نفسك.';
+
+  @override
+  String get noteEmailHint =>
+      'رسالة قصيرة جاهزة للإرسال بما تقرّر وما سيحدث بعد ذلك.';
+
+  @override
+  String get makeNotes => 'إنشاء الملاحظات';
+
+  @override
+  String get makingNotes => 'جارٍ كتابة ملاحظاتك…';
+
+  @override
+  String get remakeNotes => 'إنشاء من جديد';
+
+  @override
+  String get copyNotes => 'نسخ';
+
+  @override
+  String get notesCopied => 'نُسخت الملاحظات';
+
+  @override
+  String get notesNeedTranscript =>
+      'يمكن إنشاء الملاحظات بعد أن يصبح للتسجيل نص مكتوب.';
+
+  @override
+  String get flashcardsTitle => 'بطاقات المذاكرة';
+
+  @override
+  String get tapToReveal => 'انقر لرؤية الإجابة';
+
+  @override
+  String get questionShort => 'س';
+
+  @override
+  String get answerShort => 'ج';
 }

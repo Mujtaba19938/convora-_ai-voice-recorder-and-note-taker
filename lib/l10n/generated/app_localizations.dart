@@ -2784,6 +2784,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Morning summary time'**
   String get morningSummaryTime;
+
+  /// No description provided for @notesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesTab;
+
+  /// No description provided for @noteStyleMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting minutes'**
+  String get noteStyleMinutes;
+
+  /// No description provided for @noteStyleLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture notes'**
+  String get noteStyleLecture;
+
+  /// No description provided for @noteStyleStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Study guide'**
+  String get noteStyleStudy;
+
+  /// No description provided for @noteStyleEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email recap'**
+  String get noteStyleEmail;
+
+  /// No description provided for @noteMinutesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who was there, what was discussed and decided, and who does what by when.'**
+  String get noteMinutesHint;
+
+  /// No description provided for @noteLectureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each topic in order, with definitions, examples and key takeaways.'**
+  String get noteLectureHint;
+
+  /// No description provided for @noteStudyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A summary, key terms, likely questions and flashcards to test yourself.'**
+  String get noteStudyHint;
+
+  /// No description provided for @noteEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A short, ready-to-send email of what was decided and what happens next.'**
+  String get noteEmailHint;
+
+  /// No description provided for @makeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Make notes'**
+  String get makeNotes;
+
+  /// No description provided for @makingNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing your notes…'**
+  String get makingNotes;
+
+  /// No description provided for @remakeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Make again'**
+  String get remakeNotes;
+
+  /// No description provided for @copyNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyNotes;
+
+  /// No description provided for @notesCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes copied'**
+  String get notesCopied;
+
+  /// No description provided for @notesNeedTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes can be made once the recording has a transcript.'**
+  String get notesNeedTranscript;
+
+  /// No description provided for @flashcardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards'**
+  String get flashcardsTitle;
+
+  /// No description provided for @tapToReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see the answer'**
+  String get tapToReveal;
+
+  /// No description provided for @questionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Q'**
+  String get questionShort;
+
+  /// No description provided for @answerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'A'**
+  String get answerShort;
 }
 
 class _AppLocalizationsDelegate

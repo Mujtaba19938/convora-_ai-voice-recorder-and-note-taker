@@ -15,6 +15,7 @@ import 'package:convora/features/library/highlighted_text.dart';
 import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
+import 'package:convora/features/library/styled_notes.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
@@ -27,7 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _View { summary, transcript }
+enum _View { summary, notes, transcript }
 
 /// One recording: playback, its AI summary and its transcript.
 class RecordingDetailScreen extends ConsumerStatefulWidget {
@@ -203,15 +204,19 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                         ButtonSegment(
                           value: _View.summary,
                           label: Text(context.l10n.summary),
-                          icon: const Icon(Icons.auto_awesome),
+                        ),
+                        ButtonSegment(
+                          value: _View.notes,
+                          label: Text(context.l10n.notesTab),
                         ),
                         ButtonSegment(
                           value: _View.transcript,
                           label: Text(context.l10n.transcript),
-                          icon: const Icon(Icons.notes_rounded),
                         ),
                       ],
                       selected: {_view},
+                      // Three labels need the room icons and the tick take.
+                      showSelectedIcon: false,
                       onSelectionChanged: (s) =>
                           setState(() => _view = s.first),
                     ),
@@ -227,6 +232,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                           onRetry: _retry,
                           onCopy: (s) => _copy(s, context.l10n.summaryCopied),
                         ),
+                        _View.notes => StyledNotesBody(recording: recording),
                         _View.transcript => _TranscriptBody(
                           recording: recording,
                           nav: _nav,

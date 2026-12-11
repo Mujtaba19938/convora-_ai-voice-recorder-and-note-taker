@@ -818,5 +818,24 @@
       }
     }
   },
-  "morningSummaryTime": "Morning summary time"
+  "morningSummaryTime": "Morning summary time",
+  "notesTab": "Notes",
+  "noteStyleMinutes": "Meeting minutes",
+  "noteStyleLecture": "Lecture notes",
+  "noteStyleStudy": "Study guide",
+  "noteStyleEmail": "Email recap",
+  "noteMinutesHint": "Who was there, what was discussed and decided, and who does what by when.",
+  "noteLectureHint": "Each topic in order, with definitions, examples and key takeaways.",
+  "noteStudyHint": "A summary, key terms, likely questions and flashcards to test yourself.",
+  "noteEmailHint": "A short, ready-to-send email of what was decided and what happens next.",
+  "makeNotes": "Make notes",
+  "makingNotes": "Writing your notes…",
+  "remakeNotes": "Make again",
+  "copyNotes": "Copy",
+  "notesCopied": "Notes copied",
+  "notesNeedTranscript": "Notes can be made once the recording has a transcript.",
+  "flashcardsTitle": "Flashcards",
+  "tapToReveal": "Tap to see the answer",
+  "questionShort": "Q",
+  "answerShort": "A"
 }

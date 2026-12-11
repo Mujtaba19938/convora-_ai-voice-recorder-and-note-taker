@@ -32,6 +32,7 @@ class Recording {
     this.segments = const [],
     this.named = false,
     this.marks = const [],
+    this.notes = const {},
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -57,6 +58,7 @@ class Recording {
       segments: parseSegments(json['segments']),
       named: json['named'] == true,
       marks: parseMarks(json['marks']),
+      notes: parseNotes(json['notes']),
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -112,6 +114,9 @@ class Recording {
   /// Moments marked while recording, in order, as times into the audio.
   final List<Duration> marks;
 
+  /// Notes made from the transcript in other styles, e.g. meeting minutes.
+  final Map<NoteStyle, StyledNote> notes;
+
   /// What lists show: the user's own name, else the AI's title, else the
   /// default name.
   String get displayTitle {
@@ -153,6 +158,7 @@ class Recording {
     List<TranscriptSegment>? segments,
     bool? named,
     List<Duration>? marks,
+    Map<NoteStyle, StyledNote>? notes,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -172,6 +178,8 @@ class Recording {
     segments: segments ?? (clearAi ? const [] : this.segments),
     named: named ?? this.named,
     marks: marks ?? this.marks,
+    // Notes come from the transcript, so they go with it.
+    notes: notes ?? (clearAi ? const {} : this.notes),
   );
 
   Map<String, Object?> toJson() => {
@@ -191,6 +199,8 @@ class Recording {
     'folder': ?folder,
     if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.inMilliseconds],
+    if (notes.isNotEmpty)
+      'notes': {for (final e in notes.entries) e.key.name: e.value.toJson()},
   };
 
   /// What the backup keeps: everything but this device's file details.

@@ -307,3 +307,141 @@ List<TranscriptSegment> parseSegments(Object? json) => [
 
 /// What the transcriber heard: the text, and when each piece was said.
 typedef Transcription = ({String text, List<TranscriptSegment> segments});
+
+/// The kinds of notes a recording can be turned into, besides its summary.
+enum NoteStyle { minutes, lecture, study, email }
+
+/// One part of [StyledNote]: a heading with prose and/or bullets.
+@immutable
+class NoteSection {
+  const new({required this.heading, this.text = '', this.bullets = const []});
+
+  static NoteSection? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final heading = (json['heading'] as String?)?.trim() ?? '';
+    final text = (json['text'] as String?)?.trim() ?? '';
+    final bullets = AiSummary._strings(json['bullets']);
+    if (heading.isEmpty && text.isEmpty && bullets.isEmpty) return null;
+    return NoteSection(heading: heading, text: text, bullets: bullets);
+  }
+
+  final String heading;
+  final String text;
+  final List<String> bullets;
+
+  Map<String, Object?> toJson() => {
+    'heading': heading,
+    'text': text,
+    'bullets': bullets,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is NoteSection &&
+      other.heading == heading &&
+      other.text == text &&
+      listEquals(other.bullets, bullets);
+
+  @override
+  int get hashCode => Object.hash(heading, text, Object.hashAll(bullets));
+}
+
+/// A question and its answer, for studying.
+typedef Flashcard = ({String question, String answer});
+
+/// Notes in one [NoteStyle], made from a recording's transcript.
+@immutable
+class StyledNote {
+  const new({
+    required this.title,
+    this.sections = const [],
+    this.flashcards = const [],
+  });
+
+  /// Reads the backend's reply or saved notes; null when there's nothing.
+  static StyledNote? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final sections = [
+      if (json['sections'] case final List<Object?> list)
+        for (final s in list) ?NoteSection.fromJson(s),
+    ];
+    final flashcards = <Flashcard>[
+      if (json['flashcards'] case final List<Object?> list)
+        for (final c in list)
+          if (c case {'question': final String q, 'answer': final String a}
+              when q.trim().isNotEmpty && a.trim().isNotEmpty)
+            (question: q.trim(), answer: a.trim()),
+    ];
+    if (sections.isEmpty && flashcards.isEmpty) return null;
+    return StyledNote(
+      title: (json['title'] as String?)?.trim() ?? '',
+      sections: sections,
+      flashcards: flashcards,
+    );
+  }
+
+  final String title;
+  final List<NoteSection> sections;
+  final List<Flashcard> flashcards;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'sections': [for (final s in sections) s.toJson()],
+    if (flashcards.isNotEmpty)
+      'flashcards': [
+        for (final c in flashcards)
+          {'question': c.question, 'answer': c.answer},
+      ],
+  };
+
+  /// The notes as text, to copy or share. [cardsHeading] titles the
+  /// flashcards; [questionLabel] and [answerLabel] start their lines.
+  String toPlainText({
+    String cardsHeading = 'Flashcards',
+    String questionLabel = 'Q',
+    String answerLabel = 'A',
+  }) {
+    final out = StringBuffer();
+    if (title.isNotEmpty) out.writeln(title);
+    for (final s in sections) {
+      if (out.isNotEmpty) out.writeln();
+      if (s.heading.isNotEmpty) out.writeln(s.heading);
+      if (s.text.isNotEmpty) out.writeln(s.text);
+      for (final b in s.bullets) {
+        out.writeln('• $b');
+      }
+    }
+    if (flashcards.isNotEmpty) {
+      out
+        ..writeln()
+        ..writeln(cardsHeading);
+      for (final c in flashcards) {
+        out
+          ..writeln('$questionLabel: ${c.question}')
+          ..writeln('$answerLabel: ${c.answer}');
+      }
+    }
+    return out.toString().trimRight();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is StyledNote &&
+      other.title == title &&
+      listEquals(other.sections, sections) &&
+      listEquals(other.flashcards, flashcards);
+
+  @override
+  int get hashCode =>
+      Object.hash(title, Object.hashAll(sections), Object.hashAll(flashcards));
+}
+
+/// Saved notes by style, skipping unknown styles and empty notes.
+Map<NoteStyle, StyledNote> parseNotes(Object? json) {
+  if (json is! Map<String, Object?>) return const {};
+  final styles = NoteStyle.values.asNameMap();
+  return {
+    for (final MapEntry(:key, :value) in json.entries)
+      ?styles[key]: ?StyledNote.fromJson(value),
+  };
+}

@@ -32,6 +32,14 @@ abstract interface class AiService {
   /// `english` (see [TranscriptScript.target]).
   Future<String> rewrite(String transcript, String target);
 
+  /// Turns [transcript] into notes in [style], e.g. meeting minutes.
+  Future<StyledNote> makeNotes(
+    String transcript,
+    NoteStyle style, {
+    String? name,
+    DateTime? recordedAt,
+  });
+
   /// Answers the last user message in [messages] from [recordings], as a
   /// stream of text pieces. [focused] says the chat is about one recording.
   Stream<String> chat({
@@ -166,6 +174,32 @@ class HttpAiService implements AiService {
       const Duration(seconds: 140),
     );
     return AiSummary.fromJson(_decode(response));
+  }
+
+  @override
+  Future<StyledNote> makeNotes(
+    String transcript,
+    NoteStyle style, {
+    String? name,
+    DateTime? recordedAt,
+  }) async {
+    final headers = {...await _auth(), 'Content-Type': 'application/json'};
+    final response = await _send(
+      () => _client.post(
+        _route('notes'),
+        headers: headers,
+        body: jsonEncode({
+          'transcript': transcript,
+          'style': style.name,
+          'name': ?name,
+          if (recordedAt != null) 'recordedAt': chatDate(recordedAt),
+        }),
+      ),
+      const Duration(seconds: 140),
+    );
+    final note = StyledNote.fromJson(_decode(response));
+    if (note == null) throw const AiServerFailure('Unexpected reply.');
+    return note;
   }
 
   @override
@@ -324,6 +358,14 @@ class UnconfiguredAiService implements AiService {
       Future.error(const AiNotConfigured());
 
   @override
+  Future<StyledNote> makeNotes(
+    String transcript,
+    NoteStyle style, {
+    String? name,
+    DateTime? recordedAt,
+  }) => Future.error(const AiNotConfigured());
+
+  @override
   Stream<String> chat({
     required List<ChatMessage> messages,
     required List<Recording> recordings,
@@ -408,6 +450,39 @@ class FakeAiService implements AiService {
       throw error;
     }
     return '[$target] $transcript';
+  }
+
+  /// What each makeNotes call was asked for.
+  final noteRequests = <({String transcript, NoteStyle style})>[];
+
+  /// Thrown by the next makeNotes call, then cleared.
+  AiFailure? notesError;
+
+  /// The notes makeNotes returns, by style; a stock note when unset.
+  final notes = <NoteStyle, StyledNote>{};
+
+  @override
+  Future<StyledNote> makeNotes(
+    String transcript,
+    NoteStyle style, {
+    String? name,
+    DateTime? recordedAt,
+  }) async {
+    calls.add('notes:${style.name}');
+    noteRequests.add((transcript: transcript, style: style));
+    await gate?.future;
+    final error = notesError;
+    if (error != null) {
+      notesError = null;
+      throw error;
+    }
+    return notes[style] ??
+        StyledNote(
+          title: 'Notes (${style.name})',
+          sections: const [
+            NoteSection(heading: 'Decisions', bullets: ['Beta ships Friday']),
+          ],
+        );
   }
 
   /// The answer's pieces, sent in order.

@@ -1509,4 +1509,66 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get morningSummaryTime => 'صبح کے خلاصے کا وقت';
+
+  @override
+  String get notesTab => 'نوٹس';
+
+  @override
+  String get noteStyleMinutes => 'میٹنگ کی کارروائی';
+
+  @override
+  String get noteStyleLecture => 'لیکچر نوٹس';
+
+  @override
+  String get noteStyleStudy => 'مطالعہ گائیڈ';
+
+  @override
+  String get noteStyleEmail => 'ای میل خلاصہ';
+
+  @override
+  String get noteMinutesHint =>
+      'کون موجود تھا، کیا بات ہوئی اور طے ہوا، اور کون کیا کب تک کرے گا۔';
+
+  @override
+  String get noteLectureHint =>
+      'ہر موضوع ترتیب سے، تعریفوں، مثالوں اور اہم نکات کے ساتھ۔';
+
+  @override
+  String get noteStudyHint =>
+      'خلاصہ، اہم اصطلاحات، ممکنہ سوالات اور خود کو جانچنے کے لیے فلیش کارڈز۔';
+
+  @override
+  String get noteEmailHint =>
+      'جو طے ہوا اور آگے کیا ہوگا، اس کی مختصر، بھیجنے کے لیے تیار ای میل۔';
+
+  @override
+  String get makeNotes => 'نوٹس بنائیں';
+
+  @override
+  String get makingNotes => 'آپ کے نوٹس لکھے جا رہے ہیں…';
+
+  @override
+  String get remakeNotes => 'دوبارہ بنائیں';
+
+  @override
+  String get copyNotes => 'کاپی کریں';
+
+  @override
+  String get notesCopied => 'نوٹس کاپی ہو گئے';
+
+  @override
+  String get notesNeedTranscript =>
+      'ریکارڈنگ کی ٹرانسکرپٹ بننے کے بعد نوٹس بنائے جا سکتے ہیں۔';
+
+  @override
+  String get flashcardsTitle => 'فلیش کارڈز';
+
+  @override
+  String get tapToReveal => 'جواب دیکھنے کے لیے ٹیپ کریں';
+
+  @override
+  String get questionShort => 'س';
+
+  @override
+  String get answerShort => 'ج';
 }

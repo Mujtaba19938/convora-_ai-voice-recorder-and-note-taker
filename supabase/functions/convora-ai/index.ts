@@ -9,6 +9,9 @@
 //   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
 //        useCases? } -> { title, overview, keyPoints, tasks: [{ text, due }],
 //        actionItems } (actionItems: the task texts, for apps before 0.12)
+//   POST /convora-ai/notes       JSON { transcript, style: minutes | lecture |
+//        study | email, name?, recordedAt? } -> { title, sections:
+//        [{ heading, text, bullets }], flashcards: [{ question, answer }] }
 //   POST /convora-ai/rewrite     JSON { transcript, target: roman_urdu |
 //        urdu | english } -> { text }
 //   POST /convora-ai/chat        JSON { messages, recordings, scope, today? }
@@ -736,6 +739,167 @@ async function summarize(req: Request): Promise<Response> {
   }
 }
 
+// Notes in a chosen style: meeting minutes, lecture notes, a study guide
+// with flashcards, or an email recap.
+const NOTES_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string", description: "A short title for these notes." },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          heading: { type: "string" },
+          text: {
+            type: "string",
+            description: "Prose for this section; empty when it's only bullets.",
+          },
+          bullets: { type: "array", items: { type: "string" } },
+        },
+        required: ["heading", "text", "bullets"],
+        additionalProperties: false,
+      },
+    },
+    flashcards: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          question: { type: "string" },
+          answer: { type: "string" },
+        },
+        required: ["question", "answer"],
+        additionalProperties: false,
+      },
+      description: "Only for the study style; empty otherwise.",
+    },
+  },
+  required: ["title", "sections", "flashcards"],
+  additionalProperties: false,
+} as const;
+
+const NOTE_STYLES: Record<string, string> = {
+  minutes:
+    "Write meeting minutes. Sections, in this order, leaving out any with " +
+    "nothing said: \"Attendees\" (names mentioned as present), " +
+    "\"Agenda\", \"Discussion\" (a bullet per topic, with who said what " +
+    "when it's clear), \"Decisions\", \"Action items\" (each as " +
+    "\"Owner: task (due)\" when an owner or date was said), \"Next " +
+    "meeting\". Bullets, not prose. No flashcards.",
+  lecture:
+    "Write lecture notes a student would keep. One section per topic in the " +
+    "order taught, each with a one- or two-sentence explanation in text and " +
+    "bullets for definitions, formulas, examples and facts worth " +
+    "remembering. End with a \"Key takeaways\" section. No flashcards.",
+  study:
+    "Write a study guide: a \"Summary\" section in prose, a \"Key " +
+    "terms\" section with bullets as \"Term: meaning\", and a \"Likely " +
+    "questions\" section. Then 6 to 15 flashcards that test the most " +
+    "important facts and ideas, each answer one or two sentences.",
+  email:
+    "Write a recap email to send to the people involved. One section headed " +
+    "\"Subject\" whose text is the subject line, then one headed \"Email\" " +
+    "whose text is the whole email: a greeting, a short summary, the " +
+    "decisions and next steps (as lines starting with \"- \"), and a sign-off " +
+    "without a name. Plain, friendly and brief. No bullets, no flashcards.",
+};
+
+const NOTES_PROMPT =
+  "You turn transcripts of voice recordings into notes for Convora, a " +
+  "note-taking app. The transcript comes from speech recognition, so it can " +
+  "contain misheard words; read through them for the intended meaning. " +
+  "Use only what was said, never invent names, numbers or dates, and leave " +
+  "a section out rather than filling it with guesses. Resolve words like " +
+  "\"tomorrow\" or \"Friday\" against the date the recording was made " +
+  "(given below) and write the date. Write in the language the speaker used.";
+
+async function notes(req: Request): Promise<Response> {
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return fail(503, "not_configured", "Notes aren't set up yet.");
+
+  let body: {
+    transcript?: unknown;
+    style?: unknown;
+    name?: unknown;
+    recordedAt?: unknown;
+  };
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, "bad_request", "Expected a JSON body.");
+  }
+  const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
+  const style = typeof body.style === "string" ? body.style : "";
+  const name = typeof body.name === "string" ? body.name.slice(0, 200) : "";
+  const recordedAt = typeof body.recordedAt === "string"
+    ? body.recordedAt.slice(0, 40)
+    : "";
+  if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
+  if (!(style in NOTE_STYLES)) return fail(400, "bad_request", "Unknown style.");
+  if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+    return fail(413, "too_large", "Transcript is too long for notes.");
+  }
+
+  anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
+  try {
+    const response = await anthropic.beta.messages.create({
+      model: SUMMARY_MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: {
+        effort: "medium",
+        format: { type: "json_schema", schema: NOTES_SCHEMA },
+      },
+      system: NOTES_PROMPT + " " + NOTE_STYLES[style],
+      messages: [{
+        role: "user",
+        content:
+          (name ? `Recording name: ${name}\n` : "") +
+          (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
+          (name || recordedAt ? "\n" : "") +
+          `<transcript>\n${transcript}\n</transcript>`,
+      }],
+    });
+    if (response.stop_reason === "refusal") {
+      return fail(422, "refused", "Notes couldn't be made for this recording.");
+    }
+    if (response.stop_reason === "max_tokens") {
+      return fail(502, "ai_failed", "The notes were cut off. Try again.");
+    }
+    const text = response.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("");
+    const parsed = JSON.parse(text) as {
+      title: string;
+      sections: { heading: string; text: string; bullets: string[] }[];
+      flashcards: { question: string; answer: string }[];
+    };
+    return json({
+      ...parsed,
+      flashcards: style === "study" ? parsed.flashcards : [],
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) {
+      console.error("anthropic: key rejected");
+      return fail(503, "not_configured", "Notes key was rejected.");
+    }
+    if (e instanceof Anthropic.RateLimitError) {
+      return fail(429, "ai_failed", "Notes limit reached, try again shortly.");
+    }
+    if (e instanceof Anthropic.APIError) {
+      console.error(`anthropic: HTTP ${e.status}`);
+      return fail(502, "ai_failed", "Notes failed.");
+    }
+    if (e instanceof SyntaxError) {
+      console.error("anthropic: unparseable structured output");
+      return fail(502, "ai_failed", "Notes failed.");
+    }
+    throw e;
+  }
+}
+
 const MAX_CHAT_MESSAGES = 40;
 const MAX_CHAT_MESSAGE_CHARS = 8_000;
 
@@ -922,6 +1086,7 @@ const ROUTE_LIMITS: Record<string, [number, number][]> = {
   transcribe: [[30, 600], [200, 86_400]],
   summarize: [[40, 600], [300, 86_400]],
   rewrite: [[40, 600], [300, 86_400]],
+  notes: [[30, 600], [150, 86_400]],
   chat: [[30, 600], [300, 86_400]],
   "sync-list": [[60, 600]],
   "sync-put": [[600, 600], [5_000, 86_400]],
@@ -1013,6 +1178,8 @@ Deno.serve(async (req) => {
         return await chat(req);
       case "rewrite":
         return await rewrite(req);
+      case "notes":
+        return await notes(req);
       case "sync-list":
         return await syncList(uid);
       case "sync-put":

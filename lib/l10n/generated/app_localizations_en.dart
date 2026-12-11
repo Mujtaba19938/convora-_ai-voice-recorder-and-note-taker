@@ -1540,4 +1540,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get morningSummaryTime => 'Morning summary time';
+
+  @override
+  String get notesTab => 'Notes';
+
+  @override
+  String get noteStyleMinutes => 'Meeting minutes';
+
+  @override
+  String get noteStyleLecture => 'Lecture notes';
+
+  @override
+  String get noteStyleStudy => 'Study guide';
+
+  @override
+  String get noteStyleEmail => 'Email recap';
+
+  @override
+  String get noteMinutesHint =>
+      'Who was there, what was discussed and decided, and who does what by when.';
+
+  @override
+  String get noteLectureHint =>
+      'Each topic in order, with definitions, examples and key takeaways.';
+
+  @override
+  String get noteStudyHint =>
+      'A summary, key terms, likely questions and flashcards to test yourself.';
+
+  @override
+  String get noteEmailHint =>
+      'A short, ready-to-send email of what was decided and what happens next.';
+
+  @override
+  String get makeNotes => 'Make notes';
+
+  @override
+  String get makingNotes => 'Writing your notes…';
+
+  @override
+  String get remakeNotes => 'Make again';
+
+  @override
+  String get copyNotes => 'Copy';
+
+  @override
+  String get notesCopied => 'Notes copied';
+
+  @override
+  String get notesNeedTranscript =>
+      'Notes can be made once the recording has a transcript.';
+
+  @override
+  String get flashcardsTitle => 'Flashcards';
+
+  @override
+  String get tapToReveal => 'Tap to see the answer';
+
+  @override
+  String get questionShort => 'Q';
+
+  @override
+  String get answerShort => 'A';
 }
