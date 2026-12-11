@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
@@ -33,6 +34,7 @@ class Recording {
     this.named = false,
     this.marks = const [],
     this.notes = const {},
+    this.attachments = const [],
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -59,6 +61,7 @@ class Recording {
       named: json['named'] == true,
       marks: parseMarks(json['marks']),
       notes: parseNotes(json['notes']),
+      attachments: parseAttachments(json['attachments']),
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -117,6 +120,10 @@ class Recording {
   /// Notes made from the transcript in other styles, e.g. meeting minutes.
   final Map<NoteStyle, StyledNote> notes;
 
+  /// Photos, screenshots and documents the user added, oldest first; the
+  /// AI reads them with the transcript.
+  final List<Attachment> attachments;
+
   /// What lists show: the user's own name, else the AI's title, else the
   /// default name.
   String get displayTitle {
@@ -159,6 +166,7 @@ class Recording {
     bool? named,
     List<Duration>? marks,
     Map<NoteStyle, StyledNote>? notes,
+    List<Attachment>? attachments,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -180,6 +188,7 @@ class Recording {
     marks: marks ?? this.marks,
     // Notes come from the transcript, so they go with it.
     notes: notes ?? (clearAi ? const {} : this.notes),
+    attachments: attachments ?? this.attachments,
   );
 
   Map<String, Object?> toJson() => {
@@ -201,11 +210,15 @@ class Recording {
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.inMilliseconds],
     if (notes.isNotEmpty)
       'notes': {for (final e in notes.entries) e.key.name: e.value.toJson()},
+    if (attachments.isNotEmpty)
+      'attachments': [for (final a in attachments) a.toJson()],
   };
 
   /// What the backup keeps: everything but this device's file details.
+  /// Attachments stay on this device.
   Map<String, Object?> toCloudJson() => toJson()
     ..remove('filePath')
+    ..remove('attachments')
     ..remove('audioInCloud')
     ..remove('id');
 }
@@ -786,6 +799,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     _persist();
     for (final r in removed) {
       if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
+      _deleteAttachmentFiles(r.attachments);
     }
     _deletedHere([id]);
   }
@@ -814,6 +828,70 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         debugPrint('Deleting the backup failed: ${e.reason}');
       }
     }
+  }
+
+  /// Keeps [picked] with recording [id], up to [maxAttachments] in all.
+  /// Files of a kind that can't be read, too big, or past the limit are
+  /// skipped.
+  Future<({List<Attachment> added, int skipped})> attach(
+    String id,
+    List<PickedFile> picked,
+  ) async {
+    final files = ref.read(attachmentFilesProvider);
+    final room = maxAttachments -
+        (state.where((r) => r.id == id).firstOrNull?.attachments.length ?? 0);
+    final added = <Attachment>[];
+    for (final p in picked) {
+      final type = attachmentType(p.name);
+      if (added.length >= room ||
+          type == null ||
+          p.bytes.isEmpty ||
+          p.bytes.length > maxAttachmentBytes(type.kind)) {
+        continue;
+      }
+      final ext = p.name.substring(p.name.lastIndexOf('.') + 1).toLowerCase();
+      final now = DateTime.now();
+      added.add(
+        Attachment(
+          id: '${now.microsecondsSinceEpoch}_${added.length}',
+          name: p.name,
+          kind: type.kind,
+          mediaType: type.mediaType,
+          file: await files.save(p.bytes, ext),
+          bytes: p.bytes.length,
+          addedAt: now,
+        ),
+      );
+    }
+    if (added.isNotEmpty) {
+      if (!state.any((r) => r.id == id)) {
+        // The recording went away while the files were being saved.
+        _deleteAttachmentFiles(added);
+        return (added: const <Attachment>[], skipped: picked.length);
+      }
+      update(
+        id,
+        (r) => r.copyWith(attachments: [...r.attachments, ...added]),
+      );
+    }
+    return (added: added, skipped: picked.length - added.length);
+  }
+
+  /// Takes attachment [attachmentId] off recording [id] and deletes its file.
+  void detach(String id, String attachmentId) {
+    final r = state.where((r) => r.id == id).firstOrNull;
+    final gone = r?.attachments.where((a) => a.id == attachmentId).toList();
+    if (r == null || gone == null || gone.isEmpty) return;
+    update(
+      id,
+      (r) => r.copyWith(
+        attachments: [
+          for (final a in r.attachments)
+            if (a.id != attachmentId) a,
+        ],
+      ),
+    );
+    _deleteAttachmentFiles(gone);
   }
 
   /// Deletes an audio file that was never added to the list.
@@ -858,6 +936,14 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     _persist();
     for (final r in removed) {
       if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
+      _deleteAttachmentFiles(r.attachments);
+    }
+  }
+
+  void _deleteAttachmentFiles(List<Attachment> attachments) {
+    final files = ref.read(attachmentFilesProvider);
+    for (final a in attachments) {
+      unawaited(files.delete(a.file));
     }
   }
 

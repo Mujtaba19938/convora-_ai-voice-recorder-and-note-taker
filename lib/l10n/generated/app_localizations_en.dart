@@ -1602,4 +1602,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get answerShort => 'A';
+
+  @override
+  String get addFiles => 'Add photos or files';
+
+  @override
+  String get attachPhotos => 'Photos and screenshots';
+
+  @override
+  String get attachCamera => 'Take a photo';
+
+  @override
+  String get attachDocument => 'Document (PDF or text)';
+
+  @override
+  String get attachToWhich => 'Add to which recording?';
+
+  @override
+  String attachedTo(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count files to “$name”',
+      one: 'Added 1 file to “$name”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachSkipped =>
+      'Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.';
+
+  @override
+  String get attachmentsFull => 'This recording already has 10 files.';
+
+  @override
+  String get attachmentsTitle => 'Photos and files';
+
+  @override
+  String get attachmentsHint =>
+      'The AI reads these with the transcript when you make notes or ask about this recording. They stay on this phone.';
+
+  @override
+  String get addFile => 'Add';
+
+  @override
+  String get removeFile => 'Remove';
+
+  @override
+  String get openFile => 'Open';
+
+  @override
+  String removeFileConfirm(String name) {
+    return 'Remove “$name” from this recording?';
+  }
+
+  @override
+  String get fileMissing => 'This file is no longer on the phone.';
 }

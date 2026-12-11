@@ -2898,6 +2898,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A'**
   String get answerShort;
+
+  /// No description provided for @addFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos or files'**
+  String get addFiles;
+
+  /// No description provided for @attachPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and screenshots'**
+  String get attachPhotos;
+
+  /// No description provided for @attachCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get attachCamera;
+
+  /// No description provided for @attachDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document (PDF or text)'**
+  String get attachDocument;
+
+  /// No description provided for @attachToWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to which recording?'**
+  String get attachToWhich;
+
+  /// No description provided for @attachedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 file to “{name}”} other{Added {count} files to “{name}”}}'**
+  String attachedTo(int count, String name);
+
+  /// No description provided for @attachSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.'**
+  String get attachSkipped;
+
+  /// No description provided for @attachmentsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording already has 10 files.'**
+  String get attachmentsFull;
+
+  /// No description provided for @attachmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and files'**
+  String get attachmentsTitle;
+
+  /// No description provided for @attachmentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI reads these with the transcript when you make notes or ask about this recording. They stay on this phone.'**
+  String get attachmentsHint;
+
+  /// No description provided for @addFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addFile;
+
+  /// No description provided for @removeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeFile;
+
+  /// No description provided for @openFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openFile;
+
+  /// No description provided for @removeFileConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{name}” from this recording?'**
+  String removeFileConfirm(String name);
+
+  /// No description provided for @fileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no longer on the phone.'**
+  String get fileMissing;
 }
 
 class _AppLocalizationsDelegate

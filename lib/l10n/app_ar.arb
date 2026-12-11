@@ -466,5 +466,20 @@
   "flashcardsTitle": "بطاقات المذاكرة",
   "tapToReveal": "انقر لرؤية الإجابة",
   "questionShort": "س",
-  "answerShort": "ج"
+  "answerShort": "ج",
+  "addFiles": "أضف صورًا أو ملفات",
+  "attachPhotos": "الصور ولقطات الشاشة",
+  "attachCamera": "التقط صورة",
+  "attachDocument": "مستند (PDF أو نص)",
+  "attachToWhich": "إلى أي تسجيل تريد الإضافة؟",
+  "attachedTo": "{count, plural, =1{أُضيف ملف واحد إلى «{name}»} other{أُضيفت {count} ملفات إلى «{name}»}}",
+  "attachSkipped": "لم تُضف بعض الملفات. تعمل الصور وملفات PDF والنصوص، حتى 10 لكل تسجيل.",
+  "attachmentsFull": "هذا التسجيل فيه 10 ملفات بالفعل.",
+  "attachmentsTitle": "الصور والملفات",
+  "attachmentsHint": "يقرأها الذكاء الاصطناعي مع النص عند إنشاء الملاحظات أو السؤال عن هذا التسجيل. تبقى على هذا الهاتف.",
+  "addFile": "إضافة",
+  "removeFile": "إزالة",
+  "openFile": "فتح",
+  "removeFileConfirm": "إزالة «{name}» من هذا التسجيل؟",
+  "fileMissing": "لم يعد هذا الملف على الهاتف."
 }

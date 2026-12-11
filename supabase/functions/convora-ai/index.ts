@@ -10,11 +10,14 @@
 //        useCases? } -> { title, overview, keyPoints, tasks: [{ text, due }],
 //        actionItems } (actionItems: the task texts, for apps before 0.12)
 //   POST /convora-ai/notes       JSON { transcript, style: minutes | lecture |
-//        study | email, name?, recordedAt? } -> { title, sections:
+//        study | email, name?, recordedAt?, files? } -> { title, sections:
 //        [{ heading, text, bullets }], flashcards: [{ question, answer }] }
+//        (files: [{ name, mediaType, data (base64) }], photos, PDFs or text
+//        files the user attached to the recording)
 //   POST /convora-ai/rewrite     JSON { transcript, target: roman_urdu |
 //        urdu | english } -> { text }
-//   POST /convora-ai/chat        JSON { messages, recordings, scope, today? }
+//   POST /convora-ai/chat        JSON { messages, recordings, scope, today?,
+//        files? } (files: as for notes, only with scope "one")
 //        -> NDJSON stream: { t } lines, then { done } or { error }
 //   Cloud backup of the signed-in user's recordings:
 //   POST /convora-ai/sync-list    -> { recordings: [{ id, data, hasAudio }] }
@@ -823,6 +826,7 @@ async function notes(req: Request): Promise<Response> {
     style?: unknown;
     name?: unknown;
     recordedAt?: unknown;
+    files?: unknown;
   };
   try {
     body = await req.json();
@@ -840,6 +844,8 @@ async function notes(req: Request): Promise<Response> {
   if (transcript.length > MAX_TRANSCRIPT_CHARS) {
     return fail(413, "too_large", "Transcript is too long for notes.");
   }
+  const files = fileBlocks(body.files);
+  if (typeof files === "string") return fail(400, "bad_request", files);
 
   anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
   try {
@@ -852,14 +858,20 @@ async function notes(req: Request): Promise<Response> {
         effort: "medium",
         format: { type: "json_schema", schema: NOTES_SCHEMA },
       },
-      system: NOTES_PROMPT + " " + NOTE_STYLES[style],
+      system: NOTES_PROMPT + " " + NOTE_STYLES[style] +
+        (files.length ? " " + FILES_NOTE : ""),
       messages: [{
         role: "user",
-        content:
-          (name ? `Recording name: ${name}\n` : "") +
-          (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
-          (name || recordedAt ? "\n" : "") +
-          `<transcript>\n${transcript}\n</transcript>`,
+        content: [
+          ...files,
+          {
+            type: "text",
+            text: (name ? `Recording name: ${name}\n` : "") +
+              (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
+              (name || recordedAt ? "\n" : "") +
+              `<transcript>\n${transcript}\n</transcript>`,
+          },
+        ],
       }],
     });
     if (response.stop_reason === "refusal") {
@@ -899,6 +911,107 @@ async function notes(req: Request): Promise<Response> {
     throw e;
   }
 }
+
+// Files the user attached to a recording: photos and screenshots, PDFs and
+// text files, read by Claude with the transcript.
+const MAX_FILES = 10;
+const MAX_FILES_BYTES = 20 * 1024 * 1024;
+const FILE_TYPES: Record<string, { kind: "image" | "pdf" | "text"; max: number }> = {
+  "image/jpeg": { kind: "image", max: 5 * 1024 * 1024 },
+  "image/png": { kind: "image", max: 5 * 1024 * 1024 },
+  "image/webp": { kind: "image", max: 5 * 1024 * 1024 },
+  "image/gif": { kind: "image", max: 5 * 1024 * 1024 },
+  "application/pdf": { kind: "pdf", max: 10 * 1024 * 1024 },
+  "text/plain": { kind: "text", max: 400 * 1024 },
+};
+
+type FileBlock =
+  | {
+    type: "image";
+    source: {
+      type: "base64";
+      media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+      data: string;
+    };
+  }
+  | {
+    type: "document";
+    title: string;
+    source:
+      | { type: "base64"; media_type: "application/pdf"; data: string }
+      | { type: "text"; media_type: "text/plain"; data: string };
+  };
+
+/** Bytes a base64 string decodes to. */
+function base64Bytes(data: string): number {
+  const pad = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+  return Math.floor((data.length * 3) / 4) - pad;
+}
+
+/**
+ * The request's `files` as content blocks for Claude, or an error message.
+ * Absent or empty `files` gives no blocks.
+ */
+function fileBlocks(files: unknown): FileBlock[] | string {
+  if (files == null) return [];
+  if (!Array.isArray(files) || files.length > MAX_FILES) {
+    return `Up to ${MAX_FILES} files can be sent.`;
+  }
+  const blocks: FileBlock[] = [];
+  let total = 0;
+  for (const f of files) {
+    const x = f as Record<string, unknown>;
+    const name = typeof x?.name === "string" ? x.name.slice(0, 200) : "file";
+    const type = typeof x?.mediaType === "string" ? FILE_TYPES[x.mediaType] : undefined;
+    const data = x?.data;
+    if (!type || typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+      return "A file isn't a photo, PDF or text file.";
+    }
+    const bytes = base64Bytes(data);
+    total += bytes;
+    if (bytes === 0 || bytes > type.max || total > MAX_FILES_BYTES) {
+      return "The files are too large.";
+    }
+    if (type.kind === "image") {
+      blocks.push({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: x.mediaType as "image/jpeg",
+          data,
+        },
+      });
+    } else if (type.kind === "pdf") {
+      blocks.push({
+        type: "document",
+        title: name,
+        source: { type: "base64", media_type: "application/pdf", data },
+      });
+    } else {
+      let text: string;
+      try {
+        text = new TextDecoder("utf-8", { fatal: false }).decode(
+          Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
+        );
+      } catch {
+        return "A text file couldn't be read.";
+      }
+      if (!text.trim()) continue;
+      blocks.push({
+        type: "document",
+        title: name,
+        source: { type: "text", media_type: "text/plain", data: text },
+      });
+    }
+  }
+  return blocks;
+}
+
+const FILES_NOTE =
+  "The user attached photos, screenshots or documents to this recording " +
+  "(for example slides, a whiteboard, a handout or an agenda); they are " +
+  "included. Read them with the transcript and use what matters in them; " +
+  "say what came from a file when that helps.";
 
 const MAX_CHAT_MESSAGES = 40;
 const MAX_CHAT_MESSAGE_CHARS = 8_000;
@@ -1012,6 +1125,21 @@ async function chat(req: Request): Promise<Response> {
   }
   const parsed = parseChat(body);
   if (typeof parsed === "string") return fail(400, "bad_request", parsed);
+  const files = parsed.focused ? fileBlocks(body.files) : [];
+  if (typeof files === "string") return fail(400, "bad_request", files);
+  // The files go first in the conversation, cached with the recordings.
+  const messages: Anthropic.Beta.BetaMessageParam[] = parsed.messages.map((m, i) =>
+    i === 0 && files.length
+      ? {
+        role: m.role,
+        content: [
+          ...files.slice(0, -1),
+          { ...files[files.length - 1], cache_control: { type: "ephemeral" } },
+          { type: "text", text: m.content },
+        ],
+      }
+      : m
+  );
   const context = recordingsBlock(parsed.recordings, parsed.focused, parsed.today);
   if (context.length > MAX_TRANSCRIPT_CHARS + 20_000) {
     return fail(413, "too_large", "Too much to read at once. Ask about one recording.");
@@ -1034,10 +1162,13 @@ async function chat(req: Request): Promise<Response> {
           fallbacks: "default",
           output_config: { effort: "low" },
           system: [
-            { type: "text", text: CHAT_PROMPT },
+            {
+              type: "text",
+              text: files.length ? CHAT_PROMPT + "\n\n" + FILES_NOTE : CHAT_PROMPT,
+            },
             { type: "text", text: context, cache_control: { type: "ephemeral" } },
           ],
-          messages: parsed.messages,
+          messages,
         });
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {

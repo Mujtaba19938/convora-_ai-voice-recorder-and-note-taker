@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -61,6 +62,10 @@ class NoteMaker extends Notifier<Set<String>> {
             style,
             name: recording.name,
             recordedAt: recording.createdAt,
+            files: await aiFiles(
+              recording.attachments,
+              ref.read(attachmentFilesProvider),
+            ),
           );
       if (!ref.mounted) return;
       repo.update(id, (r) => r.copyWith(notes: {...r.notes, style: note}));

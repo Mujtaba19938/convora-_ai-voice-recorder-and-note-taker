@@ -1597,4 +1597,61 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get answerShort => 'ج';
+
+  @override
+  String get addFiles => 'أضف صورًا أو ملفات';
+
+  @override
+  String get attachPhotos => 'الصور ولقطات الشاشة';
+
+  @override
+  String get attachCamera => 'التقط صورة';
+
+  @override
+  String get attachDocument => 'مستند (PDF أو نص)';
+
+  @override
+  String get attachToWhich => 'إلى أي تسجيل تريد الإضافة؟';
+
+  @override
+  String attachedTo(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أُضيفت $count ملفات إلى «$name»',
+      one: 'أُضيف ملف واحد إلى «$name»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachSkipped =>
+      'لم تُضف بعض الملفات. تعمل الصور وملفات PDF والنصوص، حتى 10 لكل تسجيل.';
+
+  @override
+  String get attachmentsFull => 'هذا التسجيل فيه 10 ملفات بالفعل.';
+
+  @override
+  String get attachmentsTitle => 'الصور والملفات';
+
+  @override
+  String get attachmentsHint =>
+      'يقرأها الذكاء الاصطناعي مع النص عند إنشاء الملاحظات أو السؤال عن هذا التسجيل. تبقى على هذا الهاتف.';
+
+  @override
+  String get addFile => 'إضافة';
+
+  @override
+  String get removeFile => 'إزالة';
+
+  @override
+  String get openFile => 'فتح';
+
+  @override
+  String removeFileConfirm(String name) {
+    return 'إزالة «$name» من هذا التسجيل؟';
+  }
+
+  @override
+  String get fileMissing => 'لم يعد هذا الملف على الهاتف.';
 }

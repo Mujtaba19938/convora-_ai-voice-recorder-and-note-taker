@@ -466,5 +466,20 @@
   "flashcardsTitle": "فلیش کارڈز",
   "tapToReveal": "جواب دیکھنے کے لیے ٹیپ کریں",
   "questionShort": "س",
-  "answerShort": "ج"
+  "answerShort": "ج",
+  "addFiles": "تصاویر یا فائلیں شامل کریں",
+  "attachPhotos": "تصاویر اور اسکرین شاٹس",
+  "attachCamera": "تصویر کھینچیں",
+  "attachDocument": "دستاویز (PDF یا ٹیکسٹ)",
+  "attachToWhich": "کس ریکارڈنگ میں شامل کریں؟",
+  "attachedTo": "{count, plural, =1{“{name}” میں 1 فائل شامل ہو گئی} other{“{name}” میں {count} فائلیں شامل ہو گئیں}}",
+  "attachSkipped": "کچھ فائلیں شامل نہیں ہوئیں۔ تصاویر، PDF اور ٹیکسٹ فائلیں چلتی ہیں، ہر ریکارڈنگ میں 10 تک۔",
+  "attachmentsFull": "اس ریکارڈنگ میں پہلے ہی 10 فائلیں ہیں۔",
+  "attachmentsTitle": "تصاویر اور فائلیں",
+  "attachmentsHint": "جب آپ نوٹس بناتے ہیں یا اس ریکارڈنگ کے بارے میں پوچھتے ہیں تو AI انہیں ٹرانسکرپٹ کے ساتھ پڑھتا ہے۔ یہ اسی فون پر رہتی ہیں۔",
+  "addFile": "شامل کریں",
+  "removeFile": "ہٹائیں",
+  "openFile": "کھولیں",
+  "removeFileConfirm": "“{name}” کو اس ریکارڈنگ سے ہٹا دیں؟",
+  "fileMissing": "یہ فائل اب فون پر نہیں ہے۔"
 }

@@ -5,6 +5,8 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
+import 'package:convora/features/library/attachment_widgets.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -23,6 +25,10 @@ class ChatView extends ConsumerStatefulWidget {
 class _ChatViewState extends ConsumerState<ChatView> {
   final _input = TextEditingController();
 
+  /// Files added since the last question, and the recording they're on.
+  var _pending = <Attachment>[];
+  String? _pendingFor;
+
   @override
   void dispose() {
     _input.dispose();
@@ -32,8 +38,42 @@ class _ChatViewState extends ConsumerState<ChatView> {
   void _send([String? text]) {
     final question = text ?? _input.text;
     if (question.trim().isEmpty) return;
-    ref.read(chatProvider.notifier).send(question);
+    final scope = ref.read(chatProvider).scopeId;
+    final files = [
+      if (scope != null && scope == _pendingFor)
+        for (final a in _pending) a.name,
+    ];
+    ref.read(chatProvider.notifier).send(question, files: files);
     _input.clear();
+    setState(() => _pending = []);
+  }
+
+  Future<void> _add(List<Recording> recordings) async {
+    final result = await addAttachments(
+      context,
+      ref,
+      recordingId: ref.read(chatProvider).scopeId,
+      choices: recordings,
+    );
+    if (result == null || !mounted) return;
+    final chat = ref.read(chatProvider.notifier);
+    if (ref.read(chatProvider).scopeId != result.recordingId) {
+      // The files are on that recording, so the question is about it.
+      chat.focusOn(result.recordingId);
+    }
+    setState(() {
+      _pending = [
+        if (_pendingFor == result.recordingId) ..._pending,
+        ...result.added,
+      ];
+      _pendingFor = result.recordingId;
+    });
+  }
+
+  void _removePending(Attachment a) {
+    final id = _pendingFor;
+    if (id != null) ref.read(recordingsProvider.notifier).detach(id, a.id);
+    setState(() => _pending = [..._pending]..remove(a));
   }
 
   Future<void> _pickScope(List<Recording> recordings) async {
@@ -112,7 +152,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       final index = count - 1 - (hasError ? i - 1 : i);
                       final message = chat.messages[index];
                       return message.isUser
-                          ? _UserBubble(message.text)
+                          ? _UserBubble(message.text, files: message.files)
                           : _AnswerCard(
                               text: message.text,
                               arriving: index == count - 1 && chat.streaming,
@@ -129,6 +169,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
             streaming: chat.streaming,
             onSend: _send,
             onStop: ref.read(chatProvider.notifier).stop,
+            onAdd: () => unawaited(_add(recordings)),
+            pending: chat.scopeId == _pendingFor ? _pending : const [],
+            onRemove: _removePending,
           ),
         ),
       ],
@@ -313,9 +356,12 @@ class _EmptyChat extends StatelessWidget {
 }
 
 class _UserBubble extends StatelessWidget {
-  const new(this.text);
+  const new(this.text, {this.files = const []});
 
   final String text;
+
+  /// Names of the files sent with the question.
+  final List<String> files;
 
   @override
   Widget build(BuildContext context) {
@@ -344,10 +390,40 @@ class _UserBubble extends StatelessWidget {
             ),
             child: Semantics(
               label: context.l10n.youAsked,
-              child: Text(
-                text,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: Colors.white),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final f in files)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Space.xs),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.attach_file_rounded,
+                            size: 16,
+                            color: Colors.white70,
+                          ),
+                          const SizedBox(width: Space.xs),
+                          Flexible(
+                            child: Text(
+                              f,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(color: Colors.white70),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Text(
+                    text,
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(color: Colors.white),
+                  ),
+                ],
               ),
             ),
           ),
@@ -523,6 +599,7 @@ class _ErrorRow extends StatelessWidget {
   }
 }
 
+/// The pill at the bottom: add files, type, send.
 class _InputBar extends StatelessWidget {
   const new({
     required this.controller,
@@ -530,6 +607,9 @@ class _InputBar extends StatelessWidget {
     required this.streaming,
     required this.onSend,
     required this.onStop,
+    required this.onAdd,
+    required this.pending,
+    required this.onRemove,
   });
 
   final TextEditingController controller;
@@ -537,60 +617,123 @@ class _InputBar extends StatelessWidget {
   final bool streaming;
   final VoidCallback onSend;
   final VoidCallback onStop;
+  final VoidCallback onAdd;
+
+  /// Files added since the last question, shown above the text.
+  final List<Attachment> pending;
+  final ValueChanged<Attachment> onRemove;
+
+  // A round 44 dp button inside a 56 dp pill.
+  static const _button = 44.0;
+  static const _radius = 28.0;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
+    final l = context.l10n;
+    // A faint wash of the text colour: shows on the pill in light and dark.
+    final circle = tokens.ink.withValues(alpha: 0.08);
     return GlassSurface(
-      tint: tokens.surfaceCard.withValues(alpha: 0.9),
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        Space.md,
-        Space.xs,
-        Space.xs,
-        Space.xs,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      radius: _radius,
+      tint: tokens.surfaceCard.withValues(alpha: 0.92),
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              enabled: enabled,
-              minLines: 1,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              keyboardType: TextInputType.multiline,
-              decoration: InputDecoration(
-                hintText: enabled
-                    ? context.l10n.chatEmptyTitle
-                    : context.l10n.nothingToAsk,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: Space.md),
+          if (pending.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                Space.xs,
+                Space.xs,
+                Space.xs,
+                Space.xs,
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: Space.xs,
+                  children: [
+                    for (final a in pending)
+                      InputChip(
+                        visualDensity: VisualDensity.compact,
+                        avatar: Icon(attachmentIcon(a.kind), size: 18),
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 160),
+                          child: Text(a.name, overflow: TextOverflow.ellipsis),
+                        ),
+                        onDeleted: () => onRemove(a),
+                        deleteButtonTooltipMessage: l.removeFile,
+                        shape: const StadiumBorder(),
+                        side: BorderSide(color: tokens.cardBorder),
+                        backgroundColor: circle,
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: Space.xs),
-          ValueListenableBuilder(
-            valueListenable: controller,
-            builder: (context, value, _) {
-              final canSend = enabled && value.text.trim().isNotEmpty;
-              return IconButton.filled(
-                tooltip: streaming ? context.l10n.stop : context.l10n.send,
-                onPressed: streaming ? onStop : (canSend ? onSend : null),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton.filledTonal(
+                tooltip: l.addFiles,
+                onPressed: enabled && !streaming ? onAdd : null,
                 style: IconButton.styleFrom(
-                  backgroundColor: tokens.inkButton,
-                  foregroundColor: tokens.onInkButton,
-                  minimumSize: const Size.square(kMinTap + 4),
+                  backgroundColor: circle,
+                  foregroundColor: tokens.ink,
+                  disabledBackgroundColor: circle,
+                  fixedSize: const Size.square(_button),
+                  minimumSize: const Size.square(_button),
                 ),
-                icon: Icon(
-                  streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                icon: const Icon(Icons.add_rounded, size: 26),
+              ),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  enabled: enabled,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  keyboardType: TextInputType.multiline,
+                  decoration: InputDecoration(
+                    hintText: enabled ? l.chatEmptyTitle : l.nothingToAsk,
+                    filled: false,
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    // Centres one line on the 44 dp buttons.
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: Space.xs),
+              ValueListenableBuilder(
+                valueListenable: controller,
+                builder: (context, value, _) {
+                  final canSend = enabled && value.text.trim().isNotEmpty;
+                  return IconButton.filled(
+                    tooltip: streaming ? l.stop : l.send,
+                    onPressed: streaming ? onStop : (canSend ? onSend : null),
+                    style: IconButton.styleFrom(
+                      backgroundColor: tokens.inkButton,
+                      foregroundColor: tokens.onInkButton,
+                      disabledBackgroundColor: circle,
+                      disabledForegroundColor: tokens.inkMuted,
+                      fixedSize: const Size.square(_button),
+                      minimumSize: const Size.square(_button),
+                    ),
+                    icon: Icon(
+                      streaming
+                          ? Icons.stop_rounded
+                          : Icons.arrow_upward_rounded,
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),

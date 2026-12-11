@@ -6,6 +6,7 @@ import 'package:convora/core/config.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
@@ -32,20 +33,24 @@ abstract interface class AiService {
   /// `english` (see [TranscriptScript.target]).
   Future<String> rewrite(String transcript, String target);
 
-  /// Turns [transcript] into notes in [style], e.g. meeting minutes.
+  /// Turns [transcript] into notes in [style], e.g. meeting minutes, reading
+  /// [files] (photos of slides, documents) along with it.
   Future<StyledNote> makeNotes(
     String transcript,
     NoteStyle style, {
     String? name,
     DateTime? recordedAt,
+    List<AiFile> files = const [],
   });
 
   /// Answers the last user message in [messages] from [recordings], as a
-  /// stream of text pieces. [focused] says the chat is about one recording.
+  /// stream of text pieces. [focused] says the chat is about one recording;
+  /// [files] are that recording's attachments.
   Stream<String> chat({
     required List<ChatMessage> messages,
     required List<Recording> recordings,
     required bool focused,
+    List<AiFile> files = const [],
   });
 }
 
@@ -182,6 +187,7 @@ class HttpAiService implements AiService {
     NoteStyle style, {
     String? name,
     DateTime? recordedAt,
+    List<AiFile> files = const [],
   }) async {
     final headers = {...await _auth(), 'Content-Type': 'application/json'};
     final response = await _send(
@@ -193,6 +199,7 @@ class HttpAiService implements AiService {
           'style': style.name,
           'name': ?name,
           if (recordedAt != null) 'recordedAt': chatDate(recordedAt),
+          if (files.isNotEmpty) 'files': aiFilesJson(files),
         }),
       ),
       const Duration(seconds: 140),
@@ -223,6 +230,7 @@ class HttpAiService implements AiService {
     required List<ChatMessage> messages,
     required List<Recording> recordings,
     required bool focused,
+    List<AiFile> files = const [],
   }) async* {
     final request = http.Request('POST', _route('chat'))
       ..headers.addAll({...await _auth(), 'Content-Type': 'application/json'})
@@ -234,6 +242,7 @@ class HttpAiService implements AiService {
           for (final m in messages) {'role': m.role.name, 'content': m.text},
         ],
         'recordings': chatRecordingsJson(recordings),
+        if (focused && files.isNotEmpty) 'files': aiFilesJson(files),
       });
     try {
       final response = await _client
@@ -363,6 +372,7 @@ class UnconfiguredAiService implements AiService {
     NoteStyle style, {
     String? name,
     DateTime? recordedAt,
+    List<AiFile> files = const [],
   }) => Future.error(const AiNotConfigured());
 
   @override
@@ -370,6 +380,7 @@ class UnconfiguredAiService implements AiService {
     required List<ChatMessage> messages,
     required List<Recording> recordings,
     required bool focused,
+    List<AiFile> files = const [],
   }) => Stream.error(const AiNotConfigured());
 }
 
@@ -453,7 +464,8 @@ class FakeAiService implements AiService {
   }
 
   /// What each makeNotes call was asked for.
-  final noteRequests = <({String transcript, NoteStyle style})>[];
+  final noteRequests =
+      <({String transcript, NoteStyle style, List<AiFile> files})>[];
 
   /// Thrown by the next makeNotes call, then cleared.
   AiFailure? notesError;
@@ -467,9 +479,10 @@ class FakeAiService implements AiService {
     NoteStyle style, {
     String? name,
     DateTime? recordedAt,
+    List<AiFile> files = const [],
   }) async {
     calls.add('notes:${style.name}');
-    noteRequests.add((transcript: transcript, style: style));
+    noteRequests.add((transcript: transcript, style: style, files: files));
     await gate?.future;
     final error = notesError;
     if (error != null) {
@@ -494,7 +507,12 @@ class FakeAiService implements AiService {
   /// What each chat call was asked.
   final chatRequests =
       <
-        ({List<ChatMessage> messages, List<Recording> recordings, bool focused})
+        ({
+          List<ChatMessage> messages,
+          List<Recording> recordings,
+          bool focused,
+          List<AiFile> files,
+        })
       >[];
 
   @override
@@ -502,12 +520,14 @@ class FakeAiService implements AiService {
     required List<ChatMessage> messages,
     required List<Recording> recordings,
     required bool focused,
+    List<AiFile> files = const [],
   }) async* {
     calls.add('chat');
     chatRequests.add((
       messages: messages,
       recordings: recordings,
       focused: focused,
+      files: files,
     ));
     await gate?.future;
     for (final piece in chatReply) {

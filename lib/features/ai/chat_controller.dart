@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_models.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -161,8 +162,32 @@ class ChatController extends Notifier<ChatState> {
     _save();
   }
 
+  /// The answer, with the focused recording's attachments sent along.
+  Stream<String> _ask(
+    List<ChatMessage> history,
+    List<Recording> recordings,
+    String? scopeId,
+  ) async* {
+    final focused = scopeId != null;
+    final files = focused && recordings.isNotEmpty
+        ? await aiFiles(
+            recordings.first.attachments,
+            ref.read(attachmentFilesProvider),
+          )
+        : const <AiFile>[];
+    yield* ref
+        .read(aiServiceProvider)
+        .chat(
+          messages: history,
+          recordings: recordings,
+          focused: focused,
+          files: files,
+        );
+  }
+
   /// Asks [text] and streams the answer into a new assistant message.
-  void send(String text) {
+  /// [files] names what the user attached with it, to show.
+  void send(String text, {List<String> files = const []}) {
     final question = text.trim();
     if (question.isEmpty || state.streaming) return;
     _touched = true;
@@ -177,7 +202,12 @@ class ChatController extends Notifier<ChatState> {
     final now = DateTime.now();
     final history = [
       ...state.messages,
-      ChatMessage(role: ChatRole.user, text: question, at: now),
+      ChatMessage(
+        role: ChatRole.user,
+        text: question,
+        at: now,
+        files: files,
+      ),
     ];
     state = ChatState(
       messages: [
@@ -190,13 +220,7 @@ class ChatController extends Notifier<ChatState> {
     _save();
 
     final buffer = StringBuffer();
-    _answer = ref
-        .read(aiServiceProvider)
-        .chat(
-          messages: history,
-          recordings: recordings,
-          focused: scopeId != null,
-        )
+    _answer = _ask(history, recordings, scopeId)
         .listen(
           (chunk) {
             buffer.write(chunk);

@@ -1571,4 +1571,61 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get answerShort => 'ج';
+
+  @override
+  String get addFiles => 'تصاویر یا فائلیں شامل کریں';
+
+  @override
+  String get attachPhotos => 'تصاویر اور اسکرین شاٹس';
+
+  @override
+  String get attachCamera => 'تصویر کھینچیں';
+
+  @override
+  String get attachDocument => 'دستاویز (PDF یا ٹیکسٹ)';
+
+  @override
+  String get attachToWhich => 'کس ریکارڈنگ میں شامل کریں؟';
+
+  @override
+  String attachedTo(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '“$name” میں $count فائلیں شامل ہو گئیں',
+      one: '“$name” میں 1 فائل شامل ہو گئی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachSkipped =>
+      'کچھ فائلیں شامل نہیں ہوئیں۔ تصاویر، PDF اور ٹیکسٹ فائلیں چلتی ہیں، ہر ریکارڈنگ میں 10 تک۔';
+
+  @override
+  String get attachmentsFull => 'اس ریکارڈنگ میں پہلے ہی 10 فائلیں ہیں۔';
+
+  @override
+  String get attachmentsTitle => 'تصاویر اور فائلیں';
+
+  @override
+  String get attachmentsHint =>
+      'جب آپ نوٹس بناتے ہیں یا اس ریکارڈنگ کے بارے میں پوچھتے ہیں تو AI انہیں ٹرانسکرپٹ کے ساتھ پڑھتا ہے۔ یہ اسی فون پر رہتی ہیں۔';
+
+  @override
+  String get addFile => 'شامل کریں';
+
+  @override
+  String get removeFile => 'ہٹائیں';
+
+  @override
+  String get openFile => 'کھولیں';
+
+  @override
+  String removeFileConfirm(String name) {
+    return '“$name” کو اس ریکارڈنگ سے ہٹا دیں؟';
+  }
+
+  @override
+  String get fileMissing => 'یہ فائل اب فون پر نہیں ہے۔';
 }

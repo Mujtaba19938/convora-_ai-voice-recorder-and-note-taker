@@ -9,6 +9,7 @@ import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
+import 'package:convora/features/library/attachment_widgets.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export_sheet.dart';
 import 'package:convora/features/library/highlighted_text.dart';
@@ -245,6 +246,18 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                               _copy(s, context.l10n.transcriptCopied),
                         ),
                       },
+                    ),
+                    const SizedBox(height: Space.md),
+                    GlassSurface(
+                      tint: AppTokens.of(context).surfaceCard
+                          .withValues(alpha: 0.85),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        Space.lg,
+                        Space.sm,
+                        Space.sm,
+                        Space.md,
+                      ),
+                      child: AttachmentsSection(recording: recording),
                     ),
                     if (chatReadyRecordings([recording]).isNotEmpty) ...[
                       const SizedBox(height: Space.md),

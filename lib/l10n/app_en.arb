@@ -837,5 +837,37 @@
   "flashcardsTitle": "Flashcards",
   "tapToReveal": "Tap to see the answer",
   "questionShort": "Q",
-  "answerShort": "A"
+  "answerShort": "A",
+  "addFiles": "Add photos or files",
+  "attachPhotos": "Photos and screenshots",
+  "attachCamera": "Take a photo",
+  "attachDocument": "Document (PDF or text)",
+  "attachToWhich": "Add to which recording?",
+  "attachedTo": "{count, plural, =1{Added 1 file to “{name}”} other{Added {count} files to “{name}”}}",
+  "@attachedTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attachSkipped": "Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.",
+  "attachmentsFull": "This recording already has 10 files.",
+  "attachmentsTitle": "Photos and files",
+  "attachmentsHint": "The AI reads these with the transcript when you make notes or ask about this recording. They stay on this phone.",
+  "addFile": "Add",
+  "removeFile": "Remove",
+  "openFile": "Open",
+  "removeFileConfirm": "Remove “{name}” from this recording?",
+  "@removeFileConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileMissing": "This file is no longer on the phone."
 }
