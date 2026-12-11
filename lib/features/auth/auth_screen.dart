@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
+import 'package:convora/features/auth/apple_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/features/legal/legal_links.dart';
@@ -347,6 +348,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     _error = message;
                   }),
                 ),
+                const SizedBox(height: Space.sm),
+                AppleSignInButton(enabled: !_busy),
               ],
               const SizedBox(height: Space.md),
               const LegalNotice(),

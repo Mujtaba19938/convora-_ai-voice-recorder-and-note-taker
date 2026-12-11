@@ -372,6 +372,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orDivider => 'or';
 
   @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String get appleComingSoon =>
+      'Sign in with Apple is coming soon. Use Google or email for now.';
+
+  @override
   String get continueWithGoogle => 'Continue with Google';
 
   @override

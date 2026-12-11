@@ -170,6 +170,8 @@
   "forgotPassword": "Forgot password?",
   "createAccount": "Create account",
   "orDivider": "or",
+  "continueWithApple": "Continue with Apple",
+  "appleComingSoon": "Sign in with Apple is coming soon. Use Google or email for now.",
   "continueWithGoogle": "Continue with Google",
   "voiceRecording": "Voice Recording",
   "welcomeHeadline": "Every Word Is\nCarefully Captured",

@@ -374,6 +374,13 @@ class AppLocalizationsUr extends AppLocalizations {
   String get orDivider => 'یا';
 
   @override
+  String get continueWithApple => 'Apple کے ساتھ جاری رکھیں';
+
+  @override
+  String get appleComingSoon =>
+      'Apple کے ساتھ سائن ان جلد آ رہا ہے۔ ابھی Google یا ای میل استعمال کریں۔';
+
+  @override
   String get continueWithGoogle => 'گوگل کے ساتھ جاری رکھیں';
 
   @override

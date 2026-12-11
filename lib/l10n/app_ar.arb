@@ -111,6 +111,8 @@
   "forgotPassword": "نسيت كلمة المرور؟",
   "createAccount": "إنشاء حساب",
   "orDivider": "أو",
+  "continueWithApple": "المتابعة باستخدام Apple",
+  "appleComingSoon": "تسجيل الدخول باستخدام Apple قادم قريبًا. استخدم Google أو البريد الإلكتروني حاليًا.",
   "continueWithGoogle": "المتابعة باستخدام Google",
   "voiceRecording": "تسجيل صوتي",
   "welcomeHeadline": "كل كلمة\nتُلتقط بعناية",

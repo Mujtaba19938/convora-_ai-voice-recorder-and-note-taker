@@ -369,6 +369,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orDivider => 'أو';
 
   @override
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
+  String get appleComingSoon =>
+      'تسجيل الدخول باستخدام Apple قادم قريبًا. استخدم Google أو البريد الإلكتروني حاليًا.';
+
+  @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override

@@ -763,6 +763,18 @@ abstract class AppLocalizations {
   /// **'or'**
   String get orDivider;
 
+  /// No description provided for @continueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
+  /// No description provided for @appleComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Apple is coming soon. Use Google or email for now.'**
+  String get appleComingSoon;
+
   /// No description provided for @continueWithGoogle.
   ///
   /// In en, this message translates to:

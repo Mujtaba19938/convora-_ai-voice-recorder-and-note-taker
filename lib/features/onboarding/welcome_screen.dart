@@ -2,6 +2,7 @@ import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/auth/apple_button.dart';
 import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -91,6 +92,8 @@ class WelcomeScreen extends StatelessWidget {
                             ScaffoldMessenger.of(context)
                                 .showSnackBar(SnackBar(content: Text(message))),
                       ),
+                      const SizedBox(height: Space.sm),
+                      const AppleSignInButton(),
                       const SizedBox(height: Space.xs),
                       TextButton(
                         onPressed: () => context.go('/auth?mode=login'),
