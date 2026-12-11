@@ -1233,6 +1233,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unstar => 'Remove star';
 
   @override
+  String get foldersMenu => 'Folders';
+
+  @override
+  String get manageFolders => 'Manage folders';
+
+  @override
+  String get noFoldersYet =>
+      'No folders yet. Make one to sort your recordings.';
+
+  @override
+  String folderCreated(String name) {
+    return 'Folder “$name” created';
+  }
+
+  @override
+  String get renameRecording => 'Rename recording';
+
+  @override
+  String get folderLabel => 'Folder';
+
+  @override
+  String get recordingRemoved => 'Recording deleted';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
   String get moveToFolder => 'Move to folder';
 
   @override

@@ -87,12 +87,13 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Beta launch plan'), findsOneWidget);
-    expect(find.textContaining('Team standup'), findsOneWidget);
+    // The name typed on the save sheet leads; the AI's title is under it.
+    expect(find.text('Team standup'), findsOneWidget);
+    expect(find.textContaining('Beta launch plan'), findsOneWidget);
     expect(find.text('Summary ready'), findsOneWidget);
 
     // Open the detail: summary first, transcript one tap away.
-    await tester.tap(find.text('Beta launch plan'));
+    await tester.tap(find.text('Team standup'));
     await tester.pumpAndSettle();
     expect(find.text('Key points'), findsOneWidget);
     expect(find.text('Beta ships Friday'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/cloud_sync.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -29,6 +30,7 @@ class Recording {
     this.starred = false,
     this.folder,
     this.segments = const [],
+    this.named = false,
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -52,6 +54,7 @@ class Recording {
       audioInCloud: json['audioInCloud'] == true,
       starred: json['starred'] == true,
       segments: parseSegments(json['segments']),
+      named: json['named'] == true,
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -100,6 +103,25 @@ class Recording {
   /// recordings transcribed before 1.0.
   final List<TranscriptSegment> segments;
 
+  /// Whether the user gave this recording its name (on the save sheet or by
+  /// renaming); then the name beats the AI's title.
+  final bool named;
+
+  /// What lists show: the user's own name, else the AI's title, else the
+  /// default name.
+  String get displayTitle {
+    final ai = summary?.title.trim() ?? '';
+    return named || ai.isEmpty ? name : ai;
+  }
+
+  /// The other of the name and the AI's title, when they differ: shown
+  /// under [displayTitle].
+  String? get secondaryTitle {
+    final ai = summary?.title.trim() ?? '';
+    final other = displayTitle == name ? ai : name;
+    return other.isEmpty || other == displayTitle ? null : other;
+  }
+
   /// Whether there's audio to play, here or in the backup.
   bool get hasAudio => filePath != null || audioInCloud;
 
@@ -124,6 +146,7 @@ class Recording {
     String? folder,
     bool clearFolder = false,
     List<TranscriptSegment>? segments,
+    bool? named,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -141,6 +164,7 @@ class Recording {
     starred: starred ?? this.starred,
     folder: clearFolder ? null : folder ?? this.folder,
     segments: segments ?? (clearAi ? const [] : this.segments),
+    named: named ?? this.named,
   );
 
   Map<String, Object?> toJson() => {
@@ -156,6 +180,7 @@ class Recording {
     'aiError': aiError,
     'audioInCloud': audioInCloud,
     if (starred) 'starred': true,
+    if (named) 'named': true,
     'folder': ?folder,
     if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
   };
@@ -634,8 +659,11 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     required Duration duration,
     String? filePath,
     DateTime? at,
+    String? folder,
+    bool named = false,
   }) {
     final createdAt = at ?? DateTime.now();
+    final inFolder = folder?.trim() ?? '';
     final id = createdAt.microsecondsSinceEpoch.toString();
     state = [
       Recording(
@@ -644,6 +672,8 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         duration: duration,
         createdAt: createdAt,
         filePath: filePath,
+        folder: inFolder.isEmpty ? null : inFolder,
+        named: named,
       ),
       ...state,
     ];
@@ -850,9 +880,12 @@ final weeklyActivityProvider = Provider<WeeklyActivity>((ref) {
 });
 
 /// The folders in use, sorted by name.
+/// Every folder: those recordings are in, and those the user made that
+/// may still be empty.
 final foldersProvider = Provider<List<String>>((ref) {
   final names = {
     for (final r in ref.watch(recordingsProvider)) ?r.folder,
+    ...ref.watch(settingsProvider.select((s) => s.folders)),
   }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   return names;
 });

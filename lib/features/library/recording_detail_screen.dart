@@ -305,9 +305,31 @@ class _HeaderState extends ConsumerState<_Header> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Tap the name to rename the recording.
               Semantics(
                 header: true,
-                child: Text(recording.name, style: text.headlineSmall),
+                button: true,
+                hint: context.l10n.renameRecording,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(Radii.sm),
+                  onTap: () =>
+                      unawaited(renameRecording(context, ref, recording)),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(recording.name, style: text.headlineSmall),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: tokens.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: Space.xs),
               Text(

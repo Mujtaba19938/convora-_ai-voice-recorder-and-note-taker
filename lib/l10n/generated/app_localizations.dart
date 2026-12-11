@@ -2275,6 +2275,54 @@ abstract class AppLocalizations {
   /// **'Remove star'**
   String get unstar;
 
+  /// No description provided for @foldersMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get foldersMenu;
+
+  /// No description provided for @manageFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage folders'**
+  String get manageFolders;
+
+  /// No description provided for @noFoldersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders yet. Make one to sort your recordings.'**
+  String get noFoldersYet;
+
+  /// No description provided for @folderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder “{name}” created'**
+  String folderCreated(String name);
+
+  /// No description provided for @renameRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename recording'**
+  String get renameRecording;
+
+  /// No description provided for @folderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get folderLabel;
+
+  /// No description provided for @recordingRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording deleted'**
+  String get recordingRemoved;
+
+  /// No description provided for @deleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAction;
+
   /// No description provided for @moveToFolder.
   ///
   /// In en, this message translates to:

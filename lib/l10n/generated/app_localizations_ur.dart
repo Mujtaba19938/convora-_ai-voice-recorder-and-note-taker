@@ -1220,6 +1220,33 @@ class AppLocalizationsUr extends AppLocalizations {
   String get unstar => 'ستارہ ہٹائیں';
 
   @override
+  String get foldersMenu => 'فولڈرز';
+
+  @override
+  String get manageFolders => 'فولڈرز کا انتظام';
+
+  @override
+  String get noFoldersYet =>
+      'ابھی کوئی فولڈر نہیں۔ ریکارڈنگز ترتیب دینے کے لیے ایک بنائیں۔';
+
+  @override
+  String folderCreated(String name) {
+    return 'فولڈر “$name” بن گیا';
+  }
+
+  @override
+  String get renameRecording => 'ریکارڈنگ کا نام بدلیں';
+
+  @override
+  String get folderLabel => 'فولڈر';
+
+  @override
+  String get recordingRemoved => 'ریکارڈنگ ڈیلیٹ ہو گئی';
+
+  @override
+  String get deleteAction => 'ڈیلیٹ';
+
+  @override
   String get moveToFolder => 'فولڈر میں رکھیں';
 
   @override

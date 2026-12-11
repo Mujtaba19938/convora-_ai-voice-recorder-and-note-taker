@@ -82,9 +82,7 @@ ExportDocument buildExportDocument(
   required String subtitle,
 }) {
   final summary = recording.summary;
-  final title = summary?.title.trim().isNotEmpty ?? false
-      ? summary!.title.trim()
-      : recording.name;
+  final title = recording.displayTitle;
   final blocks = <ExportBlock>[];
   if (content != ExportContent.transcript && summary != null) {
     if (content == ExportContent.both) blocks.add(ExportHeading(l.summary));

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
+import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/library/highlighted_text.dart';
@@ -10,6 +11,7 @@ import 'package:convora/features/library/search.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +31,9 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   /// What the list shows: everything, starred ones, or one folder.
   _Filter _filter = _Filter.all;
   String? _folder;
+
+  /// Swiped away, waiting for the Undo snackbar to close before deleting.
+  final _pendingDelete = <String>{};
 
   @override
   void dispose() {
@@ -57,6 +62,35 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
     _folder = folder;
   });
 
+  /// Hides [r] at once and deletes it unless Undo is pressed in time.
+  void _delete(Recording r) {
+    final repo = ref.read(recordingsProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
+    setState(() => _pendingDelete.add(r.id));
+    // A delete still waiting goes through now.
+    messenger.hideCurrentSnackBar();
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.recordingRemoved),
+        duration: const Duration(seconds: 5),
+        persist: false,
+        action: SnackBarAction(label: l.undo, onPressed: () {}),
+      ),
+    );
+    unawaited(
+      bar.closed.then((reason) {
+        if (reason != SnackBarClosedReason.action) repo.remove(r.id);
+        if (mounted) setState(() => _pendingDelete.remove(r.id));
+      }),
+    );
+  }
+
+  Future<void> _foldersMenu() async {
+    final made = await showFoldersMenu(context, ref);
+    if (made != null && mounted) _select(_Filter.folder, made);
+  }
+
   Future<void> _folderActions(String folder) async {
     final renamed = await showFolderActions(context, ref, folder);
     if (!mounted || _folder != folder) return;
@@ -71,7 +105,10 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
-    final all = ref.watch(recordingsProvider);
+    final all = [
+      for (final r in ref.watch(recordingsProvider))
+        if (!_pendingDelete.contains(r.id)) r,
+    ];
     final folders = ref.watch(foldersProvider);
     final l = context.l10n;
     // A folder that no longer exists shows everything again.
@@ -114,9 +151,20 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: Space.xl),
-            Semantics(
-              header: true,
-              child: Text(l.tabHistory, style: text.headlineMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(l.tabHistory, style: text.headlineMedium),
+                  ),
+                ),
+                CircleIconButton(
+                  icon: Icons.add_rounded,
+                  tooltip: l.foldersMenu,
+                  onPressed: () => unawaited(_foldersMenu()),
+                ),
+              ],
             ),
             const SizedBox(height: Space.lg),
             if (all.isNotEmpty) ...[
@@ -171,8 +219,11 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
                             itemCount: hits.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: Space.sm),
-                            itemBuilder: (context, i) =>
-                                _ResultTile(hit: hits[i], query: _query),
+                            itemBuilder: (context, i) => _SwipeToDelete(
+                              key: ValueKey('hit-${hits[i].recording.id}'),
+                              onDelete: () => _delete(hits[i].recording),
+                              child: _ResultTile(hit: hits[i], query: _query),
+                            ),
                           )
                   : ListView.separated(
                       padding: const EdgeInsets.only(bottom: 120),
@@ -181,12 +232,9 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
                           const SizedBox(height: Space.sm),
                       itemBuilder: (context, i) {
                         final r = items[i];
-                        return Dismissible(
+                        return _SwipeToDelete(
                           key: ValueKey(r.id),
-                          direction: DismissDirection.endToStart,
-                          onDismissed: (_) => ref
-                              .read(recordingsProvider.notifier)
-                              .remove(r.id),
+                          onDelete: () => _delete(r),
                           child: _HistoryTile(recording: r),
                         );
                       },
@@ -200,6 +248,56 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
 }
 
 enum _Filter { all, starred, folder }
+
+/// Swipe toward the start (left, in English) to delete, with a red "Delete"
+/// behind the tile; screen readers get a Delete action instead.
+class _SwipeToDelete extends StatelessWidget {
+  const new({required this.onDelete, required this.child, super.key});
+
+  final VoidCallback onDelete;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l.deleteAction): onDelete,
+      },
+      child: Dismissible(
+        key: ValueKey(key),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => onDelete(),
+        background: const SizedBox.shrink(),
+        secondaryBackground: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.error,
+            borderRadius: BorderRadius.circular(Radii.md),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                ExcludeSemantics(
+                  child: Text(
+                    l.deleteAction,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: scheme.onError),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Icon(Icons.delete_outline_rounded, color: scheme.onError),
+              ],
+            ),
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
 
 /// All · Starred · one chip per folder; long-press a folder to rename it.
 class _FilterChips extends StatelessWidget {
@@ -293,9 +391,7 @@ class _ResultTile extends StatelessWidget {
       SearchField.todos => l.foundInTodos,
       SearchField.transcript => l.foundInTranscript,
     };
-    final title = r.summary?.title.isNotEmpty ?? false
-        ? r.summary!.title
-        : r.name;
+    final title = r.displayTitle;
     return ListTile(
       tileColor: tokens.surfaceCard.withValues(alpha: 0.8),
       shape: RoundedRectangleBorder(
@@ -354,11 +450,7 @@ class _HistoryTile extends ConsumerWidget {
       ),
       title: Row(
         children: [
-          Flexible(
-            child: Text(
-              r.summary?.title.isNotEmpty ?? false ? r.summary!.title : r.name,
-            ),
-          ),
+          Flexible(child: Text(r.displayTitle)),
           if (r.starred) ...[
             const SizedBox(width: Space.xs),
             Icon(
@@ -374,9 +466,10 @@ class _HistoryTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            r.summary?.title.isNotEmpty ?? false
-                ? '${r.name} · ${formatLong(r.duration)}'
-                : formatLong(r.duration),
+            switch (r.secondaryTitle) {
+              final other? => '$other · ${formatLong(r.duration)}',
+              null => formatLong(r.duration),
+            },
           ),
           if (r.aiStatus != AiStatus.none) AiStatusChip(recording: r),
         ],

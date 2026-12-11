@@ -1225,6 +1225,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unstar => 'إزالة النجمة';
 
   @override
+  String get foldersMenu => 'المجلدات';
+
+  @override
+  String get manageFolders => 'إدارة المجلدات';
+
+  @override
+  String get noFoldersYet => 'لا توجد مجلدات بعد. أنشئ مجلدًا لترتيب تسجيلاتك.';
+
+  @override
+  String folderCreated(String name) {
+    return 'تم إنشاء المجلد “$name”';
+  }
+
+  @override
+  String get renameRecording => 'إعادة تسمية التسجيل';
+
+  @override
+  String get folderLabel => 'المجلد';
+
+  @override
+  String get recordingRemoved => 'تم حذف التسجيل';
+
+  @override
+  String get deleteAction => 'حذف';
+
+  @override
   String get moveToFolder => 'نقل إلى مجلد';
 
   @override

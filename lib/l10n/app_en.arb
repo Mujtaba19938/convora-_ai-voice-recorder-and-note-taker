@@ -633,6 +633,21 @@
   "starred": "Starred",
   "star": "Star",
   "unstar": "Remove star",
+  "foldersMenu": "Folders",
+  "manageFolders": "Manage folders",
+  "noFoldersYet": "No folders yet. Make one to sort your recordings.",
+  "folderCreated": "Folder “{name}” created",
+  "@folderCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renameRecording": "Rename recording",
+  "folderLabel": "Folder",
+  "recordingRemoved": "Recording deleted",
+  "deleteAction": "Delete",
   "moveToFolder": "Move to folder",
   "newFolder": "New folder",
   "noFolder": "No folder",

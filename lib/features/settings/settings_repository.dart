@@ -114,6 +114,8 @@ class AppSettings {
     this.reminderLeadMinutes = 30,
     this.remindersAsked = false,
     this.appLock = false,
+    this.folders = const [],
+    this.lastSaveFolder,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -148,6 +150,14 @@ class AppSettings {
     },
     remindersAsked: (json['remindersAsked'] as bool?) ?? false,
     appLock: (json['appLock'] as bool?) ?? false,
+    folders: [
+      for (final f in (json['folders'] as List<Object?>?) ?? const [])
+        if (f is String && f.trim().isNotEmpty) f.trim(),
+    ],
+    lastSaveFolder: switch (json['lastSaveFolder']) {
+      final String f when f.trim().isNotEmpty => f.trim(),
+      _ => null,
+    },
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -192,6 +202,12 @@ class AppSettings {
   /// screen lock.
   final bool appLock;
 
+  /// Folders the user made, kept even while no recording is in them.
+  final List<String> folders;
+
+  /// The folder last picked on the save sheet, offered again next time.
+  final String? lastSaveFolder;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -210,6 +226,9 @@ class AppSettings {
     int? reminderLeadMinutes,
     bool? remindersAsked,
     bool? appLock,
+    List<String>? folders,
+    String? lastSaveFolder,
+    bool clearLastSaveFolder = false,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -226,6 +245,10 @@ class AppSettings {
     reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
     remindersAsked: remindersAsked ?? this.remindersAsked,
     appLock: appLock ?? this.appLock,
+    folders: folders ?? this.folders,
+    lastSaveFolder: clearLastSaveFolder
+        ? null
+        : lastSaveFolder ?? this.lastSaveFolder,
   );
 
   Map<String, Object?> toJson() => {
@@ -244,6 +267,8 @@ class AppSettings {
     'reminderLeadMinutes': reminderLeadMinutes,
     'remindersAsked': remindersAsked,
     'appLock': appLock,
+    'folders': folders,
+    'lastSaveFolder': ?lastSaveFolder,
   };
 }
 
@@ -275,6 +300,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'reminderLeadMinutes': prefs.getInt('${_prefix}reminderLeadMinutes'),
       'remindersAsked': prefs.getBool('${_prefix}remindersAsked'),
       'appLock': prefs.getBool('${_prefix}appLock'),
+      'folders': prefs.getStringList('${_prefix}folders'),
+      'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
     });
   }
 
@@ -307,6 +334,12 @@ class SharedPrefsSettingsStore implements SettingsStore {
     );
     await prefs.setBool('${_prefix}remindersAsked', settings.remindersAsked);
     await prefs.setBool('${_prefix}appLock', settings.appLock);
+    await prefs.setStringList('${_prefix}folders', settings.folders);
+    if (settings.lastSaveFolder case final f?) {
+      await prefs.setString('${_prefix}lastSaveFolder', f);
+    } else {
+      await prefs.remove('${_prefix}lastSaveFolder');
+    }
   }
 }
 
@@ -378,6 +411,47 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setAppLock({required bool enabled}) =>
       _set(state.copyWith(appLock: enabled));
+
+  /// Keeps [name] as a folder even while it's empty.
+  void addFolder(String name) {
+    final n = name.trim();
+    if (n.isEmpty || state.folders.contains(n)) return;
+    _set(state.copyWith(folders: [...state.folders, n]));
+  }
+
+  /// Follows a folder rename in the kept folders and the save default.
+  void renameFolderEntry(String from, String to) {
+    final n = to.trim();
+    if (n.isEmpty) return;
+    final had = state.folders.contains(from);
+    _set(
+      state.copyWith(
+        folders: [
+          for (final f in state.folders)
+            if (f != from && f != n) f,
+          if (had) n,
+        ],
+        lastSaveFolder: state.lastSaveFolder == from ? n : null,
+      ),
+    );
+  }
+
+  /// Forgets a removed folder.
+  void removeFolderEntry(String name) => _set(
+    state.copyWith(
+      folders: [
+        for (final f in state.folders)
+          if (f != name) f,
+      ],
+      clearLastSaveFolder: state.lastSaveFolder == name,
+    ),
+  );
+
+  void setLastSaveFolder(String? folder) => _set(
+    folder == null
+        ? state.copyWith(clearLastSaveFolder: true)
+        : state.copyWith(lastSaveFolder: folder),
+  );
 
   void setReminderLead(int minutes) =>
       _set(state.copyWith(reminderLeadMinutes: minutes));

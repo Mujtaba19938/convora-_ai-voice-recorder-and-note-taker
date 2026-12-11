@@ -4,9 +4,11 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/ai/ai_processor.dart';
+import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,18 +95,33 @@ class SaveRecordingSheet extends ConsumerStatefulWidget {
 
 class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
   late final TextEditingController _name;
+  late final String _defaultName;
   late final PlaybackService _playback;
+
+  /// Where the recording goes; starts at the folder used last time.
+  String? _folder;
 
   @override
   void initState() {
     super.initState();
     _playback = ref.read(playbackServiceProvider);
-    _name = TextEditingController(
-      text: defaultRecordingName(
-        ref.read(l10nProvider),
-        ref.read(clockProvider)(),
-      ),
+    _defaultName = defaultRecordingName(
+      ref.read(l10nProvider),
+      ref.read(clockProvider)(),
     );
+    _name = TextEditingController(text: _defaultName);
+    final last = ref.read(settingsProvider).lastSaveFolder;
+    _folder = ref.read(foldersProvider).contains(last) ? last : null;
+  }
+
+  Future<void> _chooseFolder() async {
+    final pick = await chooseFolder(
+      context,
+      ref,
+      current: _folder,
+      title: context.l10n.folderLabel,
+    );
+    if (pick != null && mounted) setState(() => _folder = pick.folder);
   }
 
   @override
@@ -135,7 +152,10 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
           name: name.isEmpty ? context.l10n.untitledRecording : name,
           duration: widget.duration,
           filePath: widget.path,
+          folder: _folder,
+          named: name.isNotEmpty && name != _defaultName,
         );
+    ref.read(settingsProvider.notifier).setLastSaveFolder(_folder);
     Navigator.of(context).pop((SaveSheetResult.saved, id));
   }
 
@@ -275,7 +295,24 @@ class _SaveRecordingSheetState extends ConsumerState<SaveRecordingSheet> {
                   floatingLabelBehavior: FloatingLabelBehavior.never,
                 ),
               ),
-              const SizedBox(height: Space.lg),
+              const SizedBox(height: Space.sm),
+              Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    _folder == null
+                        ? Icons.folder_off_outlined
+                        : Icons.folder_outlined,
+                    color: tokens.ink,
+                  ),
+                  title: Text(context.l10n.folderLabel),
+                  subtitle: Text(_folder ?? context.l10n.noFolder),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => unawaited(_chooseFolder()),
+                ),
+              ),
+              const SizedBox(height: Space.md),
               Row(
                 children: [
                   Expanded(
