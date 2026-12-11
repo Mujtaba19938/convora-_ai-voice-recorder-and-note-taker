@@ -3,6 +3,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/auth/google_button.dart';
+import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:convora/theme/tokens.dart';
@@ -100,11 +101,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                         child: Text(context.l10n.alreadyHaveAccount),
                       ),
-                      Text(
-                        context.l10n.termsNotice,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall?.copyWith(color: tokens.inkMuted),
-                      ),
+                      const LegalNotice(),
                       const SizedBox(height: Space.md),
                     ],
                   ),

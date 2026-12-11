@@ -6,6 +6,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
+import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
@@ -580,6 +581,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 leading: const Icon(Icons.info_outline_rounded),
                 title: const Text('Convora'),
                 subtitle: Text(l.version(AppConfig.appVersion)),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(l.privacyPolicy),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () => unawaited(
+                  openLegalPage(context, ref, AppConfig.privacyUrl),
+                ),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.termsOfUse),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () => unawaited(
+                  openLegalPage(context, ref, AppConfig.termsUrl),
+                ),
               ),
             ],
           ),

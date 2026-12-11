@@ -52,7 +52,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enterPassword => 'أدخل كلمة المرور';
 
   @override
-  String get termsNotice => 'بالمتابعة، فإنك توافق على الشروط وسياسة الخصوصية.';
+  String termsAgree(String terms, String privacy) {
+    return 'بالمتابعة، فإنك توافق على $terms و$privacy.';
+  }
+
+  @override
+  String get termsOfUse => 'شروط الاستخدام';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get linkFailed => 'تعذّر فتح الصفحة. تحقّق من المتصفح وحاول مرة أخرى.';
 
   @override
   String working(String label) {
@@ -572,11 +583,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'مباشرة بعد الحفظ. عند إيقافه، ابدأه من صفحة التسجيل.';
 
   @override
-  String get privacyTitle => 'كيف يُعالَج صوتك';
+  String get privacyTitle => 'كيف تُعالَج بياناتك';
 
   @override
   String get privacyBody =>
-      'يُرسَل الصوت إلى خادم Convora للمعالجة فقط: يقوم Groq بنسخه ويكتب Claude الملخص. لا يُحفظ شيء على الخادم؛ تبقى التسجيلات والنصوص والملخصات على هذا الجهاز.';
+      'يقوم Groq بنسخ صوتك ويكتب Claude الملخصات والإجابات. أثناء تسجيل دخولك، تُنسخ التسجيلات احتياطيًا إلى حسابك حتى تحذفها. بلا إعلانات ولا تتبّع.';
 
   @override
   String get sectionLanguage => 'اللغة';

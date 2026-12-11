@@ -14,7 +14,20 @@
   "somethingWentWrong": "Something went wrong.",
   "password": "Password",
   "enterPassword": "Enter your password",
-  "termsNotice": "By continuing you agree to the Terms and Privacy Policy.",
+  "termsAgree": "By continuing you agree to the {terms} and {privacy}.",
+  "@termsAgree": {
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "termsOfUse": "Terms of Use",
+  "privacyPolicy": "Privacy Policy",
+  "linkFailed": "Couldn't open the page. Check your browser and try again.",
   "working": "{label}, working",
   "@working": {
     "placeholders": {
@@ -240,8 +253,8 @@
   "deleteAccountSubtitle": "Removes your account and the recordings on this device.",
   "autoProcess": "Transcribe & summarize automatically",
   "autoProcessBody": "Right after you save. When off, start it from a recording's page.",
-  "privacyTitle": "How your audio is handled",
-  "privacyBody": "Audio goes to Convora's server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.",
+  "privacyTitle": "How your data is handled",
+  "privacyBody": "Groq transcribes your audio and Claude writes summaries and answers. While you're signed in, recordings are backed up to your account until you delete them. No ads, no tracking.",
   "sectionLanguage": "Language",
   "appLanguage": "App language",
   "phoneLanguage": "Phone's language",

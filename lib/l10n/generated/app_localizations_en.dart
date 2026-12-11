@@ -52,8 +52,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterPassword => 'Enter your password';
 
   @override
-  String get termsNotice =>
-      'By continuing you agree to the Terms and Privacy Policy.';
+  String termsAgree(String terms, String privacy) {
+    return 'By continuing you agree to the $terms and $privacy.';
+  }
+
+  @override
+  String get termsOfUse => 'Terms of Use';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get linkFailed =>
+      'Couldn\'t open the page. Check your browser and try again.';
 
   @override
   String working(String label) {
@@ -581,11 +592,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Right after you save. When off, start it from a recording\'s page.';
 
   @override
-  String get privacyTitle => 'How your audio is handled';
+  String get privacyTitle => 'How your data is handled';
 
   @override
   String get privacyBody =>
-      'Audio goes to Convora\'s server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.';
+      'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.';
 
   @override
   String get sectionLanguage => 'Language';

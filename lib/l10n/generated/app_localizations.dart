@@ -181,11 +181,29 @@ abstract class AppLocalizations {
   /// **'Enter your password'**
   String get enterPassword;
 
-  /// No description provided for @termsNotice.
+  /// No description provided for @termsAgree.
   ///
   /// In en, this message translates to:
-  /// **'By continuing you agree to the Terms and Privacy Policy.'**
-  String get termsNotice;
+  /// **'By continuing you agree to the {terms} and {privacy}.'**
+  String termsAgree(String terms, String privacy);
+
+  /// No description provided for @termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get termsOfUse;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @linkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the page. Check your browser and try again.'**
+  String get linkFailed;
 
   /// No description provided for @working.
   ///
@@ -1144,13 +1162,13 @@ abstract class AppLocalizations {
   /// No description provided for @privacyTitle.
   ///
   /// In en, this message translates to:
-  /// **'How your audio is handled'**
+  /// **'How your data is handled'**
   String get privacyTitle;
 
   /// No description provided for @privacyBody.
   ///
   /// In en, this message translates to:
-  /// **'Audio goes to Convora\'s server only to be processed: Groq transcribes it and Claude writes the summary. Nothing is kept on the server; recordings, transcripts and summaries stay on this device.'**
+  /// **'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.'**
   String get privacyBody;
 
   /// No description provided for @sectionLanguage.

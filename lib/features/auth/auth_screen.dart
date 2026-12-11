@@ -5,6 +5,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/auth/google_button.dart';
+import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
@@ -348,11 +349,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ],
               const SizedBox(height: Space.md),
-              Text(
-                l.termsNotice,
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: tokens.inkMuted),
-              ),
+              const LegalNotice(),
             ],
           ),
         ),

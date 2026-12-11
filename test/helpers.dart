@@ -3,6 +3,7 @@ import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
+import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
@@ -23,6 +24,7 @@ export 'package:convora/features/auth/auth_service.dart'
     show AppUser, FakeAuthService;
 export 'package:convora/features/background/background_work.dart'
     show FakeBackgroundPermissions, FakeBackgroundService;
+export 'package:convora/features/legal/legal_links.dart' show FakeLinkOpener;
 export 'package:convora/features/library/audio_import.dart'
     show FakeAudioProbe, FakeShareInbox, SharedFile;
 export 'package:convora/features/library/cloud_sync.dart' show FakeCloudSync;
@@ -83,6 +85,7 @@ class Fakes {
   final todos = InMemoryManualTodosStore();
   final share = FakeShareService();
   final deviceAuth = FakeDeviceAuth();
+  final links = FakeLinkOpener();
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -104,5 +107,6 @@ class Fakes {
     manualTodosStoreProvider.overrideWithValue(todos),
     shareServiceProvider.overrideWithValue(share),
     deviceAuthProvider.overrideWithValue(deviceAuth),
+    linkOpenerProvider.overrideWithValue(links),
   ];
 }

@@ -17,13 +17,24 @@ abstract final class AppConfig {
     defaultValue: 'sb_publishable_oyUGNe4Vhlnxsg5gSOF-Cg_TjH3xkvh',
   );
 
-  /// Whether a backend has been configured for this build.
   /// Web OAuth client of Firebase project convora-1f685 (from
   /// google-services.json); Google sign-in needs it for an ID token. Public.
   static const googleServerClientId =
       '635761779842-hqehunr8u4a98v0s5ackklaumenisiaq'
       '.apps.googleusercontent.com';
 
+  /// Whether a backend has been configured for this build.
   static bool get hasBackend =>
       supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+
+  /// Where the Privacy Policy, Terms of Use and account-deletion pages are
+  /// published (GitHub Pages, from the `legal/` folder).
+  static const legalBaseUrl =
+      'https://mujtaba19938.github.io/convora-_ai-voice-recorder-and-note-taker';
+
+  static final Uri privacyUrl = Uri.parse('$legalBaseUrl/privacy.html');
+  static final Uri termsUrl = Uri.parse('$legalBaseUrl/terms.html');
+  static final Uri deleteAccountUrl = Uri.parse(
+    '$legalBaseUrl/delete-account.html',
+  );
 }

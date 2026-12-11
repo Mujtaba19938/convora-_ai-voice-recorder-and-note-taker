@@ -52,8 +52,19 @@ class AppLocalizationsUr extends AppLocalizations {
   String get enterPassword => 'اپنا پاس ورڈ درج کریں';
 
   @override
-  String get termsNotice =>
-      'جاری رکھ کر آپ شرائط اور رازداری کی پالیسی سے اتفاق کرتے ہیں۔';
+  String termsAgree(String terms, String privacy) {
+    return 'جاری رکھ کر آپ $terms اور $privacy سے اتفاق کرتے ہیں۔';
+  }
+
+  @override
+  String get termsOfUse => 'استعمال کی شرائط';
+
+  @override
+  String get privacyPolicy => 'رازداری کی پالیسی';
+
+  @override
+  String get linkFailed =>
+      'صفحہ نہیں کھل سکا۔ اپنا براؤزر چیک کر کے دوبارہ کوشش کریں۔';
 
   @override
   String working(String label) {
@@ -578,11 +589,11 @@ class AppLocalizationsUr extends AppLocalizations {
       'محفوظ کرتے ہی۔ بند ہو تو ریکارڈنگ کے صفحے سے شروع کریں۔';
 
   @override
-  String get privacyTitle => 'آپ کی آڈیو کیسے استعمال ہوتی ہے';
+  String get privacyTitle => 'آپ کا ڈیٹا کیسے استعمال ہوتا ہے';
 
   @override
   String get privacyBody =>
-      'آڈیو صرف پروسیسنگ کے لیے Convora کے سرور پر جاتی ہے: Groq اسے ٹرانسکرائب کرتا ہے اور Claude خلاصہ لکھتا ہے۔ سرور پر کچھ محفوظ نہیں ہوتا؛ ریکارڈنگز، ٹرانسکرپٹس اور خلاصے اسی ڈیوائس پر رہتے ہیں۔';
+      'Groq آپ کی آڈیو ٹرانسکرائب کرتا ہے اور Claude خلاصے اور جوابات لکھتا ہے۔ سائن ان ہونے پر ریکارڈنگز آپ کے اکاؤنٹ میں بیک اپ ہوتی ہیں جب تک آپ انہیں ڈیلیٹ نہ کریں۔ نہ اشتہارات، نہ ٹریکنگ۔';
 
   @override
   String get sectionLanguage => 'زبان';
