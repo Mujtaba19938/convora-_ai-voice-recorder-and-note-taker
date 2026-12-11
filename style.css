@@ -1,0 +1,91 @@
+:root {
+  --ink: #111413;
+  --muted: #55605b;
+  --bg: #f6f8f7;
+  --card: #ffffff;
+  --brand: #2f5d4e;
+  --line: #dce7e2;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eef3f0;
+    --muted: #a9b6b0;
+    --bg: #0f1312;
+    --card: #171d1b;
+    --brand: #9db8ad;
+    --line: #26302c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.65 "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+header.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+header.brand a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 20px;
+}
+.logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.logo i {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--bg);
+}
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 6px; }
+h2 { font-size: 21px; margin: 36px 0 8px; }
+h3 { font-size: 17px; margin: 22px 0 4px; }
+.updated { color: var(--muted); margin: 0 0 24px; }
+a { color: var(--brand); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 18px 0;
+}
+.summary li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+nav.links { display: grid; gap: 12px; margin-top: 20px; }
+nav.links a {
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+nav.links a span { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+footer a { margin-right: 14px; }
