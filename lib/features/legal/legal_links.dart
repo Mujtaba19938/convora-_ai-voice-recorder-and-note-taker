@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:convora/core/config.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -60,10 +60,9 @@ class LegalNotice extends ConsumerStatefulWidget {
 
 class _LegalNoticeState extends ConsumerState<LegalNotice> {
   late final _terms = TapGestureRecognizer()
-    ..onTap = () => unawaited(openLegalPage(context, ref, AppConfig.termsUrl));
+    ..onTap = () => unawaited(context.push('/legal/terms'));
   late final _privacy = TapGestureRecognizer()
-    ..onTap = () =>
-        unawaited(openLegalPage(context, ref, AppConfig.privacyUrl));
+    ..onTap = () => unawaited(context.push('/legal/privacy'));
 
   @override
   void dispose() {

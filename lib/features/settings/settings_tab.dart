@@ -6,7 +6,6 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
-import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
@@ -17,6 +16,7 @@ import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Current microphone access, re-read whenever Settings is opened.
@@ -586,19 +586,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: Text(l.privacyPolicy),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                onTap: () => unawaited(
-                  openLegalPage(context, ref, AppConfig.privacyUrl),
-                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(context.push('/legal/privacy')),
               ),
               const _Divider(),
               ListTile(
                 leading: const Icon(Icons.description_outlined),
                 title: Text(l.termsOfUse),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                onTap: () => unawaited(
-                  openLegalPage(context, ref, AppConfig.termsUrl),
-                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(context.push('/legal/terms')),
+              ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.person_remove_outlined),
+                title: Text(l.deleteAccountHelp),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(context.push('/legal/delete-account')),
               ),
             ],
           ),

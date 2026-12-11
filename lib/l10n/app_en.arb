@@ -27,6 +27,8 @@
   },
   "termsOfUse": "Terms of Use",
   "privacyPolicy": "Privacy Policy",
+  "openOnWeb": "Open on the web",
+  "deleteAccountHelp": "Deleting your account",
   "linkFailed": "Couldn't open the page. Check your browser and try again.",
   "working": "{label}, working",
   "@working": {

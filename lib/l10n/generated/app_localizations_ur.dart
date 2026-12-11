@@ -63,6 +63,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get privacyPolicy => 'رازداری کی پالیسی';
 
   @override
+  String get openOnWeb => 'ویب پر کھولیں';
+
+  @override
+  String get deleteAccountHelp => 'اکاؤنٹ ڈیلیٹ کرنا';
+
+  @override
   String get linkFailed =>
       'صفحہ نہیں کھل سکا۔ اپنا براؤزر چیک کر کے دوبارہ کوشش کریں۔';
 

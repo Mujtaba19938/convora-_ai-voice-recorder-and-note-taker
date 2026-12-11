@@ -199,6 +199,18 @@ abstract class AppLocalizations {
   /// **'Privacy Policy'**
   String get privacyPolicy;
 
+  /// No description provided for @openOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on the web'**
+  String get openOnWeb;
+
+  /// No description provided for @deleteAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account'**
+  String get deleteAccountHelp;
+
   /// No description provided for @linkFailed.
   ///
   /// In en, this message translates to:

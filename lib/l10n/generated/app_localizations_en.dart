@@ -63,6 +63,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy Policy';
 
   @override
+  String get openOnWeb => 'Open on the web';
+
+  @override
+  String get deleteAccountHelp => 'Deleting your account';
+
+  @override
   String get linkFailed =>
       'Couldn\'t open the page. Check your browser and try again.';
 

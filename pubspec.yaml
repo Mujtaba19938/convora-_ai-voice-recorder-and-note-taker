@@ -21,6 +21,7 @@ dependencies:
   flutter_timezone: ^5.1.1
   go_router: ^18.2.0
   google_sign_in: ^7.2.0
+  html: ^0.15.8
   http: ^1.6.0
   intl: ^0.20.3
   local_auth: ^3.0.2
@@ -48,6 +49,9 @@ flutter:
   assets:
     - assets/fonts/NotoNaskhArabic-Regular.ttf
     - assets/fonts/NotoNaskhArabic-Bold.ttf
+    - legal/privacy.html
+    - legal/terms.html
+    - legal/delete-account.html
 
   fonts:
     - family: Outfit

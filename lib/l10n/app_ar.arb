@@ -17,6 +17,8 @@
   "termsAgree": "بالمتابعة، فإنك توافق على {terms} و{privacy}.",
   "termsOfUse": "شروط الاستخدام",
   "privacyPolicy": "سياسة الخصوصية",
+  "openOnWeb": "افتح على الويب",
+  "deleteAccountHelp": "حذف حسابك",
   "linkFailed": "تعذّر فتح الصفحة. تحقّق من المتصفح وحاول مرة أخرى.",
   "working": "{label}، جارٍ التنفيذ",
   "minutesShort": "{minutes} د",

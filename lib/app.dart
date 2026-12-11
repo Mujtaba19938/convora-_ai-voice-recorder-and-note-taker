@@ -4,6 +4,8 @@ import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
+import 'package:convora/features/legal/legal_document.dart';
+import 'package:convora/features/legal/legal_screen.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
@@ -33,6 +35,8 @@ String? entryRedirect({
   required bool signedIn,
   required bool accountsAvailable,
 }) {
+  // The legal pages are readable by everyone, signed in or not.
+  if (location.startsWith('/legal/')) return null;
   final inside = onboardingDone && (signedIn || !accountsAvailable);
   final public = _publicPaths.contains(location);
   if (inside) return public ? '/' : null;
@@ -71,6 +75,12 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
       ),
     ),
     GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
+    GoRoute(
+      path: '/legal/:doc',
+      builder: (_, state) => LegalScreen(
+        doc: LegalDoc.fromSlug(state.pathParameters['doc']),
+      ),
+    ),
     GoRoute(
       path: '/recording/:id',
       builder: (_, state) => RecordingDetailScreen(

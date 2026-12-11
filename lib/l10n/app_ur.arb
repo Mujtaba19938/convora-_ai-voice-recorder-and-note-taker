@@ -17,6 +17,8 @@
   "termsAgree": "جاری رکھ کر آپ {terms} اور {privacy} سے اتفاق کرتے ہیں۔",
   "termsOfUse": "استعمال کی شرائط",
   "privacyPolicy": "رازداری کی پالیسی",
+  "openOnWeb": "ویب پر کھولیں",
+  "deleteAccountHelp": "اکاؤنٹ ڈیلیٹ کرنا",
   "linkFailed": "صفحہ نہیں کھل سکا۔ اپنا براؤزر چیک کر کے دوبارہ کوشش کریں۔",
   "working": "{label}، جاری ہے",
   "minutesShort": "{minutes} منٹ",

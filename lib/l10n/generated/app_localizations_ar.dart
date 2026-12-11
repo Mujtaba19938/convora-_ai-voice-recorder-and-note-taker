@@ -63,6 +63,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get privacyPolicy => 'سياسة الخصوصية';
 
   @override
+  String get openOnWeb => 'افتح على الويب';
+
+  @override
+  String get deleteAccountHelp => 'حذف حسابك';
+
+  @override
   String get linkFailed => 'تعذّر فتح الصفحة. تحقّق من المتصفح وحاول مرة أخرى.';
 
   @override
