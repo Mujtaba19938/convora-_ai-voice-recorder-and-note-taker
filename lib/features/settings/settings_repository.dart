@@ -117,6 +117,8 @@ class AppSettings {
     this.reminderLeadMinutes = 30,
     this.remindersAsked = false,
     this.exactAlarmAsked = false,
+    this.morningSummary = false,
+    this.morningSummaryMinutes = 8 * 60,
     this.appLock = false,
     this.folders = const [],
     this.lastSaveFolder,
@@ -155,6 +157,11 @@ class AppSettings {
     },
     remindersAsked: (json['remindersAsked'] as bool?) ?? false,
     exactAlarmAsked: (json['exactAlarmAsked'] as bool?) ?? false,
+    morningSummary: (json['morningSummary'] as bool?) ?? false,
+    morningSummaryMinutes: switch (json['morningSummaryMinutes']) {
+      final int m when m >= 0 && m < 24 * 60 => m,
+      _ => 8 * 60,
+    },
     appLock: (json['appLock'] as bool?) ?? false,
     folders: [
       for (final f in (json['folders'] as List<Object?>?) ?? const [])
@@ -211,6 +218,12 @@ class AppSettings {
   /// Whether the user was asked to let reminders come on the minute.
   final bool exactAlarmAsked;
 
+  /// Whether a notification each morning lists the day's to-dos.
+  final bool morningSummary;
+
+  /// When it comes, in minutes after midnight.
+  final int morningSummaryMinutes;
+
   /// Whether opening the app asks for the phone's fingerprint, face or
   /// screen lock.
   final bool appLock;
@@ -242,6 +255,8 @@ class AppSettings {
     int? reminderLeadMinutes,
     bool? remindersAsked,
     bool? exactAlarmAsked,
+    bool? morningSummary,
+    int? morningSummaryMinutes,
     bool? appLock,
     List<String>? folders,
     String? lastSaveFolder,
@@ -263,6 +278,8 @@ class AppSettings {
     reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
     remindersAsked: remindersAsked ?? this.remindersAsked,
     exactAlarmAsked: exactAlarmAsked ?? this.exactAlarmAsked,
+    morningSummary: morningSummary ?? this.morningSummary,
+    morningSummaryMinutes: morningSummaryMinutes ?? this.morningSummaryMinutes,
     appLock: appLock ?? this.appLock,
     folders: folders ?? this.folders,
     lastSaveFolder: clearLastSaveFolder
@@ -287,6 +304,8 @@ class AppSettings {
     'reminderLeadMinutes': reminderLeadMinutes,
     'remindersAsked': remindersAsked,
     'exactAlarmAsked': exactAlarmAsked,
+    'morningSummary': morningSummary,
+    'morningSummaryMinutes': morningSummaryMinutes,
     'appLock': appLock,
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
@@ -322,6 +341,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'reminderLeadMinutes': prefs.getInt('${_prefix}reminderLeadMinutes'),
       'remindersAsked': prefs.getBool('${_prefix}remindersAsked'),
       'exactAlarmAsked': prefs.getBool('${_prefix}exactAlarmAsked'),
+      'morningSummary': prefs.getBool('${_prefix}morningSummary'),
+      'morningSummaryMinutes': prefs.getInt('${_prefix}morningSummaryMinutes'),
       'appLock': prefs.getBool('${_prefix}appLock'),
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
@@ -358,6 +379,11 @@ class SharedPrefsSettingsStore implements SettingsStore {
     );
     await prefs.setBool('${_prefix}remindersAsked', settings.remindersAsked);
     await prefs.setBool('${_prefix}exactAlarmAsked', settings.exactAlarmAsked);
+    await prefs.setBool('${_prefix}morningSummary', settings.morningSummary);
+    await prefs.setInt(
+      '${_prefix}morningSummaryMinutes',
+      settings.morningSummaryMinutes,
+    );
     await prefs.setBool('${_prefix}appLock', settings.appLock);
     await prefs.setStringList('${_prefix}folders', settings.folders);
     if (settings.lastSaveFolder case final f?) {
@@ -486,6 +512,12 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setReminderLead(int minutes) =>
       _set(state.copyWith(reminderLeadMinutes: minutes));
+
+  void setMorningSummary({required bool enabled}) =>
+      _set(state.copyWith(morningSummary: enabled));
+
+  void setMorningSummaryMinutes(int minutes) =>
+      _set(state.copyWith(morningSummaryMinutes: minutes));
 
   void markExactAlarmAsked() {
     if (!state.exactAlarmAsked) _set(state.copyWith(exactAlarmAsked: true));

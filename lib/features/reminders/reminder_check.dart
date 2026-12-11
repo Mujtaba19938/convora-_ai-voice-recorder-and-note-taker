@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/reminders.dart';
@@ -10,12 +9,7 @@ import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The notification ids the test reminders use, kept clear of to-dos'
-/// (which are 1000 and up) and the recording notification's.
-const testReminderNowId = 997;
-const testReminderLaterId = 998;
-
-/// Opens the reminder check: what could stop a reminder, and a test.
+/// Opens the reminder check: what could stop a reminder.
 Future<void> showReminderCheck(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -24,8 +18,8 @@ Future<void> showReminderCheck(BuildContext context) =>
       builder: (_) => const ReminderCheckSheet(),
     );
 
-/// Notifications, alarms & reminders, what's waiting, the last problem,
-/// the time zone, and "Send a test reminder".
+/// Notifications, alarms & reminders, what's waiting, the last problem
+/// and the time zone.
 class ReminderCheckSheet extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -66,39 +60,6 @@ class _ReminderCheckState extends ConsumerState<ReminderCheckSheet> {
     } on Object catch (e) {
       ref.read(reminderProblemProvider.notifier).report(e);
     }
-  }
-
-  Future<void> _sendTest() async {
-    final l = context.l10n;
-    final toast = Toaster.of(context);
-    final channel = l.remindersChannel;
-    try {
-      if (!await _scheduler.notificationsAllowed() &&
-          !await _scheduler.requestPermission()) {
-        unawaited(toast.show(l.remindersBlocked, kind: ToastKind.error));
-        return;
-      }
-      final now = ref.read(clockProvider)();
-      await _scheduler.showNow((
-        id: testReminderNowId,
-        at: now,
-        title: l.testReminderTitle,
-        body: l.testReminderNow,
-        recordingId: '',
-      ), channelName: channel);
-      await _scheduler.schedule((
-        id: testReminderLaterId,
-        at: now.add(const Duration(minutes: 1)),
-        title: l.testReminderTitle,
-        body: l.testReminderLater,
-        recordingId: '',
-      ), channelName: channel);
-      unawaited(toast.show(l.testReminderSent));
-    } on Object catch (e) {
-      ref.read(reminderProblemProvider.notifier).report(e);
-      unawaited(toast.show(l.reminderFailed('$e'), kind: ToastKind.error));
-    }
-    await _load();
   }
 
   @override
@@ -214,12 +175,6 @@ class _ReminderCheckState extends ConsumerState<ReminderCheckSheet> {
                   ok: false,
                 ),
             ],
-            const SizedBox(height: Space.md),
-            FilledButton.icon(
-              onPressed: () => unawaited(_sendTest()),
-              icon: const Icon(Icons.notifications_active_rounded),
-              label: Text(l.sendTestReminder),
-            ),
           ],
         ),
       ),

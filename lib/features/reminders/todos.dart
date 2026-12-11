@@ -1,5 +1,6 @@
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -69,10 +70,110 @@ List<TodoEntry> allTodos(
     (ref: ManualTodoRef(t.id), item: t.item, recording: null),
 ];
 
-final allTodosProvider = Provider<List<TodoEntry>>(
-  (ref) =>
-      allTodos(ref.watch(recordingsProvider), ref.watch(manualTodosProvider)),
-);
+/// Every to-do, a repeating one at its current occurrence (see
+/// [currentOccurrence]).
+final allTodosProvider = Provider<List<TodoEntry>>((ref) {
+  final now = ref.read(clockProvider)();
+  return [
+    for (final t in allTodos(
+      ref.watch(recordingsProvider),
+      ref.watch(manualTodosProvider),
+    ))
+      (
+        ref: t.ref,
+        item: currentOccurrence(t.item, now),
+        recording: t.recording,
+      ),
+  ];
+});
+
+/// The next time [from] comes round for [repeat], at the same time of day.
+/// Every weekday skips Saturday and Sunday; every month keeps the day,
+/// or the month's last day when it's shorter.
+DateTime nextRepeat(DateTime from, Repeat repeat) {
+  DateTime days(int n) =>
+      DateTime(from.year, from.month, from.day + n, from.hour, from.minute);
+  switch (repeat) {
+    case Repeat.none:
+      return from;
+    case Repeat.daily:
+      return days(1);
+    case Repeat.weekly:
+      return days(7);
+    case Repeat.weekdays:
+      var next = days(1);
+      while (next.weekday > DateTime.friday) {
+        next = DateTime(
+          next.year,
+          next.month,
+          next.day + 1,
+          next.hour,
+          next.minute,
+        );
+      }
+      return next;
+    case Repeat.monthly:
+      final last = DateTime(from.year, from.month + 2, 0).day;
+      return DateTime(
+        from.year,
+        from.month + 1,
+        from.day > last ? last : from.day,
+        from.hour,
+        from.minute,
+      );
+  }
+}
+
+/// [item] moved on to its next occurrence: due, and a picked reminder with
+/// it, one repeat later. Unchanged when it doesn't repeat.
+ActionItem advanceRepeat(ActionItem item) {
+  final due = item.due;
+  if (!item.repeats || due == null) return item;
+  final next = nextRepeat(due, item.repeat);
+  final remindAt = item.remindAt;
+  return item.copyWith(
+    done: false,
+    due: next,
+    remindAt: remindAt?.add(next.difference(due)),
+  );
+}
+
+/// The occurrence of a repeating [item] that's current on [now]'s day:
+/// days already gone roll on, so yesterday's standup shows as today's.
+/// A weekday to-do first set on a weekend moves to Monday.
+ActionItem currentOccurrence(ActionItem item, DateTime now) {
+  if (!item.repeats || item.done) return item;
+  final today = DateTime(now.year, now.month, now.day);
+  var current = item;
+  for (var i = 0; i < 4000; i++) {
+    final due = current.due!;
+    final day = DateTime(due.year, due.month, due.day);
+    final offDay =
+        item.repeat == Repeat.weekdays && due.weekday > DateTime.friday;
+    if (!day.isBefore(today) && !offDay) break;
+    current = advanceRepeat(current);
+  }
+  return current;
+}
+
+/// The days in [from]..[to] (inclusive, whole days) a repeating [item]
+/// falls on, starting from its current occurrence on [now].
+Iterable<DateTime> repeatDays(
+  ActionItem item,
+  DateTime now, {
+  required DateTime from,
+  required DateTime to,
+}) sync* {
+  if (!item.repeats || item.done) return;
+  var current = currentOccurrence(item, now);
+  for (var i = 0; i < 400; i++) {
+    final due = current.due!;
+    final day = DateTime(due.year, due.month, due.day);
+    if (day.isAfter(to)) return;
+    if (!day.isBefore(from)) yield day;
+    current = advanceRepeat(current);
+  }
+}
 
 /// How many to-dos are still open; the Home button's badge.
 final openTodoCountProvider = Provider<int>(
@@ -91,6 +192,50 @@ const dayReminderHour = 9;
 /// Given [now], a timed to-do due sooner than [lead] reminds when it's due
 /// instead of not at all, e.g. a meeting added five minutes before.
 DateTime? reminderTime(
+  ActionItem item, {
+  required Duration lead,
+  required bool auto,
+  DateTime? now,
+}) {
+  if (now != null && item.repeats && !item.done) {
+    // The first occurrence whose reminder is still ahead.
+    var current = currentOccurrence(item, now);
+    DateTime? at;
+    for (var i = 0; i < 400; i++) {
+      at = _reminderTimeOnce(current, lead: lead, auto: auto, now: now);
+      if (at == null || at.isAfter(now)) return at;
+      current = advanceRepeat(current);
+    }
+    return at;
+  }
+  return _reminderTimeOnce(item, lead: lead, auto: auto, now: now);
+}
+
+/// The next [count] reminders [item] asks for after [now], each with the
+/// occurrence it's for: one at most, unless it repeats.
+List<({DateTime at, ActionItem occurrence})> upcomingReminders(
+  ActionItem item, {
+  required Duration lead,
+  required bool auto,
+  required DateTime now,
+  int count = 1,
+}) {
+  if (!item.repeats || item.done) {
+    final at = reminderTime(item, lead: lead, auto: auto, now: now);
+    return [if (at != null && at.isAfter(now)) (at: at, occurrence: item)];
+  }
+  final out = <({DateTime at, ActionItem occurrence})>[];
+  var current = currentOccurrence(item, now);
+  for (var i = 0; i < 400 && out.length < count; i++) {
+    final at = _reminderTimeOnce(current, lead: lead, auto: auto, now: now);
+    if (at == null) break;
+    if (at.isAfter(now)) out.add((at: at, occurrence: current));
+    current = advanceRepeat(current);
+  }
+  return out;
+}
+
+DateTime? _reminderTimeOnce(
   ActionItem item, {
   required Duration lead,
   required bool auto,
@@ -130,6 +275,29 @@ class TodoActions {
       case ManualTodoRef(:final id):
         _ref.read(manualTodosProvider.notifier).update(id, change);
     }
+  }
+
+  /// Ticks [todo] done, or for a repeating one moves it on to the next
+  /// occurrence after [shown] (the one the user ticked); returns that
+  /// next occurrence, or null when it doesn't repeat.
+  ActionItem? complete(TodoRef todo, ActionItem shown) {
+    if (!shown.repeats) {
+      update(todo, (a) => a.copyWith(done: true));
+      return null;
+    }
+    // From the occurrence ticked, or the current one if that's later.
+    final current = _ref
+        .read(allTodosProvider)
+        .where((t) => t.ref == todo)
+        .firstOrNull
+        ?.item;
+    final currentDue = current?.due;
+    final from = currentDue != null && currentDue.isAfter(shown.due!)
+        ? current!
+        : shown;
+    final next = advanceRepeat(from);
+    update(todo, (a) => a.copyWith(due: next.due, remindAt: next.remindAt));
+    return next;
   }
 
   /// Adds a to-do by hand and returns where it is.

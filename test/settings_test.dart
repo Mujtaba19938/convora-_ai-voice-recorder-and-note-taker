@@ -1,5 +1,6 @@
 import 'package:convora/app.dart';
-import 'package:convora/features/reminders/reminder_check.dart';
+import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/features/settings/settings_tab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,18 +139,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(fakes.reminders.exactAsks, 1);
 
-    await tester.tap(find.text('Send a test reminder'));
-    await tester.pumpAndSettle();
-    expect(fakes.reminders.shown.single.title, 'Convora test reminder');
-    expect(fakes.reminders.shown.single.body, 'Notifications work.');
-    final later = fakes.reminders.scheduled[testReminderLaterId]!;
-    expect(later.at, DateTime(2026, 12, 8, 21, 41));
-    expect(later.body, 'Scheduled reminders work too.');
-    expect(find.textContaining('Test sent.'), findsOneWidget);
+    expect(find.text('Send a test reminder'), findsNothing);
   });
 
   testWidgets('the reminder check shows the last problem', (tester) async {
     fakes.reminders.scheduleError = Exception('boom');
+    fakes.todos.saved = [
+      ManualTodo(
+        id: 'm1',
+        item: ActionItem(text: 'Call', remindAt: DateTime(2026, 12, 9, 9)),
+        createdAt: DateTime(2026, 12, 8),
+      ),
+    ];
     await pumpApp(tester);
     await openSettings(tester);
     await tester.scrollUntilVisible(
@@ -159,10 +160,37 @@ void main() {
     );
     await tester.tap(find.text('Check reminders'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Send a test reminder'));
-    await tester.pumpAndSettle();
     expect(find.text('Last problem'), findsOneWidget);
     expect(find.textContaining('boom'), findsWidgets);
+  });
+
+  testWidgets('the morning summary can be turned on and timed', (tester) async {
+    await pumpApp(tester);
+    await openSettings(tester);
+    await tester.scrollUntilVisible(
+      find.text('Morning summary'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Morning summary time'), findsNothing);
+    await tester.tap(find.text('Morning summary'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.saved.morningSummary, isTrue);
+    expect(
+      find.textContaining(RegExp(r"^At 8:00\sAM, a list of the day's")),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Morning summary time'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Morning summary time'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.saved.morningSummaryMinutes, 8 * 60);
   });
 
   testWidgets('setting your name updates Home and is saved', (tester) async {

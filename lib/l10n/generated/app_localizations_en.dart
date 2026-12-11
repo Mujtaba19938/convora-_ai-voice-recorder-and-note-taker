@@ -1448,7 +1448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkRemindersHint =>
-      'See what could stop a reminder, and send a test';
+      'See what could stop a reminder from arriving';
 
   @override
   String get notificationsStatus => 'Notifications';
@@ -1492,18 +1492,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeZoneLabel => 'Time zone';
 
   @override
-  String get sendTestReminder => 'Send a test reminder';
+  String get repeatAction => 'Repeat';
 
   @override
-  String get testReminderTitle => 'Convora test reminder';
+  String get repeatNone => 'Doesn\'t repeat';
 
   @override
-  String get testReminderNow => 'Notifications work.';
+  String get repeatDaily => 'Every day';
 
   @override
-  String get testReminderLater => 'Scheduled reminders work too.';
+  String get repeatWeekdays => 'Every weekday';
 
   @override
-  String get testReminderSent =>
-      'Test sent. Another comes in 1 minute: lock the phone to check.';
+  String get repeatWeekly => 'Every week';
+
+  @override
+  String get repeatMonthly => 'Every month';
+
+  @override
+  String repeatNext(String when) {
+    return 'Done. Next: $when';
+  }
+
+  @override
+  String get morningSummary => 'Morning summary';
+
+  @override
+  String morningSummaryDetail(String time) {
+    return 'At $time, a list of the day\'s to-dos, on days with something planned.';
+  }
+
+  @override
+  String morningTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Today: $count to-dos',
+      one: 'Today: 1 to-do',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String morningMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get morningSummaryTime => 'Morning summary time';
 }

@@ -86,8 +86,23 @@ class TodoTile extends ConsumerWidget {
             Checkbox(
               value: item.done,
               semanticLabel: item.done ? l.markNotDone : l.markDone,
-              onChanged: (v) =>
-                  actions.update(todo, (a) => a.copyWith(done: v ?? false)),
+              onChanged: (v) {
+                if (v != true) {
+                  actions.update(todo, (a) => a.copyWith(done: false));
+                  return;
+                }
+                final next = actions.complete(todo, item);
+                if (next?.due case final due?) {
+                  // A repeating one comes straight back: say when.
+                  unawaited(
+                    Toaster.of(context).show(
+                      l.repeatNext(
+                        whenLabel(l, due, withTime: item.dueHasTime, now: now),
+                      ),
+                    ),
+                  );
+                }
+              },
             ),
             Expanded(
               child: Padding(
@@ -127,6 +142,11 @@ class TodoTile extends ConsumerWidget {
                                       now,
                                     ) ==
                                     TodoGroup.overdue,
+                              ),
+                            if (item.repeats)
+                              _Chip(
+                                icon: Icons.repeat_rounded,
+                                label: repeatLabel(l, item.repeat),
                               ),
                             if (reminderAhead)
                               _Chip(
@@ -376,3 +396,12 @@ Future<bool> ensureReminderWillArrive(
   if (allow ?? false) await scheduler.askForExact();
   return true;
 }
+
+/// "Every day", "Every weekday" … for [repeat].
+String repeatLabel(AppLocalizations l, Repeat repeat) => switch (repeat) {
+  Repeat.none => l.repeatNone,
+  Repeat.daily => l.repeatDaily,
+  Repeat.weekdays => l.repeatWeekdays,
+  Repeat.weekly => l.repeatWeekly,
+  Repeat.monthly => l.repeatMonthly,
+};

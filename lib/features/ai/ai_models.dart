@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 /// Where a recording is in the transcribe → summarize pipeline.
 enum AiStatus { none, transcribing, rewriting, summarizing, done, failed }
 
+/// How often a to-do comes back once done.
+enum Repeat { none, daily, weekdays, weekly, monthly }
+
 /// One to-do from a recording: an action item the speaker mentioned, which
 /// the user can tick off and be reminded about.
 @immutable
@@ -14,6 +17,7 @@ class ActionItem {
     this.done = false,
     this.remindAt,
     this.reminderOff = false,
+    this.repeat = Repeat.none,
   });
 
   /// Reads a saved or backend to-do map (`text`, `due`, `done`,
@@ -38,6 +42,9 @@ class ActionItem {
           ? DateTime.fromMillisecondsSinceEpoch(remindMs, isUtc: true).toLocal()
           : null,
       reminderOff: json['reminderOff'] == true,
+      repeat: due == null
+          ? Repeat.none
+          : Repeat.values.asNameMap()[json['repeat']] ?? Repeat.none,
     );
   }
 
@@ -54,6 +61,11 @@ class ActionItem {
 
   /// Whether the user turned this to-do's reminder off, automatic included.
   final bool reminderOff;
+
+  /// How often it comes back; only a to-do with a [due] day repeats.
+  final Repeat repeat;
+
+  bool get repeats => repeat != Repeat.none && due != null;
 
   /// Parses the backend's `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"`.
   static ({DateTime at, bool hasTime})? parseDue(Object? value) {
@@ -79,13 +91,16 @@ class ActionItem {
     DateTime? remindAt,
     bool clearReminder = false,
     bool? reminderOff,
+    DateTime? due,
+    Repeat? repeat,
   }) => ActionItem(
     text: text,
-    due: due,
+    due: due ?? this.due,
     dueHasTime: dueHasTime,
     done: done ?? this.done,
     remindAt: clearReminder ? null : remindAt ?? this.remindAt,
     reminderOff: reminderOff ?? (remindAt == null && this.reminderOff),
+    repeat: repeat ?? this.repeat,
   );
 
   Map<String, Object?> toJson() => {
@@ -94,6 +109,7 @@ class ActionItem {
     'done': done,
     'remindAtMs': remindAt?.toUtc().millisecondsSinceEpoch,
     if (reminderOff) 'reminderOff': true,
+    if (repeat != Repeat.none) 'repeat': repeat.name,
   };
 
   static String _formatDue(DateTime d, bool withTime) {
@@ -112,11 +128,12 @@ class ActionItem {
       other.dueHasTime == dueHasTime &&
       other.done == done &&
       other.remindAt == remindAt &&
-      other.reminderOff == reminderOff;
+      other.reminderOff == reminderOff &&
+      other.repeat == repeat;
 
   @override
   int get hashCode =>
-      Object.hash(text, due, dueHasTime, done, remindAt, reminderOff);
+      Object.hash(text, due, dueHasTime, done, remindAt, reminderOff, repeat);
 }
 
 /// Claude's structured summary of one recording.

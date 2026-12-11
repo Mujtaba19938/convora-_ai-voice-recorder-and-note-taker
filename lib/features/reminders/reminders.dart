@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show Color;
 
+import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:intl/intl.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -54,9 +56,6 @@ abstract interface class ReminderScheduler {
 
   /// Whether notifications are allowed, without asking.
   Future<bool> notificationsAllowed();
-
-  /// Shows [reminder] right away; for the reminder check.
-  Future<void> showNow(Reminder reminder, {required String channelName});
 
   /// The time zone reminders are scheduled in, e.g. "Asia/Karachi".
   String get timeZone;
@@ -146,16 +145,6 @@ class PluginReminderScheduler implements ReminderScheduler {
       );
 
   @override
-  Future<void> showNow(Reminder reminder, {required String channelName}) =>
-      _plugin.show(
-        id: reminder.id,
-        title: reminder.title,
-        body: reminder.body,
-        payload: reminder.recordingId,
-        notificationDetails: _details(channelName, reminder.body),
-      );
-
-  @override
   Future<bool> notificationsAllowed() async =>
       await _android?.areNotificationsEnabled() ?? false;
 
@@ -225,16 +214,10 @@ class NoReminderScheduler implements ReminderScheduler {
   Future<void> askForExact() async {}
 
   @override
-  Future<bool> notificationsAllowed() async => false;
-
-  @override
-  Future<void> showNow(
-    Reminder reminder, {
-    required String channelName,
-  }) async {}
-
-  @override
   String get timeZone => 'UTC';
+
+  @override
+  Future<bool> notificationsAllowed() async => false;
 
   @override
   String? get setupProblem => null;
@@ -252,9 +235,6 @@ class FakeReminderScheduler implements ReminderScheduler {
 
   /// Whether each scheduled reminder was set to come on the minute.
   final exact = <int, bool>{};
-
-  /// Reminders shown right away.
-  final shown = <Reminder>[];
 
   /// Thrown by [schedule] when set; tests use it to make scheduling fail.
   Exception? scheduleError;
@@ -306,12 +286,6 @@ class FakeReminderScheduler implements ReminderScheduler {
   Future<bool> notificationsAllowed() async => allowed;
 
   @override
-  Future<void> showNow(
-    Reminder reminder, {
-    required String channelName,
-  }) async => shown.add(reminder);
-
-  @override
   String get timeZone => 'Asia/Karachi';
 }
 
@@ -341,6 +315,15 @@ int todoReminderId(TodoRef todo) => switch (todo) {
 
 /// The reminders the to-dos ask for: those whose [reminderTime] is still
 /// ahead. The text says when the to-do is due and where it came from.
+/// How many upcoming reminders a repeating to-do keeps set, so they keep
+/// coming while the app stays closed.
+const repeatRemindersAhead = 7;
+
+/// How many mornings ahead the morning summary is set for.
+const morningSummaryDays = 7;
+
+/// The reminders the to-dos ask for: those whose [reminderTime] is still
+/// ahead of [now], and for a repeating one its next few.
 List<Reminder> wantedReminders(
   List<TodoEntry> todos,
   DateTime now,
@@ -349,27 +332,82 @@ List<Reminder> wantedReminders(
   required bool auto,
 }) => [
   for (final t in todos)
-    if (reminderTime(t.item, lead: lead, auto: auto, now: now) case final at?
-        when at.isAfter(now))
+    for (final (k, next) in upcomingReminders(
+      t.item,
+      lead: lead,
+      auto: auto,
+      now: now,
+      count: repeatRemindersAhead,
+    ).indexed)
       (
-        id: todoReminderId(t.ref),
-        at: at,
+        id: k == 0 ? todoReminderId(t.ref) : reminderId('${t.ref.key}~$k', 0),
+        at: next.at,
         title: t.item.text,
-        body: _body(t, at, l),
+        body: _body(t, next.occurrence, next.at, l),
         recordingId: t.recording?.id ?? '',
       ),
 ];
 
-String _body(TodoEntry t, DateTime at, AppLocalizations l) {
+/// One notification on each of the next [morningSummaryDays] mornings,
+/// at [minutes] past midnight, listing that day's open to-dos; days with
+/// nothing on are skipped.
+List<Reminder> morningSummaries(
+  List<TodoEntry> todos,
+  DateTime now,
+  AppLocalizations l, {
+  required int minutes,
+}) {
+  final out = <Reminder>[];
+  for (var d = 0; d < morningSummaryDays; d++) {
+    final day = DateTime(now.year, now.month, now.day + d);
+    final at = DateTime(day.year, day.month, day.day, 0, minutes);
+    if (!at.isAfter(now)) continue;
+    bool falls(ActionItem a) => a.repeats
+        ? repeatDays(a, now, from: day, to: day).isNotEmpty
+        : todoDay(a) == day;
+    final onDay = [
+      for (final t in todos)
+        if (!t.item.done && falls(t.item)) t.item,
+    ];
+    if (onDay.isEmpty) continue;
+    int minuteOf(ActionItem a) =>
+        a.dueHasTime ? a.due!.hour * 60 + a.due!.minute : 24 * 60;
+    onDay.sort((a, b) => minuteOf(a).compareTo(minuteOf(b)));
+    const shownMax = 6;
+    final lines = [
+      for (final a in onDay.take(shownMax))
+        if (a.dueHasTime)
+          '${formatDate(l, DateFormat.jm, a.due!)}  ${a.text}'
+        else
+          a.text,
+      if (onDay.length > shownMax) l.morningMore(onDay.length - shownMax),
+    ];
+    out.add((
+      id: reminderId('morning~${day.year}-${day.month}-${day.day}', 0),
+      at: at,
+      title: l.morningTitle(onDay.length),
+      body: lines.join('\n'),
+      recordingId: '',
+    ));
+  }
+  return out;
+}
+
+String _body(
+  TodoEntry t,
+  ActionItem occurrence,
+  DateTime at,
+  AppLocalizations l,
+) {
   final source = switch (t.recording) {
     final r? => l.reminderFrom(r.name),
     null => l.addedByYou,
   };
-  final due = t.item.due;
+  final due = occurrence.due;
   if (due == null) return source;
   // Relative to when the reminder shows: "Today, 7:00 PM".
   return l.reminderBody(
-    whenLabel(l, due, withTime: t.item.dueHasTime, now: at),
+    whenLabel(l, due, withTime: occurrence.dueHasTime, now: at),
     source,
   );
 }
@@ -408,7 +446,12 @@ class ReminderKeeper extends Notifier<String?> {
       ..listen(allTodosProvider, (_, _) => _enqueue(_reconcile))
       ..listen(
         settingsProvider.select(
-          (s) => (s.autoReminders, s.reminderLeadMinutes),
+          (s) => (
+            s.autoReminders,
+            s.reminderLeadMinutes,
+            s.morningSummary,
+            s.morningSummaryMinutes,
+          ),
         ),
         (_, _) => _enqueue(_reconcile),
       );
@@ -448,7 +491,7 @@ class ReminderKeeper extends Notifier<String?> {
     // want, then (re)schedule the rest.
     final wanted = _wanted();
     for (final id in await _scheduler.pending()) {
-      // Ids under 1000 aren't to-dos' (e.g. the reminder check's test).
+      // Ids under 1000 aren't reminders (e.g. the recording notification).
       if (id >= 1000 && !wanted.containsKey(id)) await _scheduler.cancel(id);
     }
     _exact = await _scheduler.canBeExact();
@@ -501,17 +544,32 @@ class ReminderKeeper extends Notifier<String?> {
 
   Map<int, Reminder> _wanted() {
     final settings = ref.read(settingsProvider);
+    final todos = ref.read(allTodosProvider);
+    final now = ref.read(clockProvider)();
+    final l = ref.read(l10nProvider);
     return {
       for (final r in wantedReminders(
-        ref.read(allTodosProvider),
-        ref.read(clockProvider)(),
-        ref.read(l10nProvider),
+        todos,
+        now,
+        l,
         lead: settings.reminderLead,
         auto: settings.autoReminders,
       ))
         r.id: r,
+      if (settings.morningSummary)
+        for (final r in morningSummaries(
+          todos,
+          now,
+          l,
+          minutes: settings.morningSummaryMinutes,
+        ))
+          r.id: r,
     };
   }
+
+  /// Sets reminders afresh, e.g. when the app comes back: time has moved
+  /// on, so repeating to-dos and morning summaries reach further ahead.
+  void refresh() => _enqueue(_reconcile);
 
   String get _channelName => ref.read(l10nProvider).remindersChannel;
 

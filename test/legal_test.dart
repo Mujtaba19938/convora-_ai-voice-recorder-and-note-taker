@@ -187,7 +187,7 @@ void main() {
     tester,
   ) async {
     fakes = Fakes();
-    await pumpApp(tester, height: 3600);
+    await pumpApp(tester, height: 4200);
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     expect(find.textContaining('backed up to your account'), findsOneWidget);

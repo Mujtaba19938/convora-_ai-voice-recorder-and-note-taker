@@ -1430,7 +1430,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get checkRemindersHint =>
-      'دیکھیں کیا چیز یاد دہانی روک سکتی ہے، اور ٹیسٹ بھیجیں';
+      'دیکھیں کیا چیز یاد دہانی کو آنے سے روک سکتی ہے';
 
   @override
   String get notificationsStatus => 'اطلاعات';
@@ -1467,19 +1467,46 @@ class AppLocalizationsUr extends AppLocalizations {
   String get timeZoneLabel => 'ٹائم زون';
 
   @override
-  String get sendTestReminder => 'ٹیسٹ یاد دہانی بھیجیں';
+  String get repeatAction => 'دہرائیں';
 
   @override
-  String get testReminderTitle => 'Convora ٹیسٹ یاد دہانی';
+  String get repeatNone => 'نہیں دہرایا جاتا';
 
   @override
-  String get testReminderNow => 'اطلاعات کام کر رہی ہیں۔';
+  String get repeatDaily => 'ہر روز';
 
   @override
-  String get testReminderLater =>
-      'شیڈول کی گئی یاد دہانیاں بھی کام کر رہی ہیں۔';
+  String get repeatWeekdays => 'ہر کام کے دن';
 
   @override
-  String get testReminderSent =>
-      'ٹیسٹ بھیج دیا گیا۔ ایک اور 1 منٹ میں آئے گی: جانچنے کے لیے فون لاک کریں۔';
+  String get repeatWeekly => 'ہر ہفتے';
+
+  @override
+  String get repeatMonthly => 'ہر مہینے';
+
+  @override
+  String repeatNext(String when) {
+    return 'ہو گیا۔ اگلی بار: $when';
+  }
+
+  @override
+  String get morningSummary => 'صبح کا خلاصہ';
+
+  @override
+  String morningSummaryDetail(String time) {
+    return '$time بجے، دن کے کاموں کی فہرست، جن دنوں کچھ طے ہو۔';
+  }
+
+  @override
+  String morningTitle(int count) {
+    return 'آج: $count کام';
+  }
+
+  @override
+  String morningMore(int count) {
+    return '+$count مزید';
+  }
+
+  @override
+  String get morningSummaryTime => 'صبح کے خلاصے کا وقت';
 }

@@ -1440,8 +1440,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkReminders => 'فحص التذكيرات';
 
   @override
-  String get checkRemindersHint =>
-      'اعرف ما قد يمنع التذكير، وأرسل تذكيرًا تجريبيًا';
+  String get checkRemindersHint => 'اعرف ما قد يمنع وصول التذكير';
 
   @override
   String get notificationsStatus => 'الإشعارات';
@@ -1487,18 +1486,54 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timeZoneLabel => 'المنطقة الزمنية';
 
   @override
-  String get sendTestReminder => 'إرسال تذكير تجريبي';
+  String get repeatAction => 'تكرار';
 
   @override
-  String get testReminderTitle => 'تذكير تجريبي من Convora';
+  String get repeatNone => 'بلا تكرار';
 
   @override
-  String get testReminderNow => 'الإشعارات تعمل.';
+  String get repeatDaily => 'كل يوم';
 
   @override
-  String get testReminderLater => 'التذكيرات المجدولة تعمل أيضًا.';
+  String get repeatWeekdays => 'كل يوم عمل';
 
   @override
-  String get testReminderSent =>
-      'أُرسل التذكير التجريبي. سيصل آخر بعد دقيقة: اقفل الهاتف للتحقق.';
+  String get repeatWeekly => 'كل أسبوع';
+
+  @override
+  String get repeatMonthly => 'كل شهر';
+
+  @override
+  String repeatNext(String when) {
+    return 'تم. التالي: $when';
+  }
+
+  @override
+  String get morningSummary => 'ملخص الصباح';
+
+  @override
+  String morningSummaryDetail(String time) {
+    return 'في $time، قائمة بمهام اليوم، في الأيام التي فيها شيء مخطط.';
+  }
+
+  @override
+  String morningTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'اليوم: $count مهمة',
+      few: 'اليوم: $count مهام',
+      two: 'اليوم: مهمتان',
+      one: 'اليوم: مهمة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String morningMore(int count) {
+    return '+$count أخرى';
+  }
+
+  @override
+  String get morningSummaryTime => 'وقت ملخص الصباح';
 }

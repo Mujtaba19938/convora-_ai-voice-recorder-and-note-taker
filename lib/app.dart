@@ -112,7 +112,11 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(reminderKeeperProvider.notifier).recheckExact(),
+      onResume: () {
+        ref.read(reminderKeeperProvider.notifier)
+          ..recheckExact()
+          ..refresh();
+      },
     );
     ref
       ..listenManual(authProvider, (_, _) => _refresh.value++)

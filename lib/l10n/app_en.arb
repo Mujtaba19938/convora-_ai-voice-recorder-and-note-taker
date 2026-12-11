@@ -751,7 +751,7 @@
     }
   },
   "checkReminders": "Check reminders",
-  "checkRemindersHint": "See what could stop a reminder, and send a test",
+  "checkRemindersHint": "See what could stop a reminder from arriving",
   "notificationsStatus": "Notifications",
   "notificationsOn": "Allowed",
   "notificationsOff": "Off: reminders can't show",
@@ -779,9 +779,44 @@
   },
   "lastReminderError": "Last problem",
   "timeZoneLabel": "Time zone",
-  "sendTestReminder": "Send a test reminder",
-  "testReminderTitle": "Convora test reminder",
-  "testReminderNow": "Notifications work.",
-  "testReminderLater": "Scheduled reminders work too.",
-  "testReminderSent": "Test sent. Another comes in 1 minute: lock the phone to check."
+  "repeatAction": "Repeat",
+  "repeatNone": "Doesn't repeat",
+  "repeatDaily": "Every day",
+  "repeatWeekdays": "Every weekday",
+  "repeatWeekly": "Every week",
+  "repeatMonthly": "Every month",
+  "repeatNext": "Done. Next: {when}",
+  "@repeatNext": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "morningSummary": "Morning summary",
+  "morningSummaryDetail": "At {time}, a list of the day's to-dos, on days with something planned.",
+  "@morningSummaryDetail": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "morningTitle": "{count, plural, =1{Today: 1 to-do} other{Today: {count} to-dos}}",
+  "@morningTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "morningMore": "+{count} more",
+  "@morningMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "morningSummaryTime": "Morning summary time"
 }

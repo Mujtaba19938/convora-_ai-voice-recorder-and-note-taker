@@ -99,10 +99,22 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
 
     final byDay = <DateTime, List<TodoEntry>>{};
     var undated = 0;
+    // The grid shows up to a week either side of the month.
+    final gridFrom = DateTime(_month.year, _month.month, -6);
+    final gridTo = DateTime(_month.year, _month.month + 1, 7);
     for (final t in todos) {
       final day = todoDay(t.item);
       if (day == null) {
         if (!t.item.done) undated++;
+      } else if (t.item.repeats && !t.item.done) {
+        // Every day it comes round on, each shown at that day's time.
+        final due = t.item.due!;
+        for (final d in repeatDays(t.item, now, from: gridFrom, to: gridTo)) {
+          final at = DateTime(d.year, d.month, d.day, due.hour, due.minute);
+          final item = d == day ? t.item : t.item.copyWith(due: at);
+          final entry = (ref: t.ref, item: item, recording: t.recording);
+          byDay.putIfAbsent(d, () => []).add(entry);
+        }
       } else {
         byDay.putIfAbsent(day, () => []).add(t);
       }

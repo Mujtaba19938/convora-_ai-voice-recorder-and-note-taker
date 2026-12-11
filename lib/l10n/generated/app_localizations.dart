@@ -2650,7 +2650,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkRemindersHint.
   ///
   /// In en, this message translates to:
-  /// **'See what could stop a reminder, and send a test'**
+  /// **'See what could stop a reminder from arriving'**
   String get checkRemindersHint;
 
   /// No description provided for @notificationsStatus.
@@ -2713,35 +2713,77 @@ abstract class AppLocalizations {
   /// **'Time zone'**
   String get timeZoneLabel;
 
-  /// No description provided for @sendTestReminder.
+  /// No description provided for @repeatAction.
   ///
   /// In en, this message translates to:
-  /// **'Send a test reminder'**
-  String get sendTestReminder;
+  /// **'Repeat'**
+  String get repeatAction;
 
-  /// No description provided for @testReminderTitle.
+  /// No description provided for @repeatNone.
   ///
   /// In en, this message translates to:
-  /// **'Convora test reminder'**
-  String get testReminderTitle;
+  /// **'Doesn\'t repeat'**
+  String get repeatNone;
 
-  /// No description provided for @testReminderNow.
+  /// No description provided for @repeatDaily.
   ///
   /// In en, this message translates to:
-  /// **'Notifications work.'**
-  String get testReminderNow;
+  /// **'Every day'**
+  String get repeatDaily;
 
-  /// No description provided for @testReminderLater.
+  /// No description provided for @repeatWeekdays.
   ///
   /// In en, this message translates to:
-  /// **'Scheduled reminders work too.'**
-  String get testReminderLater;
+  /// **'Every weekday'**
+  String get repeatWeekdays;
 
-  /// No description provided for @testReminderSent.
+  /// No description provided for @repeatWeekly.
   ///
   /// In en, this message translates to:
-  /// **'Test sent. Another comes in 1 minute: lock the phone to check.'**
-  String get testReminderSent;
+  /// **'Every week'**
+  String get repeatWeekly;
+
+  /// No description provided for @repeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get repeatMonthly;
+
+  /// No description provided for @repeatNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Next: {when}'**
+  String repeatNext(String when);
+
+  /// No description provided for @morningSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning summary'**
+  String get morningSummary;
+
+  /// No description provided for @morningSummaryDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'At {time}, a list of the day\'s to-dos, on days with something planned.'**
+  String morningSummaryDetail(String time);
+
+  /// No description provided for @morningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Today: 1 to-do} other{Today: {count} to-dos}}'**
+  String morningTitle(int count);
+
+  /// No description provided for @morningMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String morningMore(int count);
+
+  /// No description provided for @morningSummaryTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning summary time'**
+  String get morningSummaryTime;
 }
 
 class _AppLocalizationsDelegate

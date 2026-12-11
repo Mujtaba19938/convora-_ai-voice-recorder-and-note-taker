@@ -14,12 +14,15 @@ import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminder_check.dart';
 import 'package:convora/features/reminders/reminders.dart';
+import 'package:convora/features/reminders/todo_widgets.dart';
+import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 /// Current microphone access, re-read whenever Settings is opened.
@@ -221,6 +224,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     }
   }
 
+  Future<void> _setMorningSummary({required bool enabled}) async {
+    ref.read(settingsProvider.notifier).setMorningSummary(enabled: enabled);
+    // Make sure it can show, the same way a to-do's reminder does.
+    if (enabled) await ensureReminderWillArrive(context, ref);
+  }
+
+  Future<void> _pickMorningTime(int current) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked != null && mounted) {
+      ref
+          .read(settingsProvider.notifier)
+          .setMorningSummaryMinutes(picked.hour * 60 + picked.minute);
+    }
+  }
+
   Future<void> _pickReminderLead(int current) async {
     final l = context.l10n;
     final picked = await _pick(
@@ -419,6 +440,39 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                     unawaited(_pickReminderLead(settings.reminderLeadMinutes)),
               ),
               const _ExactRemindersTile(),
+              const _Divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.wb_sunny_outlined),
+                title: Text(l.morningSummary),
+                subtitle: Text(
+                  l.morningSummaryDetail(
+                    formatDate(
+                      l,
+                      DateFormat.jm,
+                      DateTime(2000, 1, 1, 0, settings.morningSummaryMinutes),
+                    ),
+                  ),
+                ),
+                value: settings.morningSummary,
+                activeThumbColor: tokens.brand,
+                onChanged: (v) => unawaited(_setMorningSummary(enabled: v)),
+              ),
+              if (settings.morningSummary)
+                ListTile(
+                  leading: const Icon(Icons.alarm_outlined),
+                  title: Text(l.morningSummaryTime),
+                  subtitle: Text(
+                    formatDate(
+                      l,
+                      DateFormat.jm,
+                      DateTime(2000, 1, 1, 0, settings.morningSummaryMinutes),
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => unawaited(
+                    _pickMorningTime(settings.morningSummaryMinutes),
+                  ),
+                ),
               const _Divider(),
               ListTile(
                 leading: const Icon(Icons.fact_check_outlined),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -39,6 +40,7 @@ class _AddTodoSheetState extends ConsumerState<AddTodoSheet> {
     widget.day.day,
   );
   TimeOfDay? _time;
+  Repeat _repeat = Repeat.none;
 
   @override
   void initState() {
@@ -74,6 +76,32 @@ class _AddTodoSheetState extends ConsumerState<AddTodoSheet> {
     if (picked != null && mounted) setState(() => _time = picked);
   }
 
+  Future<void> _pickRepeat() async {
+    final l = context.l10n;
+    final picked = await showModalBottomSheet<Repeat>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final r in Repeat.values)
+              ListTile(
+                leading: Icon(
+                  r == _repeat ? Icons.check_rounded : null,
+                  color: AppTokens.of(sheet).brand,
+                ),
+                title: Text(repeatLabel(l, r)),
+                selected: r == _repeat,
+                onTap: () => Navigator.pop(sheet, r),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _repeat = picked);
+  }
+
   void _save() {
     if (!_canSave) return;
     final time = _time;
@@ -87,6 +115,7 @@ class _AddTodoSheetState extends ConsumerState<AddTodoSheet> {
             text: _text.text.trim(),
             due: due,
             dueHasTime: time != null,
+            repeat: _repeat,
           ),
         );
     Navigator.pop(context, added);
@@ -154,6 +183,15 @@ class _AddTodoSheetState extends ConsumerState<AddTodoSheet> {
                     deleteButtonTooltipMessage: l.removeTime,
                     onDeleted: () => setState(() => _time = null),
                   ),
+                ActionChip(
+                  avatar: Icon(Icons.repeat_rounded, color: tokens.brand),
+                  label: Text(
+                    _repeat == Repeat.none
+                        ? l.repeatAction
+                        : repeatLabel(l, _repeat),
+                  ),
+                  onPressed: () => unawaited(_pickRepeat()),
+                ),
               ],
             ),
             const SizedBox(height: Space.lg),
