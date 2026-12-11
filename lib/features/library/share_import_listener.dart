@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,7 +64,7 @@ class _ShareImportListenerState extends ConsumerState<ShareImportListener> {
     await inbox.done();
     if (!mounted) return;
     final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final imported = results.whereType<Imported>().toList();
     final String message;
     if (imported.isNotEmpty) {
@@ -73,7 +74,12 @@ class _ShareImportListenerState extends ConsumerState<ShareImportListener> {
     } else {
       message = l.unsupportedAudio;
     }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    unawaited(
+      toast.show(
+        message,
+        kind: imported.isEmpty ? ToastKind.error : ToastKind.success,
+      ),
+    );
     if (imported.length == 1) {
       unawaited(context.push('/recording/${imported.single.id}'));
     }

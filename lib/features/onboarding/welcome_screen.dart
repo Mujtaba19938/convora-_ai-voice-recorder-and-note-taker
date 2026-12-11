@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/pill_button.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/auth/apple_button.dart';
 import 'package:convora/features/auth/google_button.dart';
@@ -88,9 +91,10 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: Space.sm),
                       GoogleSignInButton(
-                        onError: (message) =>
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(message))),
+                        onError: (message) => unawaited(
+                          Toaster.of(context)
+                              .show(message, kind: ToastKind.error),
+                        ),
                       ),
                       const SizedBox(height: Space.sm),
                       const AppleSignInButton(),

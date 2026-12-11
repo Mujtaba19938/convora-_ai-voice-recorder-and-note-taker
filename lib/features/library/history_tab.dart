@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/library/highlighted_text.dart';
@@ -65,22 +66,19 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   /// Hides [r] at once and deletes it unless Undo is pressed in time.
   void _delete(Recording r) {
     final repo = ref.read(recordingsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final l = context.l10n;
     setState(() => _pendingDelete.add(r.id));
-    // A delete still waiting goes through now.
-    messenger.hideCurrentSnackBar();
-    final bar = messenger.showSnackBar(
-      SnackBar(
-        content: Text(l.recordingRemoved),
-        duration: const Duration(seconds: 5),
-        persist: false,
-        action: SnackBarAction(label: l.undo, onPressed: () {}),
-      ),
+    // Showing this replaces any earlier pop-up, so a delete still waiting
+    // goes through now.
+    final closed = toast.show(
+      l.recordingRemoved,
+      actionLabel: l.undo,
+      duration: const Duration(seconds: 5),
     );
     unawaited(
-      bar.closed.then((reason) {
-        if (reason != SnackBarClosedReason.action) repo.remove(r.id);
+      closed.then((reason) {
+        if (reason != ToastClosedReason.action) repo.remove(r.id);
         if (mounted) setState(() => _pendingDelete.remove(r.id));
       }),
     );
@@ -465,12 +463,10 @@ class _HistoryTile extends ConsumerWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            switch (r.secondaryTitle) {
-              final other? => '$other · ${formatLong(r.duration)}',
-              null => formatLong(r.duration),
-            },
-          ),
+          Text(switch (r.secondaryTitle) {
+            final other? => '$other · ${formatLong(r.duration)}',
+            null => formatLong(r.duration),
+          }),
           if (r.aiStatus != AiStatus.none) AiStatusChip(recording: r),
         ],
       ),

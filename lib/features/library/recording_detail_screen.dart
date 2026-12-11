@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/ai/ai_tab.dart';
@@ -51,7 +52,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
 
   void _copy(String value, String what) {
     unawaited(Clipboard.setData(ClipboardData(text: value)));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(what)));
+    unawaited(Toaster.of(context).show(what));
   }
 
   /// Opens the AI chat pointed at this recording.
@@ -78,7 +79,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
   /// Plays this recording from [at], fetching its audio first if only
   /// the backup has it.
   Future<void> _playFrom(Duration at) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final failed = context.l10n.audioDownloadFailed;
     try {
       final path = await ref
@@ -88,7 +89,7 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
         await ref.read(playbackServiceProvider).play(path, from: at);
       }
     } on CloudSyncFailure {
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      unawaited(toast.show(failed, kind: ToastKind.error));
     }
   }
 
@@ -96,12 +97,12 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
       unawaited(ref.read(aiProcessorProvider.notifier).process(widget.id));
 
   Future<void> _redo() async {
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final failed = context.l10n.audioDownloadFailed;
     try {
       await ref.read(aiProcessorProvider.notifier).redo(widget.id);
     } on CloudSyncFailure {
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      unawaited(toast.show(failed, kind: ToastKind.error));
     }
   }
 
@@ -274,7 +275,7 @@ class _HeaderState extends ConsumerState<_Header> {
 
   Future<void> _play() async {
     final playback = ref.read(playbackServiceProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final failed = context.l10n.audioDownloadFailed;
     setState(() => _downloading = true);
     try {
@@ -283,7 +284,7 @@ class _HeaderState extends ConsumerState<_Header> {
           .ensureAudio(widget.recording.id);
       if (path != null) await playback.play(path);
     } on CloudSyncFailure {
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      unawaited(toast.show(failed, kind: ToastKind.error));
     } finally {
       if (mounted) setState(() => _downloading = false);
     }

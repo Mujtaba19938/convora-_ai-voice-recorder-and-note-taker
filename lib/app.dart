@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/theme_reveal.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/home/app_shell.dart';
@@ -77,9 +78,8 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
     GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
     GoRoute(
       path: '/legal/:doc',
-      builder: (_, state) => LegalScreen(
-        doc: LegalDoc.fromSlug(state.pathParameters['doc']),
-      ),
+      builder: (_, state) =>
+          LegalScreen(doc: LegalDoc.fromSlug(state.pathParameters['doc'])),
     ),
     GoRoute(
       path: '/recording/:id',
@@ -151,7 +151,9 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
       routerConfig: _router,
       builder: (context, child) {
         Widget content = AppLockGate(
-          child: ThemeReveal(child: child ?? const SizedBox.shrink()),
+          child: ThemeReveal(
+            child: Toaster(child: child ?? const SizedBox.shrink()),
+          ),
         );
         // Urdu and Arabic: the only right-to-left languages the app has.
         if (Directionality.of(context) == TextDirection.rtl) {

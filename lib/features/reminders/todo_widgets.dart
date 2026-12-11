@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -171,7 +172,7 @@ Future<void> _manualActions(
   ManualTodoRef todo,
 ) async {
   final l = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
+  final toast = Toaster.of(context);
   final actions = ref.read(todoActionsProvider);
   final delete = await showModalBottomSheet<bool>(
     context: context,
@@ -187,13 +188,11 @@ Future<void> _manualActions(
   if (delete != true) return;
   final gone = actions.remove(todo);
   if (gone == null) return;
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(l.todoDeleted),
-      action: SnackBarAction(
-        label: l.undo,
-        onPressed: () => actions.restore(gone),
-      ),
+  unawaited(
+    toast.show(
+      l.todoDeleted,
+      actionLabel: l.undo,
+      onAction: () => actions.restore(gone),
     ),
   );
 }
@@ -241,7 +240,7 @@ Future<void> editReminder(
   ActionItem item,
 ) async {
   final l = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
+  final toast = Toaster.of(context);
   final actions = ref.read(todoActionsProvider);
   final now = ref.read(clockProvider)();
   final settings = ref.read(settingsProvider);
@@ -308,7 +307,7 @@ Future<void> editReminder(
   if (time == null || !context.mounted) return;
   final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
   if (!at.isAfter(ref.read(clockProvider)())) {
-    messenger.showSnackBar(SnackBar(content: Text(l.reminderInPast)));
+    unawaited(toast.show(l.reminderInPast, kind: ToastKind.error));
     return;
   }
 
@@ -317,26 +316,23 @@ Future<void> editReminder(
   final allowed = await ref.read(reminderSchedulerProvider).requestPermission();
   if (!context.mounted) return;
   if (!allowed) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(l.remindersBlocked),
-        action: SnackBarAction(
-          label: l.openSettings,
-          onPressed: () => unawaited(
-            ref.read(backgroundPermissionsProvider).openAppSettings(),
-          ),
+    unawaited(
+      toast.show(
+        l.remindersBlocked,
+        kind: ToastKind.error,
+        actionLabel: l.openSettings,
+        onAction: () => unawaited(
+          ref.read(backgroundPermissionsProvider).openAppSettings(),
         ),
       ),
     );
     return;
   }
   actions.update(todo, (a) => a.copyWith(remindAt: at));
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        l.reminderSet(
-          whenLabel(l, at, withTime: true, now: ref.read(clockProvider)()),
-        ),
+  unawaited(
+    toast.show(
+      l.reminderSet(
+        whenLabel(l, at, withTime: true, now: ref.read(clockProvider)()),
       ),
     ),
   );

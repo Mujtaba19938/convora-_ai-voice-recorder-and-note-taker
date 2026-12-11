@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/gestures.dart';
@@ -39,13 +40,13 @@ class FakeLinkOpener implements LinkOpener {
 
 final linkOpenerProvider = Provider<LinkOpener>((ref) => BrowserLinkOpener());
 
-/// Opens [url], with a snackbar when no browser could open it.
+/// Opens [url], with a pop-up when no browser could open it.
 Future<void> openLegalPage(BuildContext context, WidgetRef ref, Uri url) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final toast = Toaster.maybeOf(context);
   final failed = context.l10n.linkFailed;
   final ok = await ref.read(linkOpenerProvider).open(url);
   if (!ok) {
-    messenger?.showSnackBar(SnackBar(content: Text(failed)));
+    unawaited(toast?.show(failed, kind: ToastKind.error));
   }
 }
 

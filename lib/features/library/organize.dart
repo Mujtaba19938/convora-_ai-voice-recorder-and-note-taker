@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -255,12 +256,12 @@ Future<void> pickFolder(
   Recording recording,
 ) async {
   final l = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
+  final toast = Toaster.of(context);
   final pick = await chooseFolder(context, ref, current: recording.folder);
   if (pick == null) return;
   ref.read(recordingsProvider.notifier).moveToFolder(recording.id, pick.folder);
   if (pick.folder case final folder?) {
-    messenger.showSnackBar(SnackBar(content: Text(l.movedToFolder(folder))));
+    unawaited(toast.show(l.movedToFolder(folder)));
   }
 }
 
@@ -412,10 +413,10 @@ Future<String?> showFoldersMenu(BuildContext context, WidgetRef ref) async {
     );
     return null;
   }
-  final messenger = ScaffoldMessenger.of(context);
+  final toast = Toaster.of(context);
   final made = await newFolderFlow(context, ref);
   if (made != null) {
-    messenger.showSnackBar(SnackBar(content: Text(l.folderCreated(made))));
+    unawaited(toast.show(l.folderCreated(made)));
   }
   return made;
 }

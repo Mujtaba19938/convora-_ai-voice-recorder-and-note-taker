@@ -4,6 +4,7 @@ import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/config.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/library/cloud_sync.dart';
@@ -104,8 +105,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     if (confirmed != true || !mounted) return;
     unawaited(ref.read(playbackServiceProvider).stop());
     ref.read(recordingsProvider.notifier).removeAll();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(context.l10n.allDeleted)));
+    unawaited(Toaster.of(context).show(context.l10n.allDeleted));
   }
 
   /// A dialog of radio choices; null when dismissed.
@@ -201,10 +201,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       return;
     }
     final auth = ref.read(deviceAuthProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final l = context.l10n;
     if (!await auth.isAvailable()) {
-      messenger.showSnackBar(SnackBar(content: Text(l.needScreenLock)));
+      unawaited(toast.show(l.needScreenLock, kind: ToastKind.error));
       return;
     }
     final result = await auth.authenticate(l.confirmLockReason);
@@ -213,7 +213,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       case AuthResult.success:
         controller.setAppLock(enabled: true);
       case AuthResult.unavailable:
-        messenger.showSnackBar(SnackBar(content: Text(l.needScreenLock)));
+        unawaited(toast.show(l.needScreenLock, kind: ToastKind.error));
       case AuthResult.failed:
         break;
     }
@@ -257,8 +257,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       await auth.signOut();
     } on AuthFailure catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.localized(context.l10n))));
+        unawaited(
+          Toaster.of(context)
+              .show(e.localized(context.l10n), kind: ToastKind.error),
+        );
       }
     }
   }
@@ -287,8 +289,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       ),
     );
     if (deleted == true && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.l10n.accountDeleted)));
+      unawaited(Toaster.of(context).show(context.l10n.accountDeleted));
     }
   }
 

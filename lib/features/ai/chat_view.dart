@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -363,10 +364,10 @@ class _AnswerCard extends StatelessWidget {
   final bool arriving;
 
   Future<void> _copy(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final copied = context.l10n.answerCopied;
     await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(SnackBar(content: Text(copied)));
+    unawaited(toast.show(copied));
   }
 
   @override

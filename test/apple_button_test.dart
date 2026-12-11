@@ -37,9 +37,7 @@ void main() {
     });
   }
 
-  testWidgets('no Apple button when the build has no accounts', (
-    tester,
-  ) async {
+  testWidgets('no Apple button when the build has no accounts', (tester) async {
     await pumpApp(
       tester,
       Fakes(onboarded: false, signedIn: false, accounts: false),

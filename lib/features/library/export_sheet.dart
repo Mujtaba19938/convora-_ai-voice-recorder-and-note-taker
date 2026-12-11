@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -57,17 +58,17 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() work) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final toast = Toaster.of(context);
     final l = context.l10n;
     setState(() => _busy = true);
     try {
       await work();
       if (mounted) Navigator.pop(context);
     } on CloudSyncFailure {
-      messenger.showSnackBar(SnackBar(content: Text(l.audioDownloadFailed)));
+      unawaited(toast.show(l.audioDownloadFailed, kind: ToastKind.error));
     } on Exception catch (e) {
       debugPrint('Export failed: $e');
-      messenger.showSnackBar(SnackBar(content: Text(l.exportFailed)));
+      unawaited(toast.show(l.exportFailed, kind: ToastKind.error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

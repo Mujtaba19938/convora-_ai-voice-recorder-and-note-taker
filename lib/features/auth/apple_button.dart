@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -26,9 +29,9 @@ class AppleSignInButton extends ConsumerWidget {
     final foreground = dark ? Colors.black : Colors.white;
     return FilledButton(
       onPressed: enabled
-          ? () => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(l.appleComingSoon)))
+          ? () => unawaited(
+              Toaster.of(context).show(l.appleComingSoon, kind: ToastKind.info),
+            )
           : null,
       style: FilledButton.styleFrom(
         backgroundColor: background,
