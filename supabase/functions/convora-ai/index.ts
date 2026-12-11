@@ -26,10 +26,19 @@
 //   POST /convora-ai/sync-audio   JSON { id } -> { url } (signed, 10 min)
 //   POST /convora-ai/sync-delete  JSON { ids } -> { ok }
 //   POST /convora-ai/sync-purge   deletes everything of the user -> { ok }
-// Errors: { error: { code, message } }
+//   POST /convora-ai/plan         -> { plan, expiresAt, month, usage:
+//        { transcriptions, minutes, messages }, limits } (see PLAN_LIMITS)
+//   POST /convora-ai/billing-webhook  RevenueCat events (Authorization:
+//        REVENUECAT_WEBHOOK_SECRET); keeps the entitlements table current
+// Errors: { error: { code, message } }; over a plan's limit: 402 with
+// { error: { code: "plan_limit", message, limit, plan } } (limit: one of
+// transcriptions, minutes, length, messages, files, backup). transcribe
+// takes an optional "durationSec" form field for that check. Pro's
+// sync-put keeps the data and drops the audio; Free's gets backup 402.
 //
 // Secrets (set in the Supabase dashboard, never in the app):
 //   GROQ_API_KEY, ANTHROPIC_API_KEY
+//   REVENUECAT_WEBHOOK_SECRET: the webhook's Authorization value
 //   FIREBASE_PROJECT_ID (optional): the Firebase project whose ID tokens are
 //   accepted; defaults to Convora's. Every request must carry a valid,
 //   non-anonymous token in `X-User-Token`.
@@ -76,7 +85,8 @@ type ErrorCode =
   | "refused"
   | "not_found"
   | "sync_failed"
-  | "rate_limited";
+  | "rate_limited"
+  | "plan_limit";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -154,6 +164,333 @@ function admin() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+// ---- Plans -----------------------------------------------------------------
+// What each plan allows per calendar month (UTC). Recording itself is free
+// and unlimited; only the AI work and the backup cost money.
+type Plan = "free" | "pro" | "ultra";
+type Limits = {
+  /** Transcriptions a month; null when minutes count instead. */
+  transcriptions: number | null;
+  /** Transcribed minutes a month; null when transcriptions count instead. */
+  minutes: number | null;
+  /** Longest recording one transcription may be, in minutes. */
+  maxMinutes: number;
+  /** Chat questions plus notes made, a month. */
+  messages: number;
+  /** Photos and files per recording. */
+  files: number;
+  backup: "none" | "text" | "all";
+  beta: boolean;
+};
+const PLAN_LIMITS: Record<Plan, Limits> = {
+  free: {
+    transcriptions: 15, minutes: null, maxMinutes: 30, messages: 20,
+    files: 3, backup: "none", beta: false,
+  },
+  pro: {
+    transcriptions: null, minutes: 1_500, maxMinutes: 90, messages: 300,
+    files: 3, backup: "text", beta: false,
+  },
+  ultra: {
+    transcriptions: null, minutes: 6_000, maxMinutes: 180, messages: 1_500,
+    files: 10, backup: "all", beta: true,
+  },
+};
+const PLAN_RANK: Record<Plan, number> = { free: 0, pro: 1, ultra: 2 };
+// Testers: every account that uses the app before this date (when only
+// testers have it) gets Ultra free for three months from its first visit.
+const TESTER_CUTOFF = Date.parse("2027-02-28T00:00:00Z");
+const TESTER_DAYS = 92;
+// A renewal's webhook can land a little after the old period ends.
+const RENEWAL_SLACK_MS = 2 * 60 * 60 * 1000;
+
+function isPlan(v: unknown): v is Plan {
+  return v === "free" || v === "pro" || v === "ultra";
+}
+
+type Usage = { transcriptions: number; minutes: number; messages: number };
+type Account = { plan: Plan; expiresAt: string | null; usage: Usage };
+
+function monthStart(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+    .toISOString().slice(0, 10);
+}
+
+/**
+ * The caller's plan (the better of a live purchase and a hand-given plan)
+ * and this month's use. Null when the database can't be reached: the
+ * caller then lets the request through, as the rate limits do.
+ */
+async function account(uid: string): Promise<Account | null> {
+  const db = admin();
+  if (!db) return null;
+  const [ent, over, use] = await Promise.all([
+    db.from("entitlements").select("plan, expires_at").eq("user_id", uid)
+      .maybeSingle(),
+    db.from("plan_overrides").select("plan, until").eq("user_id", uid)
+      .maybeSingle(),
+    db.from("usage").select("transcriptions, minutes, messages")
+      .eq("user_id", uid).eq("month", monthStart()).maybeSingle(),
+  ]);
+  if (ent.error || over.error || use.error) {
+    console.error("plan lookup failed");
+    return null;
+  }
+  const now = Date.now();
+  let plan: Plan = "free";
+  let expiresAt: string | null = null;
+  const e = ent.data;
+  if (
+    e && isPlan(e.plan) &&
+    (e.expires_at == null ||
+      Date.parse(e.expires_at) + RENEWAL_SLACK_MS > now)
+  ) {
+    plan = e.plan;
+    expiresAt = e.expires_at;
+  }
+  let o = over.data;
+  if (!o && now < TESTER_CUTOFF) {
+    o = {
+      plan: "ultra",
+      until: new Date(now + TESTER_DAYS * 86_400_000).toISOString(),
+    };
+    const { error } = await db.from("plan_overrides").upsert(
+      { user_id: uid, ...o, note: "tester" },
+      { onConflict: "user_id", ignoreDuplicates: true },
+    );
+    if (error) console.error(`tester grant failed: ${error.code}`);
+  }
+  if (
+    o && isPlan(o.plan) && Date.parse(o.until) > now &&
+    PLAN_RANK[o.plan] > PLAN_RANK[plan]
+  ) {
+    plan = o.plan;
+    expiresAt = o.until;
+  }
+  const u = use.data;
+  return {
+    plan,
+    expiresAt,
+    usage: {
+      transcriptions: Number(u?.transcriptions ?? 0),
+      minutes: Number(u?.minutes ?? 0),
+      messages: Number(u?.messages ?? 0),
+    },
+  };
+}
+
+type LimitKind =
+  | "transcriptions"
+  | "minutes"
+  | "length"
+  | "messages"
+  | "files"
+  | "backup";
+
+const LIMIT_MESSAGES: Record<LimitKind, string> = {
+  transcriptions: "You've used this month's transcriptions.",
+  minutes: "You've used this month's transcription minutes.",
+  length: "This recording is longer than your plan allows.",
+  messages: "You've used this month's AI messages.",
+  files: "Your plan allows fewer files per recording.",
+  backup: "Cloud backup isn't part of your plan.",
+};
+
+/** 402 with which limit was hit, so the app can offer the right plan. */
+function planLimit(limit: LimitKind, plan: Plan): Response {
+  return json({
+    error: { code: "plan_limit", message: LIMIT_MESSAGES[limit], limit, plan },
+  }, 402);
+}
+
+/** Adds to this month's use. Logged, not fatal, when it fails. */
+async function addUsage(
+  uid: string,
+  add: { transcriptions?: number; minutes?: number; messages?: number },
+): Promise<void> {
+  const db = admin();
+  if (!db) return;
+  const { error } = await db.rpc("usage_add", {
+    p_user: uid,
+    p_transcriptions: add.transcriptions ?? 0,
+    p_minutes: Math.round((add.minutes ?? 0) * 100) / 100,
+    p_messages: add.messages ?? 0,
+  });
+  if (error) console.error(`usage add failed: ${error.code}`);
+}
+
+/** A 402 when this month's AI messages are used up, else null. */
+function messageGate(acct: Account | null): Response | null {
+  if (!acct) return null;
+  return acct.usage.messages >= PLAN_LIMITS[acct.plan].messages
+    ? planLimit("messages", acct.plan)
+    : null;
+}
+
+/** A 402 when more files come than the plan allows per recording. */
+function filesGate(acct: Account | null, files: unknown): Response | null {
+  if (!acct || !Array.isArray(files)) return null;
+  return files.length > PLAN_LIMITS[acct.plan].files
+    ? planLimit("files", acct.plan)
+    : null;
+}
+
+async function planInfo(uid: string): Promise<Response> {
+  const acct = await account(uid);
+  if (!acct) return fail(503, "not_configured", "Plans aren't available right now.");
+  return json({
+    plan: acct.plan,
+    expiresAt: acct.expiresAt,
+    month: monthStart(),
+    usage: acct.usage,
+    limits: PLAN_LIMITS[acct.plan],
+  });
+}
+
+// ---- RevenueCat webhook ------------------------------------------------------
+// RevenueCat sends the Authorization header set in its dashboard; the same
+// value lives in the REVENUECAT_WEBHOOK_SECRET secret. app_user_id is the
+// Firebase uid (the app logs in to RevenueCat with it).
+
+function sameSecret(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+/** The plan a store product or entitlement list gives. */
+function planFrom(entitlements: unknown, product: unknown): Plan | null {
+  const ids = Array.isArray(entitlements)
+    ? entitlements.filter((i): i is string => typeof i === "string")
+    : [];
+  if (ids.includes("ultra")) return "ultra";
+  if (ids.includes("pro")) return "pro";
+  if (typeof product === "string") {
+    const p = product.toLowerCase();
+    if (p.startsWith("ultra")) return "ultra";
+    if (p.startsWith("pro")) return "pro";
+  }
+  return null;
+}
+
+const UID = /^[A-Za-z0-9_-]{1,128}$/;
+
+async function setEntitlement(
+  uid: string,
+  plan: Plan,
+  expiresMs: unknown,
+  eventMs: number,
+): Promise<boolean> {
+  const db = admin();
+  if (!db) return false;
+  const { data: current, error: readError } = await db.from("entitlements")
+    .select("updated_at").eq("user_id", uid).maybeSingle();
+  if (readError) return false;
+  // Events can arrive out of order; an older one never wins.
+  if (current && Date.parse(current.updated_at) > eventMs) return true;
+  const { error } = await db.from("entitlements").upsert({
+    user_id: uid,
+    plan,
+    expires_at: typeof expiresMs === "number"
+      ? new Date(expiresMs).toISOString()
+      : null,
+    source: "revenuecat",
+    updated_at: new Date(eventMs).toISOString(),
+  }, { onConflict: "user_id" });
+  if (error) console.error(`entitlement write failed: ${error.code}`);
+  return !error;
+}
+
+async function billingWebhook(req: Request): Promise<Response> {
+  const secret = Deno.env.get("REVENUECAT_WEBHOOK_SECRET");
+  if (!secret) return fail(503, "not_configured", "Billing isn't set up yet.");
+  const presented = req.headers.get("authorization") ?? "";
+  if (
+    !sameSecret(presented, secret) &&
+    !sameSecret(presented, `Bearer ${secret}`)
+  ) {
+    return fail(401, "unauthorized", "Wrong webhook secret.");
+  }
+  let event: Record<string, unknown>;
+  try {
+    const body = await req.json();
+    event = body?.event;
+    if (typeof event !== "object" || event === null) throw new Error();
+  } catch {
+    return fail(400, "bad_request", "Expected a RevenueCat event.");
+  }
+  const type = String(event.type ?? "");
+  const eventMs = typeof event.event_timestamp_ms === "number"
+    ? event.event_timestamp_ms
+    : Date.now();
+  const uid = typeof event.app_user_id === "string" &&
+      UID.test(event.app_user_id)
+    ? event.app_user_id
+    : null;
+  let ok = true;
+  switch (type) {
+    case "INITIAL_PURCHASE":
+    case "RENEWAL":
+    case "UNCANCELLATION":
+    case "NON_RENEWING_PURCHASE":
+    case "SUBSCRIPTION_EXTENDED":
+    case "TEMPORARY_ENTITLEMENT_GRANT":
+    // Cancelled, or a failed payment in its grace period: still paid up
+    // until expiration_at_ms.
+    case "CANCELLATION":
+    case "BILLING_ISSUE": {
+      const plan = planFrom(event.entitlement_ids, event.product_id);
+      if (uid && plan) {
+        ok = await setEntitlement(uid, plan, event.expiration_at_ms, eventMs);
+      }
+      break;
+    }
+    case "PRODUCT_CHANGE": {
+      // Upgrades take effect now; a downgrade arrives with its RENEWAL.
+      const plan = planFrom(null, event.new_product_id);
+      const acct = uid ? await account(uid) : null;
+      if (uid && plan && (!acct || PLAN_RANK[plan] > PLAN_RANK[acct.plan])) {
+        ok = await setEntitlement(uid, plan, event.expiration_at_ms, eventMs);
+      }
+      break;
+    }
+    case "EXPIRATION":
+      if (uid) ok = await setEntitlement(uid, "free", null, eventMs);
+      break;
+    case "TRANSFER": {
+      // The purchase moved to another account (a restore while signed in
+      // as someone else): the old owners lose it, the new one gets it.
+      const from = Array.isArray(event.transferred_from)
+        ? event.transferred_from
+        : [];
+      const to = Array.isArray(event.transferred_to) ? event.transferred_to : [];
+      const plan = planFrom(event.entitlement_ids, event.product_id);
+      for (const id of from) {
+        if (typeof id === "string" && UID.test(id)) {
+          ok = (await setEntitlement(id, "free", null, eventMs)) && ok;
+        }
+      }
+      for (const id of to) {
+        if (typeof id === "string" && UID.test(id) && plan) {
+          ok = (await setEntitlement(id, plan, event.expiration_at_ms, eventMs)) &&
+            ok;
+        }
+      }
+      break;
+    }
+    default:
+      // TEST, SUBSCRIPTION_PAUSED, … : nothing to change.
+      break;
+  }
+  // A 5xx makes RevenueCat retry later.
+  return ok ? json({ ok: true }) : fail(503, "sync_failed", "Try again later.");
+}
+
 const RECORDING_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 function audioPath(uid: string, id: string): string {
@@ -184,6 +521,12 @@ async function syncList(uid: string): Promise<Response> {
 async function syncPut(req: Request, uid: string): Promise<Response> {
   const db = admin();
   if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  // Free has no backup; Pro backs up everything but the audio. Restoring
+  // and deleting stay open on every plan, so nobody is locked out of what
+  // they backed up before.
+  const acct = await account(uid);
+  const backup = acct ? PLAN_LIMITS[acct.plan].backup : "all";
+  if (acct && backup === "none") return planLimit("backup", acct.plan);
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BACKUP_AUDIO_BYTES + MAX_BACKUP_DATA_CHARS * 4) {
     return fail(413, "too_large", "Recording is too large to back up.");
@@ -204,7 +547,7 @@ async function syncPut(req: Request, uid: string): Promise<Response> {
     id = rawId;
     data = JSON.parse(rawData);
     const value = form.get("audio");
-    if (value instanceof File) audio = value;
+    if (value instanceof File && backup === "all") audio = value;
   } catch {
     return fail(400, "bad_request", "Expected multipart form data.");
   }
@@ -323,7 +666,7 @@ async function syncPurge(uid: string): Promise<Response> {
   return json({ ok: true });
 }
 
-async function transcribe(req: Request): Promise<Response> {
+async function transcribe(req: Request, uid: string): Promise<Response> {
   const groqKey = Deno.env.get("GROQ_API_KEY");
   if (!groqKey) {
     return fail(503, "not_configured", "Transcription isn't set up yet.");
@@ -335,6 +678,7 @@ async function transcribe(req: Request): Promise<Response> {
 
   let audio: File;
   let language: string | null = null;
+  let declaredSec = 0;
   try {
     const form = await req.formData();
     const value = form.get("audio");
@@ -344,12 +688,35 @@ async function transcribe(req: Request): Promise<Response> {
     audio = value;
     const lang = form.get("language");
     if (typeof lang === "string" && STT_LANGUAGES.has(lang)) language = lang;
+    // The app says how long the recording is, so a plan's limits can be
+    // checked before Groq is paid; the real length is counted afterwards.
+    const sec = Number(form.get("durationSec"));
+    if (Number.isFinite(sec) && sec > 0) declaredSec = sec;
   } catch {
     return fail(400, "bad_request", "Expected multipart form data.");
   }
   if (audio.size === 0) return fail(400, "bad_request", "Audio file is empty.");
   if (audio.size > MAX_AUDIO_BYTES) {
     return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
+  }
+  const acct = await account(uid);
+  if (acct) {
+    const limits = PLAN_LIMITS[acct.plan];
+    if (declaredSec > limits.maxMinutes * 60) {
+      return planLimit("length", acct.plan);
+    }
+    if (
+      limits.transcriptions != null &&
+      acct.usage.transcriptions >= limits.transcriptions
+    ) {
+      return planLimit("transcriptions", acct.plan);
+    }
+    if (
+      limits.minutes != null &&
+      acct.usage.minutes + declaredSec / 60 > limits.minutes
+    ) {
+      return planLimit("minutes", acct.plan);
+    }
   }
 
   let result = await whisper(groqKey, audio, language);
@@ -364,6 +731,8 @@ async function transcribe(req: Request): Promise<Response> {
     if (!(urdu instanceof Response)) result = { ...urdu, language: "urdu" };
   }
   if (result instanceof Response) return result;
+  const seconds = typeof result.duration === "number" ? result.duration : declaredSec;
+  await addUsage(uid, { transcriptions: 1, minutes: seconds / 60 });
   return json({
     text: (result.text ?? "").trim(),
     language: result.language ?? null,
@@ -817,7 +1186,7 @@ const NOTES_PROMPT =
   "\"tomorrow\" or \"Friday\" against the date the recording was made " +
   "(given below) and write the date. Write in the language the speaker used.";
 
-async function notes(req: Request): Promise<Response> {
+async function notes(req: Request, uid: string): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return fail(503, "not_configured", "Notes aren't set up yet.");
 
@@ -846,6 +1215,9 @@ async function notes(req: Request): Promise<Response> {
   }
   const files = fileBlocks(body.files);
   if (typeof files === "string") return fail(400, "bad_request", files);
+  const acct = await account(uid);
+  const gated = messageGate(acct) ?? filesGate(acct, body.files);
+  if (gated) return gated;
 
   anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
   try {
@@ -888,6 +1260,7 @@ async function notes(req: Request): Promise<Response> {
       sections: { heading: string; text: string; bullets: string[] }[];
       flashcards: { question: string; answer: string }[];
     };
+    await addUsage(uid, { messages: 1 });
     return json({
       ...parsed,
       flashcards: style === "study" ? parsed.flashcards : [],
@@ -1113,7 +1486,7 @@ function parseChat(body: Record<string, unknown>):
  * Answers a question about the user's recordings, streamed as NDJSON:
  * `{"t": text}` lines, then `{"done": true}` or `{"error": {...}}`.
  */
-async function chat(req: Request): Promise<Response> {
+async function chat(req: Request, uid: string): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return fail(503, "not_configured", "Chat isn't set up yet.");
 
@@ -1127,6 +1500,13 @@ async function chat(req: Request): Promise<Response> {
   if (typeof parsed === "string") return fail(400, "bad_request", parsed);
   const files = parsed.focused ? fileBlocks(body.files) : [];
   if (typeof files === "string") return fail(400, "bad_request", files);
+  const acct = await account(uid);
+  const gated = messageGate(acct) ??
+    (parsed.focused ? filesGate(acct, body.files) : null);
+  if (gated) return gated;
+  // Counted when asked: the answer streams, and a question that was
+  // answered in part still cost tokens.
+  await addUsage(uid, { messages: 1 });
   // The files go first in the conversation, cached with the recordings.
   const messages: Anthropic.Beta.BetaMessageParam[] = parsed.messages.map((m, i) =>
     i === 0 && files.length
@@ -1224,6 +1604,7 @@ const ROUTE_LIMITS: Record<string, [number, number][]> = {
   "sync-audio": [[200, 600]],
   "sync-delete": [[100, 600]],
   "sync-purge": [[10, 3_600]],
+  plan: [[120, 600]],
 };
 // Every request from one address, signed in or not.
 const IP_LIMIT: [number, number] = [900, 600];
@@ -1287,6 +1668,17 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail(405, "bad_request", "Use POST.");
   const ip = clientIp(req);
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
+  // RevenueCat signs in with its own secret, not a user token.
+  if (route === "billing-webhook") {
+    const limited = await rateLimit(null, route, ip);
+    if (limited) return limited;
+    try {
+      return await billingWebhook(req);
+    } catch {
+      console.error("billing webhook failed");
+      return fail(500, "sync_failed", "Something went wrong.");
+    }
+  }
   if (!authorized(req)) {
     return (await rateLimit(null, route, ip)) ??
       fail(401, "unauthorized", "Missing or wrong app key.");
@@ -1302,15 +1694,15 @@ Deno.serve(async (req) => {
   try {
     switch (route) {
       case "transcribe":
-        return await transcribe(req);
+        return await transcribe(req, uid);
       case "summarize":
         return await summarize(req);
       case "chat":
-        return await chat(req);
+        return await chat(req, uid);
       case "rewrite":
         return await rewrite(req);
       case "notes":
-        return await notes(req);
+        return await notes(req, uid);
       case "sync-list":
         return await syncList(uid);
       case "sync-put":
@@ -1321,6 +1713,8 @@ Deno.serve(async (req) => {
         return await syncDelete(req, uid);
       case "sync-purge":
         return await syncPurge(uid);
+      case "plan":
+        return await planInfo(uid);
       default:
         return fail(404, "not_found", "Unknown route.");
     }

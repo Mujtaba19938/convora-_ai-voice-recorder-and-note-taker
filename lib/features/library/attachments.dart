@@ -10,7 +10,8 @@ import 'package:path_provider/path_provider.dart';
 /// What an attached file is, which decides how the AI reads it.
 enum AttachmentKind { image, pdf, text }
 
-/// The most files one recording can hold.
+/// The most files one recording can hold on any plan; see
+/// `attachmentLimitProvider` for the user's own.
 const int maxAttachments = 10;
 
 /// The largest file of each kind that can be attached. Images are shrunk
@@ -293,15 +294,17 @@ typedef AiFile = ({String name, String mediaType, Uint8List bytes});
 const int maxAiFileBytes = 20 * 1024 * 1024;
 
 /// [attachments]' contents for the AI, oldest first, while they fit in
-/// [maxAiFileBytes]; files that are gone are left out.
+/// [maxAiFileBytes] and the plan's [limit]; files that are gone are left
+/// out.
 Future<List<AiFile>> aiFiles(
   List<Attachment> attachments,
-  AttachmentFiles files,
-) async {
+  AttachmentFiles files, {
+  int limit = maxAttachments,
+}) async {
   final out = <AiFile>[];
   var used = 0;
   for (final a in attachments) {
-    if (used + a.bytes > maxAiFileBytes) break;
+    if (used + a.bytes > maxAiFileBytes || out.length >= limit) break;
     final bytes = await files.read(a.file);
     if (bytes == null) continue;
     used += bytes.length;

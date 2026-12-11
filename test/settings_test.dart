@@ -251,6 +251,7 @@ void main() {
     await recordAndSave(tester);
 
     await openSettings(tester);
+    await tester.scrollUntilVisible(find.text('1 recording'), 300);
     expect(find.text('1 recording'), findsOneWidget);
     expect(find.text('3.0 MB of audio'), findsOneWidget);
 

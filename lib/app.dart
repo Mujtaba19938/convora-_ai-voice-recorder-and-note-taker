@@ -5,6 +5,9 @@ import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/paywall_screen.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/legal/legal_document.dart';
 import 'package:convora/features/legal/legal_screen.dart';
@@ -77,6 +80,7 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
       ),
     ),
     GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
+    GoRoute(path: '/plans', builder: (_, _) => const PaywallScreen()),
     GoRoute(
       path: '/legal/:doc',
       builder: (_, state) =>
@@ -116,10 +120,23 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
         ref.read(reminderKeeperProvider.notifier)
           ..recheckExact()
           ..refresh();
+        // A plan bought, renewed or cancelled meanwhile.
+        if (ref.read(authProvider) != null) {
+          unawaited(ref.read(planProvider.notifier).refresh());
+        }
       },
     );
     ref
       ..listenManual(authProvider, (_, _) => _refresh.value++)
+      // A plan that now includes backup starts it.
+      ..listenManual(knownPlanProvider.select((p) => p?.limits.backup), (
+        before,
+        now,
+      ) {
+        if (now != null && now != BackupLevel.none && before != now) {
+          unawaited(ref.read(recordingsProvider.notifier).syncNow());
+        }
+      })
       ..listenManual(
         settingsProvider.select((s) => s.onboardingDone),
         (_, _) => _refresh.value++,

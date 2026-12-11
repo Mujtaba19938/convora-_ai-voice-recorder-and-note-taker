@@ -7,6 +7,9 @@ import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/plan_summary.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
@@ -326,6 +329,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final count = ref.watch(recordingsProvider.select((r) => r.length));
     final usage = ref.watch(storageUsageProvider);
     final backup = ref.watch(syncStatusProvider);
+    final backupLevel = ref.watch(
+      knownPlanProvider.select((p) => p?.limits.backup),
+    );
     final mic = ref.watch(micStatusProvider);
     final l = context.l10n;
 
@@ -344,6 +350,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
             child: Text(l.tabSettings, style: text.headlineMedium),
           ),
           const SizedBox(height: Space.lg),
+
+          if (user != null && AppConfig.hasBackend) ...[
+            _SectionTitle(l.planSection),
+            const _Card(children: [PlanSummary()]),
+          ],
 
           _SectionTitle(l.profile),
           _Card(
@@ -605,7 +616,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               const _Divider(),
               ListTile(
                 leading: Icon(switch (backup) {
-                  SyncStatus.failed => Icons.cloud_off_rounded,
+                  SyncStatus.failed ||
+                  SyncStatus.notInPlan => Icons.cloud_off_rounded,
                   SyncStatus.syncing => Icons.cloud_upload_outlined,
                   _ => Icons.cloud_done_outlined,
                 }),
@@ -613,16 +625,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 subtitle: Text(switch (backup) {
                   SyncStatus.off => l.backupOff,
                   SyncStatus.syncing => l.backupSyncing,
+                  SyncStatus.synced when backupLevel == BackupLevel.text =>
+                    l.backupTextOnly,
                   SyncStatus.synced => l.backupSynced,
                   SyncStatus.failed => l.backupFailed,
+                  SyncStatus.notInPlan => l.limitBackup,
                 }),
-                onTap: backup == SyncStatus.failed
-                    ? () => unawaited(
-                        ref
-                            .read(recordingsProvider.notifier)
-                            .syncNow(pull: true),
-                      )
+                trailing: backup == SyncStatus.notInPlan
+                    ? const Icon(Icons.chevron_right_rounded)
                     : null,
+                onTap: switch (backup) {
+                  SyncStatus.failed => () => unawaited(
+                    ref.read(recordingsProvider.notifier).syncNow(pull: true),
+                  ),
+                  SyncStatus.notInPlan => () => unawaited(
+                    context.push('/plans'),
+                  ),
+                  _ => null,
+                },
               ),
               const _Divider(),
               ListTile(

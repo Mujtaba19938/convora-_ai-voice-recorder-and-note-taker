@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:convora/app.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/chat_models.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/styled_notes.dart';
@@ -119,6 +121,20 @@ void main() {
       ]);
       expect(result.added, hasLength(2));
       expect(r.byId('1')!.attachments, hasLength(maxAttachments));
+    });
+
+    test('on Free and Pro a recording holds three files', () async {
+      fakes.billing.plan = PlanInfo(
+        plan: Plan.pro,
+        limits: PlanLimits.of(Plan.pro),
+      );
+      final r = await repo();
+      await container.read(planProvider.future);
+      final result = await r.attach('1', [
+        for (var i = 0; i < 5; i++) file('p$i.jpg'),
+      ]);
+      expect(result.added, hasLength(3));
+      expect(result.skipped, 2);
     });
 
     test('removing a file or its recording deletes the file', () async {

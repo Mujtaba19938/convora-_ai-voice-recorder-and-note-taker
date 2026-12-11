@@ -2938,14 +2938,14 @@ abstract class AppLocalizations {
   /// No description provided for @attachSkipped.
   ///
   /// In en, this message translates to:
-  /// **'Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.'**
-  String get attachSkipped;
+  /// **'Some files weren’t added. Photos, PDFs and text files work, up to {count} per recording on your plan.'**
+  String attachSkipped(int count);
 
   /// No description provided for @attachmentsFull.
   ///
   /// In en, this message translates to:
-  /// **'This recording already has 10 files.'**
-  String get attachmentsFull;
+  /// **'This recording already has {count} files, the most your plan allows.'**
+  String attachmentsFull(int count);
 
   /// No description provided for @attachmentsTitle.
   ///
@@ -2988,6 +2988,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file is no longer on the phone.'**
   String get fileMissing;
+
+  /// No description provided for @seePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get seePlans;
+
+  /// No description provided for @plansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get plansTitle;
+
+  /// No description provided for @planSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get planSection;
+
+  /// No description provided for @planFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get planFree;
+
+  /// No description provided for @planPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get planPro;
+
+  /// No description provided for @planUltra.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra'**
+  String get planUltra;
+
+  /// No description provided for @billingMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get billingMonthly;
+
+  /// No description provided for @billingYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get billingYearly;
+
+  /// No description provided for @pricePerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a month'**
+  String pricePerMonth(String price);
+
+  /// No description provided for @pricePerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a year'**
+  String pricePerYear(String price);
+
+  /// No description provided for @priceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free forever'**
+  String get priceFree;
+
+  /// No description provided for @trialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1-day free trial} other{{days}-day free trial}}'**
+  String trialBadge(int days);
+
+  /// No description provided for @currentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan'**
+  String get currentPlan;
+
+  /// No description provided for @choosePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Get {plan}'**
+  String choosePlan(String plan);
+
+  /// No description provided for @startTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start free trial'**
+  String get startTrial;
+
+  /// No description provided for @restorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get restorePurchases;
+
+  /// No description provided for @manageSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get manageSubscription;
+
+  /// No description provided for @plansNotOnSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans go on sale in the Google Play version of Convora.'**
+  String get plansNotOnSale;
+
+  /// No description provided for @purchaseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re on {plan} now. Thank you!'**
+  String purchaseDone(String plan);
+
+  /// No description provided for @purchasePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Your plan will update in a moment.'**
+  String get purchasePending;
+
+  /// No description provided for @purchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase didn’t go through. Please try again.'**
+  String get purchaseFailed;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases checked. Your plan is up to date.'**
+  String get restoreDone;
+
+  /// No description provided for @featRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited recording on your phone'**
+  String get featRecording;
+
+  /// No description provided for @featTranscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transcriptions a month, up to {minutes} min each'**
+  String featTranscriptions(int count, int minutes);
+
+  /// No description provided for @featMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transcription minutes a month, up to {minutes} min a recording'**
+  String featMinutes(String count, int minutes);
+
+  /// No description provided for @featMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} AI messages a month (chat questions and notes)'**
+  String featMessages(String count);
+
+  /// No description provided for @featSummaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Summaries, to-dos and note styles'**
+  String get featSummaries;
+
+  /// No description provided for @featFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photos or files per recording'**
+  String featFiles(int count);
+
+  /// No description provided for @featBackupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud backup of transcripts, summaries and notes'**
+  String get featBackupText;
+
+  /// No description provided for @featBackupAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud backup with the audio too'**
+  String get featBackupAll;
+
+  /// No description provided for @featBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'New features before everyone else'**
+  String get featBeta;
+
+  /// No description provided for @planRenews.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews or ends on {date}'**
+  String planRenews(String date);
+
+  /// No description provided for @planUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan couldn’t be loaded. Pull to try again later.'**
+  String get planUnknown;
+
+  /// No description provided for @usageTranscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcriptions: {used} of {limit}'**
+  String usageTranscriptions(int used, int limit);
+
+  /// No description provided for @usageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription minutes: {used} of {limit}'**
+  String usageMinutes(int used, String limit);
+
+  /// No description provided for @usageMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'AI messages: {used} of {limit}'**
+  String usageMessages(int used, String limit);
+
+  /// No description provided for @limitTranscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used this month’s transcriptions.'**
+  String get limitTranscriptions;
+
+  /// No description provided for @limitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used this month’s transcription minutes.'**
+  String get limitMinutes;
+
+  /// No description provided for @limitLength.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording is longer than your plan transcribes.'**
+  String get limitLength;
+
+  /// No description provided for @limitMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used this month’s AI messages.'**
+  String get limitMessages;
+
+  /// No description provided for @limitFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan reads fewer files per recording.'**
+  String get limitFiles;
+
+  /// No description provided for @limitBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud backup comes with Pro and Ultra.'**
+  String get limitBackup;
+
+  /// No description provided for @limitUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} See plans to do more.'**
+  String limitUpgrade(String reason);
+
+  /// No description provided for @backupTextOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up transcripts and notes. Audio backup comes with Ultra.'**
+  String get backupTextOnly;
 }
 
 class _AppLocalizationsDelegate

@@ -1630,11 +1630,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get attachSkipped =>
-      'Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.';
+  String attachSkipped(int count) {
+    return 'Some files weren’t added. Photos, PDFs and text files work, up to $count per recording on your plan.';
+  }
 
   @override
-  String get attachmentsFull => 'This recording already has 10 files.';
+  String attachmentsFull(int count) {
+    return 'This recording already has $count files, the most your plan allows.';
+  }
 
   @override
   String get attachmentsTitle => 'Photos and files';
@@ -1659,4 +1662,176 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileMissing => 'This file is no longer on the phone.';
+
+  @override
+  String get seePlans => 'See plans';
+
+  @override
+  String get plansTitle => 'Plans';
+
+  @override
+  String get planSection => 'Your plan';
+
+  @override
+  String get planFree => 'Free';
+
+  @override
+  String get planPro => 'Pro';
+
+  @override
+  String get planUltra => 'Ultra';
+
+  @override
+  String get billingMonthly => 'Monthly';
+
+  @override
+  String get billingYearly => 'Yearly';
+
+  @override
+  String pricePerMonth(String price) {
+    return '$price a month';
+  }
+
+  @override
+  String pricePerYear(String price) {
+    return '$price a year';
+  }
+
+  @override
+  String get priceFree => 'Free forever';
+
+  @override
+  String trialBadge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days-day free trial',
+      one: '1-day free trial',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get currentPlan => 'Your current plan';
+
+  @override
+  String choosePlan(String plan) {
+    return 'Get $plan';
+  }
+
+  @override
+  String get startTrial => 'Start free trial';
+
+  @override
+  String get restorePurchases => 'Restore purchases';
+
+  @override
+  String get manageSubscription => 'Manage subscription';
+
+  @override
+  String get plansNotOnSale =>
+      'Plans go on sale in the Google Play version of Convora.';
+
+  @override
+  String purchaseDone(String plan) {
+    return 'You’re on $plan now. Thank you!';
+  }
+
+  @override
+  String get purchasePending => 'Thank you! Your plan will update in a moment.';
+
+  @override
+  String get purchaseFailed =>
+      'The purchase didn’t go through. Please try again.';
+
+  @override
+  String get restoreDone => 'Purchases checked. Your plan is up to date.';
+
+  @override
+  String get featRecording => 'Unlimited recording on your phone';
+
+  @override
+  String featTranscriptions(int count, int minutes) {
+    return '$count transcriptions a month, up to $minutes min each';
+  }
+
+  @override
+  String featMinutes(String count, int minutes) {
+    return '$count transcription minutes a month, up to $minutes min a recording';
+  }
+
+  @override
+  String featMessages(String count) {
+    return '$count AI messages a month (chat questions and notes)';
+  }
+
+  @override
+  String get featSummaries => 'Summaries, to-dos and note styles';
+
+  @override
+  String featFiles(int count) {
+    return '$count photos or files per recording';
+  }
+
+  @override
+  String get featBackupText =>
+      'Cloud backup of transcripts, summaries and notes';
+
+  @override
+  String get featBackupAll => 'Cloud backup with the audio too';
+
+  @override
+  String get featBeta => 'New features before everyone else';
+
+  @override
+  String planRenews(String date) {
+    return 'Renews or ends on $date';
+  }
+
+  @override
+  String get planUnknown =>
+      'Your plan couldn’t be loaded. Pull to try again later.';
+
+  @override
+  String usageTranscriptions(int used, int limit) {
+    return 'Transcriptions: $used of $limit';
+  }
+
+  @override
+  String usageMinutes(int used, String limit) {
+    return 'Transcription minutes: $used of $limit';
+  }
+
+  @override
+  String usageMessages(int used, String limit) {
+    return 'AI messages: $used of $limit';
+  }
+
+  @override
+  String get limitTranscriptions => 'You’ve used this month’s transcriptions.';
+
+  @override
+  String get limitMinutes => 'You’ve used this month’s transcription minutes.';
+
+  @override
+  String get limitLength =>
+      'This recording is longer than your plan transcribes.';
+
+  @override
+  String get limitMessages => 'You’ve used this month’s AI messages.';
+
+  @override
+  String get limitFiles => 'Your plan reads fewer files per recording.';
+
+  @override
+  String get limitBackup => 'Cloud backup comes with Pro and Ultra.';
+
+  @override
+  String limitUpgrade(String reason) {
+    return '$reason See plans to do more.';
+  }
+
+  @override
+  String get backupTextOnly =>
+      'Backing up transcripts and notes. Audio backup comes with Ultra.';
 }

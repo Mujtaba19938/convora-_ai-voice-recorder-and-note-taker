@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_models.dart';
+import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -77,6 +78,7 @@ class ChatState {
     this.scopeId,
     this.streaming = false,
     this.error,
+    this.planLimited = false,
   });
 
   final List<ChatMessage> messages;
@@ -90,6 +92,9 @@ class ChatState {
   /// Why the last answer failed, shown with a Retry.
   final String? error;
 
+  /// Whether [error] is the plan's monthly limit, which a retry won't fix.
+  final bool planLimited;
+
   ChatState copyWith({
     List<ChatMessage>? messages,
     String? scopeId,
@@ -102,6 +107,7 @@ class ChatState {
     scopeId: clearScope ? null : scopeId ?? this.scopeId,
     streaming: streaming ?? this.streaming,
     error: clearError ? null : error ?? this.error,
+    planLimited: !clearError && planLimited,
   );
 }
 
@@ -173,6 +179,7 @@ class ChatController extends Notifier<ChatState> {
         ? await aiFiles(
             recordings.first.attachments,
             ref.read(attachmentFilesProvider),
+            limit: ref.read(attachmentLimitProvider),
           )
         : const <AiFile>[];
     yield* ref
@@ -202,12 +209,7 @@ class ChatController extends Notifier<ChatState> {
     final now = DateTime.now();
     final history = [
       ...state.messages,
-      ChatMessage(
-        role: ChatRole.user,
-        text: question,
-        at: now,
-        files: files,
-      ),
+      ChatMessage(role: ChatRole.user, text: question, at: now, files: files),
     ];
     state = ChatState(
       messages: [
@@ -220,24 +222,27 @@ class ChatController extends Notifier<ChatState> {
     _save();
 
     final buffer = StringBuffer();
-    _answer = _ask(history, recordings, scopeId)
-        .listen(
-          (chunk) {
-            buffer.write(chunk);
-            _setAnswer(buffer.toString());
-          },
-          onError: (Object e, StackTrace st) {
-            if (e is! AiFailure) {
-              debugPrint('chat failed: $e\n$st');
-            }
-            final l = ref.read(l10nProvider);
-            _finish(
-              error: e is AiFailure ? e.localized(l) : l.somethingWentWrong,
-            );
-          },
-          onDone: _finish,
-          cancelOnError: true,
+    _answer = _ask(history, recordings, scopeId).listen(
+      (chunk) {
+        buffer.write(chunk);
+        _setAnswer(buffer.toString());
+      },
+      onError: (Object e, StackTrace st) {
+        if (e is! AiFailure) {
+          debugPrint('chat failed: $e\n$st');
+        }
+        final l = ref.read(l10nProvider);
+        if (e is AiPlanLimit) {
+          unawaited(ref.read(planProvider.notifier).refresh());
+        }
+        _finish(
+          error: e is AiFailure ? e.localized(l) : l.somethingWentWrong,
+          planLimited: e is AiPlanLimit,
         );
+      },
+      onDone: _finish,
+      cancelOnError: true,
+    );
   }
 
   void _setAnswer(String text) {
@@ -246,7 +251,7 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(messages: messages);
   }
 
-  void _finish({String? error}) {
+  void _finish({String? error, bool planLimited = false}) {
     _answer = null;
     final messages = [...state.messages];
     if (messages.isNotEmpty &&
@@ -254,7 +259,12 @@ class ChatController extends Notifier<ChatState> {
         messages.last.text.trim().isEmpty) {
       messages.removeLast();
     }
-    state = ChatState(messages: messages, scopeId: state.scopeId, error: error);
+    state = ChatState(
+      messages: messages,
+      scopeId: state.scopeId,
+      error: error,
+      planLimited: planLimited,
+    );
     _save();
   }
 

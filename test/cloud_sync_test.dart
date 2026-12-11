@@ -1,4 +1,6 @@
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,8 +23,15 @@ void main() {
   late FakeCloudSync cloud;
   late FakeAuthService auth;
   late ProviderContainer container;
+  late FakeBillingService billing;
 
-  void start({AppUser? user = _sara, List<Recording> local = const []}) {
+  void start({
+    AppUser? user = _sara,
+    List<Recording> local = const [],
+    Plan plan = Plan.ultra,
+  }) {
+    billing = FakeBillingService()
+      ..plan = PlanInfo(plan: plan, limits: PlanLimits.of(plan));
     store = InMemoryRecordingsStore(local);
     cloud = FakeCloudSync();
     auth = FakeAuthService(user: user);
@@ -31,6 +40,7 @@ void main() {
         recordingsStoreProvider.overrideWithValue(store),
         cloudSyncProvider.overrideWithValue(cloud),
         authServiceProvider.overrideWithValue(auth),
+        billingServiceProvider.overrideWithValue(billing),
       ],
     );
     addTearDown(container.dispose);
@@ -45,6 +55,8 @@ void main() {
     container
       ..read(authProvider)
       ..read(recordingsProvider);
+    // The plan is known before the first backup, as in the app.
+    await container.read(planProvider.future);
     await pumpEventQueue();
     await repo().flush();
   }
@@ -172,5 +184,44 @@ void main() {
     expect(cloud.purges, ['token-uid-1']);
     expect(cloud.records, isEmpty);
     expect(store.sync.owner, isNull);
+  });
+
+  test('Free backs nothing up but still restores', () async {
+    start(plan: Plan.free);
+    cloud.records['7'] = CloudRecording(
+      id: '7',
+      data: _recording('7').toCloudJson(),
+      hasAudio: false,
+    );
+    await settle();
+    await repo().syncNow(pull: true);
+    final id = repo().add(
+      name: 'Standup',
+      duration: const Duration(minutes: 1),
+      filePath: '/a.m4a',
+    );
+    await pumpEventQueue();
+    await repo().flush();
+
+    expect(ids(), containsAll(['7', id]));
+    expect(cloud.records.keys, ['7']);
+    expect(container.read(syncStatusProvider), SyncStatus.notInPlan);
+  });
+
+  test('Pro backs up the text but not the audio', () async {
+    start(plan: Plan.pro);
+    await settle();
+    final id = repo().add(
+      name: 'Standup',
+      duration: const Duration(minutes: 1),
+      filePath: '/a.m4a',
+    );
+    await pumpEventQueue();
+    await repo().flush();
+
+    expect(cloud.records[id]!.data['name'], 'Standup');
+    expect(cloud.uploadedAudio, isEmpty);
+    expect(repo().byId(id)!.audioInCloud, isFalse);
+    expect(container.read(syncStatusProvider), SyncStatus.synced);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:convora/core/widgets/toast.dart';
+import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -38,9 +39,10 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
     if (id == null || !context.mounted) return null;
   }
   final repo = ref.read(recordingsProvider.notifier);
-  final room = maxAttachments - (repo.byId(id)?.attachments.length ?? 0);
+  final limit = ref.read(attachmentLimitProvider);
+  final room = limit - (repo.byId(id)?.attachments.length ?? 0);
   if (room <= 0) {
-    unawaited(toaster.show(l.attachmentsFull, kind: ToastKind.info));
+    unawaited(toaster.show(l.attachmentsFull(limit), kind: ToastKind.info));
     return null;
   }
   final source = await showModalBottomSheet<PickSource>(
@@ -57,7 +59,7 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
   final result = await repo.attach(id, picked);
   final name = repo.byId(id)?.name ?? '';
   if (result.skipped > 0) {
-    unawaited(toaster.show(l.attachSkipped, kind: ToastKind.info));
+    unawaited(toaster.show(l.attachSkipped(limit), kind: ToastKind.info));
   } else if (result.added.isNotEmpty) {
     unawaited(toaster.show(l.attachedTo(result.added.length, name)));
   }
@@ -165,7 +167,7 @@ class AttachmentsSection extends ConsumerWidget {
                 style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
-            if (items.length < maxAttachments)
+            if (items.length < ref.watch(attachmentLimitProvider))
               TextButton.icon(
                 onPressed: () => unawaited(
                   addAttachments(context, ref, recordingId: recording.id),

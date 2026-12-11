@@ -1625,11 +1625,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get attachSkipped =>
-      'لم تُضف بعض الملفات. تعمل الصور وملفات PDF والنصوص، حتى 10 لكل تسجيل.';
+  String attachSkipped(int count) {
+    return 'لم تُضف بعض الملفات. تعمل الصور وملفات PDF والنصوص، حتى $count لكل تسجيل في خطتك.';
+  }
 
   @override
-  String get attachmentsFull => 'هذا التسجيل فيه 10 ملفات بالفعل.';
+  String attachmentsFull(int count) {
+    return 'هذا التسجيل فيه $count ملفات بالفعل، وهو الحد الأقصى في خطتك.';
+  }
 
   @override
   String get attachmentsTitle => 'الصور والملفات';
@@ -1654,4 +1657,174 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fileMissing => 'لم يعد هذا الملف على الهاتف.';
+
+  @override
+  String get seePlans => 'عرض الخطط';
+
+  @override
+  String get plansTitle => 'الخطط';
+
+  @override
+  String get planSection => 'خطتك';
+
+  @override
+  String get planFree => 'مجاني';
+
+  @override
+  String get planPro => 'Pro';
+
+  @override
+  String get planUltra => 'Ultra';
+
+  @override
+  String get billingMonthly => 'شهري';
+
+  @override
+  String get billingYearly => 'سنوي';
+
+  @override
+  String pricePerMonth(String price) {
+    return '$price شهريًا';
+  }
+
+  @override
+  String pricePerYear(String price) {
+    return '$price سنويًا';
+  }
+
+  @override
+  String get priceFree => 'مجاني دائمًا';
+
+  @override
+  String trialBadge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'تجربة مجانية لمدة $days يومًا',
+      few: 'تجربة مجانية لمدة $days أيام',
+      two: 'تجربة مجانية ليومين',
+      one: 'تجربة مجانية ليوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get currentPlan => 'خطتك الحالية';
+
+  @override
+  String choosePlan(String plan) {
+    return 'احصل على $plan';
+  }
+
+  @override
+  String get startTrial => 'ابدأ التجربة المجانية';
+
+  @override
+  String get restorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get manageSubscription => 'إدارة الاشتراك';
+
+  @override
+  String get plansNotOnSale => 'تتوفر الخطط في إصدار Convora على Google Play.';
+
+  @override
+  String purchaseDone(String plan) {
+    return 'أنت الآن على $plan. شكرًا لك!';
+  }
+
+  @override
+  String get purchasePending => 'شكرًا لك! ستُحدَّث خطتك بعد لحظات.';
+
+  @override
+  String get purchaseFailed =>
+      'لم تكتمل عملية الشراء. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get restoreDone => 'تم التحقق من المشتريات. خطتك محدَّثة.';
+
+  @override
+  String get featRecording => 'تسجيل غير محدود على هاتفك';
+
+  @override
+  String featTranscriptions(int count, int minutes) {
+    return '$count عملية تفريغ شهريًا، حتى $minutes دقيقة لكل منها';
+  }
+
+  @override
+  String featMinutes(String count, int minutes) {
+    return '$count دقيقة تفريغ شهريًا، حتى $minutes دقيقة للتسجيل';
+  }
+
+  @override
+  String featMessages(String count) {
+    return '$count رسالة ذكاء اصطناعي شهريًا (أسئلة المحادثة والملاحظات)';
+  }
+
+  @override
+  String get featSummaries => 'الملخصات والمهام وأنماط الملاحظات';
+
+  @override
+  String featFiles(int count) {
+    return '$count صور أو ملفات لكل تسجيل';
+  }
+
+  @override
+  String get featBackupText => 'نسخ احتياطي سحابي للنصوص والملخصات والملاحظات';
+
+  @override
+  String get featBackupAll => 'نسخ احتياطي سحابي يشمل الصوت';
+
+  @override
+  String get featBeta => 'الميزات الجديدة قبل الجميع';
+
+  @override
+  String planRenews(String date) {
+    return 'يتجدد أو ينتهي في $date';
+  }
+
+  @override
+  String get planUnknown => 'تعذّر تحميل خطتك. حاول لاحقًا.';
+
+  @override
+  String usageTranscriptions(int used, int limit) {
+    return 'عمليات التفريغ: $used من $limit';
+  }
+
+  @override
+  String usageMinutes(int used, String limit) {
+    return 'دقائق التفريغ: $used من $limit';
+  }
+
+  @override
+  String usageMessages(int used, String limit) {
+    return 'رسائل الذكاء الاصطناعي: $used من $limit';
+  }
+
+  @override
+  String get limitTranscriptions => 'لقد استخدمت عمليات التفريغ لهذا الشهر.';
+
+  @override
+  String get limitMinutes => 'لقد استخدمت دقائق التفريغ لهذا الشهر.';
+
+  @override
+  String get limitLength => 'هذا التسجيل أطول مما تسمح به خطتك للتفريغ.';
+
+  @override
+  String get limitMessages => 'لقد استخدمت رسائل الذكاء الاصطناعي لهذا الشهر.';
+
+  @override
+  String get limitFiles => 'خطتك تقرأ ملفات أقل لكل تسجيل.';
+
+  @override
+  String get limitBackup => 'النسخ الاحتياطي السحابي متاح مع Pro وUltra.';
+
+  @override
+  String limitUpgrade(String reason) {
+    return '$reason اطّلع على الخطط للمزيد.';
+  }
+
+  @override
+  String get backupTextOnly =>
+      'يُنسخ احتياطيًا النص والملاحظات. النسخ الاحتياطي للصوت متاح مع Ultra.';
 }

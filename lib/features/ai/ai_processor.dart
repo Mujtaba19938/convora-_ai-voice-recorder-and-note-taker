@@ -36,6 +36,7 @@ class AiProcessor extends Notifier<Set<String>> {
         final heard = await ai.transcribe(
           path,
           language: ref.read(settingsProvider).spokenLanguage.code,
+          duration: recording.duration,
         );
         if (!ref.mounted) return;
         transcript = heard.text;

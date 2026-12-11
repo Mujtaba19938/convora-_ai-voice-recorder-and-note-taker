@@ -6,6 +6,7 @@ import 'package:convora/core/config.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -18,8 +19,13 @@ import 'package:http/http.dart' as http;
 /// Implementations throw [AiFailure] for anything the user should see.
 abstract interface class AiService {
   /// Transcribes the audio at [audioPath]. [language] is an ISO 639-1 code
-  /// for the spoken language, or null to detect it.
-  Future<Transcription> transcribe(String audioPath, {String? language});
+  /// for the spoken language, or null to detect it. [duration] lets the
+  /// server check the plan's limits before it starts.
+  Future<Transcription> transcribe(
+    String audioPath, {
+    String? language,
+    Duration? duration,
+  });
 
   /// Summarizes [transcript]. [recordedAt] lets the AI turn "Friday" or
   /// "kal" into a due date.
@@ -133,11 +139,18 @@ class HttpAiService implements AiService {
   }
 
   @override
-  Future<Transcription> transcribe(String audioPath, {String? language}) async {
+  Future<Transcription> transcribe(
+    String audioPath, {
+    String? language,
+    Duration? duration,
+  }) async {
     final bytes = await _readAudio(audioPath);
     final request = http.MultipartRequest('POST', _route('transcribe'))
       ..headers.addAll(await _auth())
-      ..fields.addAll({'language': ?language})
+      ..fields.addAll({
+        'language': ?language,
+        if (duration != null) 'durationSec': '${duration.inSeconds}',
+      })
       ..files.add(
         http.MultipartFile.fromBytes(
           'audio',
@@ -267,7 +280,7 @@ class HttpAiService implements AiService {
         if (event is! Map<String, Object?>) continue;
         if (event['t'] case final String piece) yield piece;
         if (event['error'] case final Map<String, Object?> error) {
-          throw _failure(error['code'], error['message'], 200);
+          throw _failure(error['code'], error['message'], 200, error);
         }
         if (event['done'] == true) return;
       }
@@ -325,26 +338,35 @@ class HttpAiService implements AiService {
       error is Map ? error['code'] : null,
       error is Map ? error['message'] : null,
       response.statusCode,
+      error is Map ? error : null,
     );
   }
 
-  AiFailure _failure(Object? code, Object? message, int status) =>
-      switch (code) {
-        'signed_out' => const AiServerFailure(
-          'Please sign in again.',
-          code: 'signed_out',
-        ),
-        'not_configured' || 'unauthorized' => const AiNotConfigured(),
-        'too_large' when message is String => AiServerFailure(
-          message,
-          code: 'too_large',
-        ),
-        'too_large' => const AiTooLong(),
-        _ => AiServerFailure(
-          message is String ? message : 'AI request failed ($status).',
-          code: status == 429 ? 'rate_limited' : (code is String ? code : null),
-        ),
-      };
+  AiFailure _failure(
+    Object? code,
+    Object? message,
+    int status, [
+    Map<Object?, Object?>? error,
+  ]) => switch (code) {
+    'plan_limit' => AiPlanLimit(
+      PlanLimitKind.parse(error?['limit']),
+      plan: Plan.parse(error?['plan']),
+    ),
+    'signed_out' => const AiServerFailure(
+      'Please sign in again.',
+      code: 'signed_out',
+    ),
+    'not_configured' || 'unauthorized' => const AiNotConfigured(),
+    'too_large' when message is String => AiServerFailure(
+      message,
+      code: 'too_large',
+    ),
+    'too_large' => const AiTooLong(),
+    _ => AiServerFailure(
+      message is String ? message : 'AI request failed ($status).',
+      code: status == 429 ? 'rate_limited' : (code is String ? code : null),
+    ),
+  };
 }
 
 /// Used when the build has no backend configured.
@@ -352,8 +374,11 @@ class UnconfiguredAiService implements AiService {
   const new();
 
   @override
-  Future<Transcription> transcribe(String audioPath, {String? language}) =>
-      Future.error(const AiNotConfigured());
+  Future<Transcription> transcribe(
+    String audioPath, {
+    String? language,
+    Duration? duration,
+  }) => Future.error(const AiNotConfigured());
 
   @override
   Future<AiSummary> summarize(
@@ -419,10 +444,18 @@ class FakeAiService implements AiService {
   /// The language each transcribe call was given.
   final transcribeLanguages = <String?>[];
 
+  /// The length each transcribe call was given.
+  final transcribeDurations = <Duration?>[];
+
   @override
-  Future<Transcription> transcribe(String audioPath, {String? language}) async {
+  Future<Transcription> transcribe(
+    String audioPath, {
+    String? language,
+    Duration? duration,
+  }) async {
     calls.add('transcribe:$audioPath');
     transcribeLanguages.add(language);
+    transcribeDurations.add(duration);
     await gate?.future;
     final error = transcribeError;
     if (error != null) {

@@ -28,6 +28,9 @@ final class CloudSyncFailure implements Exception {
 
   final String reason;
 
+  /// Whether the server said backup isn't part of the user's plan.
+  bool get notInPlan => reason.startsWith('HTTP 402');
+
   @override
   String toString() => 'CloudSyncFailure($reason)';
 }
@@ -274,7 +277,8 @@ final cloudSyncProvider = Provider<CloudSync?>(
 );
 
 /// How the backup is doing, for Settings.
-enum SyncStatus { off, syncing, synced, failed }
+/// Where the backup stands. [notInPlan]: the user's plan has no backup.
+enum SyncStatus { off, syncing, synced, failed, notInPlan }
 
 class SyncStatusNotifier extends Notifier<SyncStatus> {
   @override

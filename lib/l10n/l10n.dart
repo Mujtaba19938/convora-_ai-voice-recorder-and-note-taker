@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/generated/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -120,6 +121,7 @@ extension AiFailureText on AiFailure {
     AiNotConfigured() => l.errAiNotConfigured,
     AiTooLong() => l.errTooLong,
     AiNetworkFailure() => l.errNetwork,
+    AiPlanLimit(:final limit) => l.limitUpgrade(limit.localized(l)),
     AiServerFailure(:final code, :final message) => switch (code) {
       _ when l.localeName == 'en' => message,
       'signed_out' => l.errSignedOut,
@@ -129,6 +131,26 @@ extension AiFailureText on AiFailure {
       'rate_limited' => l.errLimit,
       _ => l.errAiFailed,
     },
+  };
+}
+
+extension PlanLimitText on PlanLimitKind {
+  /// What ran out, in the user's language.
+  String localized(AppLocalizations l) => switch (this) {
+    PlanLimitKind.transcriptions => l.limitTranscriptions,
+    PlanLimitKind.minutes => l.limitMinutes,
+    PlanLimitKind.length => l.limitLength,
+    PlanLimitKind.messages => l.limitMessages,
+    PlanLimitKind.files => l.limitFiles,
+    PlanLimitKind.backup => l.limitBackup,
+  };
+}
+
+extension PlanName on Plan {
+  String localized(AppLocalizations l) => switch (this) {
+    Plan.free => l.planFree,
+    Plan.pro => l.planPro,
+    Plan.ultra => l.planUltra,
   };
 }
 

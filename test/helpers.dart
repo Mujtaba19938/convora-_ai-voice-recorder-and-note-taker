@@ -3,6 +3,8 @@ import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/audio_import.dart';
@@ -89,6 +91,10 @@ class Fakes {
   final links = FakeLinkOpener();
   final files = MemoryAttachmentFiles();
   final picker = FakeAttachmentPicker();
+
+  /// On Ultra, so every feature is open unless a test picks a plan.
+  final billing = FakeBillingService()
+    ..plan = PlanInfo(plan: Plan.ultra, limits: PlanLimits.of(Plan.ultra));
   final FakeAuthService auth;
 
   List<Override> get overrides => [
@@ -113,5 +119,6 @@ class Fakes {
     shareServiceProvider.overrideWithValue(share),
     deviceAuthProvider.overrideWithValue(deviceAuth),
     linkOpenerProvider.overrideWithValue(links),
+    billingServiceProvider.overrideWithValue(billing),
   ];
 }

@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/auth/auth_service.dart';
+import 'package:convora/features/billing/billing_service.dart';
+import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -579,11 +581,20 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         await _pull(cloud);
         _pullWanted = false;
       }
+      if (!ref.mounted) return;
+      // Restoring and deleting work on every plan; backing up needs one
+      // that includes it. While the plan isn't known, the server decides.
+      final backup =
+          ref.read(knownPlanProvider)?.limits.backup ?? BackupLevel.all;
       if (_sync.deleted.isNotEmpty) {
         final ids = [..._sync.deleted];
         await cloud.delete(ids);
         _sync = _sync.copyWith(deleted: _sync.deleted.difference(ids.toSet()));
         _saveSync();
+      }
+      if (backup == BackupLevel.none) {
+        if (ref.mounted) status.set(SyncStatus.notInPlan);
+        return;
       }
       for (final id in [..._sync.dirty]) {
         if (!ref.mounted || user.id != _sync.owner) return;
@@ -597,6 +608,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         if (r.isProcessing) continue;
         final path = r.filePath;
         final withAudio =
+            backup == BackupLevel.all &&
             !kIsWeb &&
             !r.audioInCloud &&
             path != null &&
@@ -625,7 +637,13 @@ class RecordingsRepository extends Notifier<List<Recording>> {
       }
     } on CloudSyncFailure catch (e) {
       debugPrint('Backup failed: ${e.reason}');
-      if (ref.mounted) status.set(SyncStatus.failed);
+      if (!ref.mounted) return;
+      if (e.notInPlan) {
+        status.set(SyncStatus.notInPlan);
+        unawaited(ref.read(planProvider.notifier).refresh());
+      } else {
+        status.set(SyncStatus.failed);
+      }
     }
   }
 
@@ -830,7 +848,8 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     }
   }
 
-  /// Keeps [picked] with recording [id], up to [maxAttachments] in all.
+  /// Keeps [picked] with recording [id], up to the plan's number of files
+  /// in all ([attachmentLimitProvider]).
   /// Files of a kind that can't be read, too big, or past the limit are
   /// skipped.
   Future<({List<Attachment> added, int skipped})> attach(
@@ -838,7 +857,8 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     List<PickedFile> picked,
   ) async {
     final files = ref.read(attachmentFilesProvider);
-    final room = maxAttachments -
+    final room =
+        ref.read(attachmentLimitProvider) -
         (state.where((r) => r.id == id).firstOrNull?.attachments.length ?? 0);
     final added = <Attachment>[];
     for (final p in picked) {
@@ -869,10 +889,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         _deleteAttachmentFiles(added);
         return (added: const <Attachment>[], skipped: picked.length);
       }
-      update(
-        id,
-        (r) => r.copyWith(attachments: [...r.attachments, ...added]),
-      );
+      update(id, (r) => r.copyWith(attachments: [...r.attachments, ...added]));
     }
     return (added: added, skipped: picked.length - added.length);
   }

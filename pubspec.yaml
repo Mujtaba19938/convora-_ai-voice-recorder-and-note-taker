@@ -31,6 +31,7 @@ dependencies:
   path_provider: ^2.1.6
   pdf: ^3.13.1
   permission_handler: ^13.1.1
+  purchases_flutter: ^12.2.0
   receive_sharing_intent: ^1.9.0
   record: ^7.2.0
   share_plus: ^13.3.1

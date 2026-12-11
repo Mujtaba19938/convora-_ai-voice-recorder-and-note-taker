@@ -23,6 +23,11 @@ abstract final class AppConfig {
       '635761779842-hqehunr8u4a98v0s5ackklaumenisiaq'
       '.apps.googleusercontent.com';
 
+  /// RevenueCat's public Android SDK key (it starts `goog_`). Public by
+  /// design, like the Supabase key; empty until the Play Store
+  /// subscriptions are set up, and plans can't be bought until then.
+  static const revenueCatKey = String.fromEnvironment('REVENUECAT_KEY');
+
   /// Whether a backend has been configured for this build.
   static bool get hasBackend =>
       supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;

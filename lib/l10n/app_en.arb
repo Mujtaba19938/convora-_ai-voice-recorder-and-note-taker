@@ -854,8 +854,22 @@
       }
     }
   },
-  "attachSkipped": "Some files weren’t added. Photos, PDFs and text files work, up to 10 per recording.",
-  "attachmentsFull": "This recording already has 10 files.",
+  "attachSkipped": "Some files weren’t added. Photos, PDFs and text files work, up to {count} per recording on your plan.",
+  "@attachSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentsFull": "This recording already has {count} files, the most your plan allows.",
+  "@attachmentsFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "attachmentsTitle": "Photos and files",
   "attachmentsHint": "The AI reads these with the transcript when you make notes or ask about this recording. They stay on this phone.",
   "addFile": "Add",
@@ -869,5 +883,162 @@
       }
     }
   },
-  "fileMissing": "This file is no longer on the phone."
+  "fileMissing": "This file is no longer on the phone.",
+  "seePlans": "See plans",
+  "plansTitle": "Plans",
+  "planSection": "Your plan",
+  "planFree": "Free",
+  "planPro": "Pro",
+  "planUltra": "Ultra",
+  "billingMonthly": "Monthly",
+  "billingYearly": "Yearly",
+  "pricePerMonth": "{price} a month",
+  "@pricePerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pricePerYear": "{price} a year",
+  "@pricePerYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceFree": "Free forever",
+  "trialBadge": "{days, plural, =1{1-day free trial} other{{days}-day free trial}}",
+  "@trialBadge": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "currentPlan": "Your current plan",
+  "choosePlan": "Get {plan}",
+  "@choosePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "startTrial": "Start free trial",
+  "restorePurchases": "Restore purchases",
+  "manageSubscription": "Manage subscription",
+  "plansNotOnSale": "Plans go on sale in the Google Play version of Convora.",
+  "purchaseDone": "You’re on {plan} now. Thank you!",
+  "@purchaseDone": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "purchasePending": "Thank you! Your plan will update in a moment.",
+  "purchaseFailed": "The purchase didn’t go through. Please try again.",
+  "restoreDone": "Purchases checked. Your plan is up to date.",
+  "featRecording": "Unlimited recording on your phone",
+  "featTranscriptions": "{count} transcriptions a month, up to {minutes} min each",
+  "@featTranscriptions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "featMinutes": "{count} transcription minutes a month, up to {minutes} min a recording",
+  "@featMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "featMessages": "{count} AI messages a month (chat questions and notes)",
+  "@featMessages": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "featSummaries": "Summaries, to-dos and note styles",
+  "featFiles": "{count} photos or files per recording",
+  "@featFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featBackupText": "Cloud backup of transcripts, summaries and notes",
+  "featBackupAll": "Cloud backup with the audio too",
+  "featBeta": "New features before everyone else",
+  "planRenews": "Renews or ends on {date}",
+  "@planRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planUnknown": "Your plan couldn’t be loaded. Pull to try again later.",
+  "usageTranscriptions": "Transcriptions: {used} of {limit}",
+  "@usageTranscriptions": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "usageMinutes": "Transcription minutes: {used} of {limit}",
+  "@usageMinutes": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "usageMessages": "AI messages: {used} of {limit}",
+  "@usageMessages": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "limitTranscriptions": "You’ve used this month’s transcriptions.",
+  "limitMinutes": "You’ve used this month’s transcription minutes.",
+  "limitLength": "This recording is longer than your plan transcribes.",
+  "limitMessages": "You’ve used this month’s AI messages.",
+  "limitFiles": "Your plan reads fewer files per recording.",
+  "limitBackup": "Cloud backup comes with Pro and Ultra.",
+  "limitUpgrade": "{reason} See plans to do more.",
+  "@limitUpgrade": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupTextOnly": "Backing up transcripts and notes. Audio backup comes with Ultra."
 }

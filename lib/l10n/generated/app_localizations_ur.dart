@@ -1599,11 +1599,14 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get attachSkipped =>
-      'کچھ فائلیں شامل نہیں ہوئیں۔ تصاویر، PDF اور ٹیکسٹ فائلیں چلتی ہیں، ہر ریکارڈنگ میں 10 تک۔';
+  String attachSkipped(int count) {
+    return 'کچھ فائلیں شامل نہیں ہوئیں۔ تصاویر، PDF اور ٹیکسٹ فائلیں چلتی ہیں، آپ کے پلان میں ہر ریکارڈنگ میں $count تک۔';
+  }
 
   @override
-  String get attachmentsFull => 'اس ریکارڈنگ میں پہلے ہی 10 فائلیں ہیں۔';
+  String attachmentsFull(int count) {
+    return 'اس ریکارڈنگ میں پہلے ہی $count فائلیں ہیں، جو آپ کے پلان کی حد ہے۔';
+  }
 
   @override
   String get attachmentsTitle => 'تصاویر اور فائلیں';
@@ -1628,4 +1631,177 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get fileMissing => 'یہ فائل اب فون پر نہیں ہے۔';
+
+  @override
+  String get seePlans => 'پلانز دیکھیں';
+
+  @override
+  String get plansTitle => 'پلانز';
+
+  @override
+  String get planSection => 'آپ کا پلان';
+
+  @override
+  String get planFree => 'فری';
+
+  @override
+  String get planPro => 'پرو';
+
+  @override
+  String get planUltra => 'الٹرا';
+
+  @override
+  String get billingMonthly => 'ماہانہ';
+
+  @override
+  String get billingYearly => 'سالانہ';
+
+  @override
+  String pricePerMonth(String price) {
+    return '$price ماہانہ';
+  }
+
+  @override
+  String pricePerYear(String price) {
+    return '$price سالانہ';
+  }
+
+  @override
+  String get priceFree => 'ہمیشہ مفت';
+
+  @override
+  String trialBadge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days دن مفت آزمائش',
+      one: '1 دن مفت آزمائش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get currentPlan => 'آپ کا موجودہ پلان';
+
+  @override
+  String choosePlan(String plan) {
+    return '$plan حاصل کریں';
+  }
+
+  @override
+  String get startTrial => 'مفت آزمائش شروع کریں';
+
+  @override
+  String get restorePurchases => 'خریداریاں بحال کریں';
+
+  @override
+  String get manageSubscription => 'سبسکرپشن کا انتظام';
+
+  @override
+  String get plansNotOnSale =>
+      'پلانز Convora کے Google Play ورژن میں دستیاب ہوں گے۔';
+
+  @override
+  String purchaseDone(String plan) {
+    return 'اب آپ $plan پر ہیں۔ شکریہ!';
+  }
+
+  @override
+  String get purchasePending =>
+      'شکریہ! آپ کا پلان تھوڑی دیر میں اپ ڈیٹ ہو جائے گا۔';
+
+  @override
+  String get purchaseFailed =>
+      'خریداری مکمل نہیں ہوئی۔ براہ کرم دوبارہ کوشش کریں۔';
+
+  @override
+  String get restoreDone => 'خریداریاں چیک ہو گئیں۔ آپ کا پلان اپ ٹو ڈیٹ ہے۔';
+
+  @override
+  String get featRecording => 'فون پر لامحدود ریکارڈنگ';
+
+  @override
+  String featTranscriptions(int count, int minutes) {
+    return 'ماہانہ $count ٹرانسکرپشنز، ہر ایک $minutes منٹ تک';
+  }
+
+  @override
+  String featMinutes(String count, int minutes) {
+    return 'ماہانہ $count منٹ ٹرانسکرپشن، ہر ریکارڈنگ $minutes منٹ تک';
+  }
+
+  @override
+  String featMessages(String count) {
+    return 'ماہانہ $count AI پیغامات (چیٹ کے سوال اور نوٹس)';
+  }
+
+  @override
+  String get featSummaries => 'خلاصے، کرنے کے کام اور نوٹس کے انداز';
+
+  @override
+  String featFiles(int count) {
+    return 'ہر ریکارڈنگ میں $count تصاویر یا فائلیں';
+  }
+
+  @override
+  String get featBackupText => 'ٹرانسکرپٹس، خلاصوں اور نوٹس کا کلاؤڈ بیک اپ';
+
+  @override
+  String get featBackupAll => 'آڈیو سمیت کلاؤڈ بیک اپ';
+
+  @override
+  String get featBeta => 'نئے فیچرز سب سے پہلے';
+
+  @override
+  String planRenews(String date) {
+    return '$date کو تجدید یا ختم ہوگا';
+  }
+
+  @override
+  String get planUnknown =>
+      'آپ کا پلان لوڈ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔';
+
+  @override
+  String usageTranscriptions(int used, int limit) {
+    return 'ٹرانسکرپشنز: $limit میں سے $used';
+  }
+
+  @override
+  String usageMinutes(int used, String limit) {
+    return 'ٹرانسکرپشن منٹ: $limit میں سے $used';
+  }
+
+  @override
+  String usageMessages(int used, String limit) {
+    return 'AI پیغامات: $limit میں سے $used';
+  }
+
+  @override
+  String get limitTranscriptions =>
+      'آپ اس مہینے کی ٹرانسکرپشنز استعمال کر چکے ہیں۔';
+
+  @override
+  String get limitMinutes =>
+      'آپ اس مہینے کے ٹرانسکرپشن منٹ استعمال کر چکے ہیں۔';
+
+  @override
+  String get limitLength => 'یہ ریکارڈنگ آپ کے پلان کی حد سے لمبی ہے۔';
+
+  @override
+  String get limitMessages => 'آپ اس مہینے کے AI پیغامات استعمال کر چکے ہیں۔';
+
+  @override
+  String get limitFiles => 'آپ کا پلان ہر ریکارڈنگ میں کم فائلیں پڑھتا ہے۔';
+
+  @override
+  String get limitBackup => 'کلاؤڈ بیک اپ پرو اور الٹرا کے ساتھ ملتا ہے۔';
+
+  @override
+  String limitUpgrade(String reason) {
+    return '$reason مزید کے لیے پلانز دیکھیں۔';
+  }
+
+  @override
+  String get backupTextOnly =>
+      'ٹرانسکرپٹس اور نوٹس کا بیک اپ ہو رہا ہے۔ آڈیو بیک اپ الٹرا کے ساتھ ملتا ہے۔';
 }

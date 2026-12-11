@@ -12,6 +12,7 @@ import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Ask questions about your recordings and get answers as they arrive.
@@ -147,6 +148,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                         return _ErrorRow(
                           message: chat.error!,
                           onRetry: ref.read(chatProvider.notifier).retry,
+                          planLimited: chat.planLimited,
                         );
                       }
                       final index = count - 1 - (hasError ? i - 1 : i);
@@ -567,10 +569,17 @@ class _ThinkingState extends State<_Thinking>
 }
 
 class _ErrorRow extends StatelessWidget {
-  const new({required this.message, required this.onRetry});
+  const new({
+    required this.message,
+    required this.onRetry,
+    this.planLimited = false,
+  });
 
   final String message;
   final VoidCallback onRetry;
+
+  /// Offers the plans instead of a retry, which would fail the same way.
+  final bool planLimited;
 
   @override
   Widget build(BuildContext context) {
@@ -589,9 +598,13 @@ class _ErrorRow extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: onRetry,
+            onPressed: planLimited
+                ? () => unawaited(context.push('/plans'))
+                : onRetry,
             style: TextButton.styleFrom(foregroundColor: tokens.brand),
-            child: Text(context.l10n.retry),
+            child: Text(
+              planLimited ? context.l10n.seePlans : context.l10n.retry,
+            ),
           ),
         ],
       ),
@@ -649,27 +662,33 @@ class _InputBar extends StatelessWidget {
                 Space.xs,
                 Space.xs,
               ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  spacing: Space.xs,
-                  children: [
-                    for (final a in pending)
-                      InputChip(
-                        visualDensity: VisualDensity.compact,
-                        avatar: Icon(attachmentIcon(a.kind), size: 18),
-                        label: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 160),
-                          child: Text(a.name, overflow: TextOverflow.ellipsis),
+              // Wraps to a new line rather than running past the pill.
+              child: Wrap(
+                spacing: Space.xs,
+                runSpacing: Space.xs,
+                children: [
+                  for (final a in pending)
+                    InputChip(
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      labelPadding: const EdgeInsetsDirectional.only(start: 2),
+                      avatar: Icon(attachmentIcon(a.kind), size: 16),
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 110),
+                        child: Text(
+                          a.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium,
                         ),
-                        onDeleted: () => onRemove(a),
-                        deleteButtonTooltipMessage: l.removeFile,
-                        shape: const StadiumBorder(),
-                        side: BorderSide(color: tokens.cardBorder),
-                        backgroundColor: circle,
                       ),
-                  ],
-                ),
+                      onDeleted: () => onRemove(a),
+                      deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                      deleteButtonTooltipMessage: l.removeFile,
+                      shape: const StadiumBorder(),
+                      side: BorderSide(color: tokens.cardBorder),
+                      backgroundColor: circle,
+                    ),
+                ],
               ),
             ),
           Row(

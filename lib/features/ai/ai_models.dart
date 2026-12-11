@@ -1,3 +1,4 @@
+import 'package:convora/features/billing/plans.dart';
 import 'package:flutter/foundation.dart';
 
 /// Where a recording is in the transcribe → summarize pipeline.
@@ -253,6 +254,19 @@ final class AiServerFailure extends AiFailure {
 
   /// The backend's error code, such as `ai_failed`, when it sent one.
   final String? code;
+}
+
+/// A request went past what the user's plan allows this month.
+final class AiPlanLimit extends AiFailure {
+  const new(this.limit, {this.plan = Plan.free});
+
+  final PlanLimitKind limit;
+
+  /// The plan the server says the user is on.
+  final Plan plan;
+
+  @override
+  String get message => 'This is past what your plan allows this month.';
 }
 
 /// A stretch of the recording and the words spoken in it, from the

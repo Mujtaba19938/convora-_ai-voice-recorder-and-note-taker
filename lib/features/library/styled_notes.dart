@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -11,6 +12,7 @@ import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// [style]'s name for the user, e.g. "Meeting minutes".
@@ -65,6 +67,7 @@ class NoteMaker extends Notifier<Set<String>> {
             files: await aiFiles(
               recording.attachments,
               ref.read(attachmentFilesProvider),
+              limit: ref.read(attachmentLimitProvider),
             ),
           );
       if (!ref.mounted) return;
@@ -99,10 +102,21 @@ class _StyledNotesBodyState extends ConsumerState<StyledNotesBody> {
   Future<void> _make() async {
     final l = context.l10n;
     final toast = Toaster.of(context);
+    final router = GoRouter.of(context);
     try {
       await ref
           .read(noteMakerProvider.notifier)
           .make(widget.recording.id, _style);
+    } on AiPlanLimit catch (e) {
+      unawaited(ref.read(planProvider.notifier).refresh());
+      unawaited(
+        toast.show(
+          e.localized(l),
+          kind: ToastKind.info,
+          actionLabel: l.seePlans,
+          onAction: () => unawaited(router.push('/plans')),
+        ),
+      );
     } on AiFailure catch (e) {
       unawaited(toast.show(e.localized(l), kind: ToastKind.error));
     }
