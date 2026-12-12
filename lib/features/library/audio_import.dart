@@ -207,27 +207,43 @@ class AudioImporter {
   Future<ImportResult> import(SharedFile file) async {
     final ext = importExtension(file);
     if (ext == null) return const ImportUnsupported();
-    final store = _ref.read(recordingsStoreProvider);
-    final String path;
-    try {
-      path = await store.importedAudioPath(ext);
-      await store.copyAudio(file.path, path);
-    } on Object catch (e, st) {
-      debugPrint('Importing ${file.path} failed: $e\n$st');
-      return const ImportFailed();
-    }
-    final length = await _ref.read(audioProbeProvider).duration(path);
     final now = _ref.read(clockProvider)();
     final l = _ref.read(l10nProvider);
     // Date names are bundled; load them in case nothing has yet.
     await initializeDateFormatting(l.localeName);
+    return await importAudio(
+      source: file.path,
+      ext: ext,
+      name: voiceNoteName(l, now),
+      at: now,
+    );
+  }
+
+  /// Copies the audio at [source] into the library as a recording called
+  /// [name], made at [at], and transcribes it when auto-process is on.
+  Future<ImportResult> importAudio({
+    required String source,
+    required String ext,
+    required String name,
+    required DateTime at,
+  }) async {
+    final store = _ref.read(recordingsStoreProvider);
+    final String path;
+    try {
+      path = await store.importedAudioPath(ext);
+      await store.copyAudio(source, path);
+    } on Object catch (e, st) {
+      debugPrint('Importing $source failed: $e\n$st');
+      return const ImportFailed();
+    }
+    final length = await _ref.read(audioProbeProvider).duration(path);
     final id = _ref
         .read(recordingsProvider.notifier)
         .add(
-          name: voiceNoteName(l, now),
+          name: name,
           duration: length ?? Duration.zero,
           filePath: path,
-          at: now,
+          at: at,
         );
     if (_ref.read(settingsProvider).autoProcess) {
       unawaited(_ref.read(aiProcessorProvider.notifier).process(id));

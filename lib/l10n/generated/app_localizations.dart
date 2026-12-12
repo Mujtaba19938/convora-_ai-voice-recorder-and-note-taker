@@ -1813,6 +1813,12 @@ abstract class AppLocalizations {
   /// **'Convora can\'t open that file. Share an audio file or voice note.'**
   String get unsupportedAudio;
 
+  /// No description provided for @widgetRecordingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Recording from the widget added. Transcribing…} other{{count} recordings from the widget added. Transcribing…}}'**
+  String widgetRecordingsSaved(int count);
+
   /// No description provided for @importFailed.
   ///
   /// In en, this message translates to:

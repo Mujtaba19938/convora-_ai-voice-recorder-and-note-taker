@@ -446,6 +446,14 @@
   },
   "importedVoiceNote": "Voice note added. Transcribing…",
   "unsupportedAudio": "Convora can't open that file. Share an audio file or voice note.",
+  "widgetRecordingsSaved": "{count, plural, =1{Recording from the widget added. Transcribing…} other{{count} recordings from the widget added. Transcribing…}}",
+  "@widgetRecordingsSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importFailed": "Couldn't add that voice note.",
   "showOriginal": "Original",
   "showConverted": "Converted",

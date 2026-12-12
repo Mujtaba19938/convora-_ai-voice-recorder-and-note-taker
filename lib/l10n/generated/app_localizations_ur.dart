@@ -949,6 +949,17 @@ class AppLocalizationsUr extends AppLocalizations {
       'Convora یہ فائل نہیں کھول سکتا۔ کوئی آڈیو فائل یا وائس نوٹ شیئر کریں۔';
 
   @override
+  String widgetRecordingsSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ویجیٹ کی $count ریکارڈنگز شامل ہو گئیں۔ ٹرانسکرائب ہو رہی ہیں…',
+      one: 'ویجیٹ کی ریکارڈنگ شامل ہو گئی۔ ٹرانسکرائب ہو رہی ہے…',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importFailed => 'یہ وائس نوٹ شامل نہیں ہو سکا۔';
 
   @override

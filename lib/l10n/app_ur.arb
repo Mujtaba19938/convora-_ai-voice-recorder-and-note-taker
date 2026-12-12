@@ -286,6 +286,7 @@
   "voiceNoteName": "وائس نوٹ · {date}",
   "importedVoiceNote": "وائس نوٹ شامل ہو گیا۔ ٹرانسکرائب ہو رہا ہے…",
   "unsupportedAudio": "Convora یہ فائل نہیں کھول سکتا۔ کوئی آڈیو فائل یا وائس نوٹ شیئر کریں۔",
+  "widgetRecordingsSaved": "{count, plural, =1{ویجیٹ کی ریکارڈنگ شامل ہو گئی۔ ٹرانسکرائب ہو رہی ہے…} other{ویجیٹ کی {count} ریکارڈنگز شامل ہو گئیں۔ ٹرانسکرائب ہو رہی ہیں…}}",
   "importFailed": "یہ وائس نوٹ شامل نہیں ہو سکا۔",
   "showOriginal": "اصل",
   "showConverted": "تبدیل شدہ",

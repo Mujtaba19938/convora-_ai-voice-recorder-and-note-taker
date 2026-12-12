@@ -962,6 +962,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Convora can\'t open that file. Share an audio file or voice note.';
 
   @override
+  String widgetRecordingsSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recordings from the widget added. Transcribing…',
+      one: 'Recording from the widget added. Transcribing…',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importFailed => 'Couldn\'t add that voice note.';
 
   @override

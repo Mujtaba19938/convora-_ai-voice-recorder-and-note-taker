@@ -951,6 +951,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يمكن لـ Convora فتح هذا الملف. شارك ملفًا صوتيًا أو رسالة صوتية.';
 
   @override
+  String widgetRecordingsSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تمت إضافة $count تسجيل من الأداة. جارٍ النسخ…',
+      few: 'تمت إضافة $count تسجيلات من الأداة. جارٍ النسخ…',
+      two: 'تمت إضافة تسجيلين من الأداة. جارٍ النسخ…',
+      one: 'تمت إضافة تسجيل من الأداة. جارٍ النسخ…',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importFailed => 'تعذّرت إضافة هذه الرسالة الصوتية.';
 
   @override

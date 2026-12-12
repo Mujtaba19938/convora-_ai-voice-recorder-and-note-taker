@@ -11,6 +11,7 @@ import 'package:convora/features/library/audio_import.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/widget_recordings.dart';
 import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
@@ -82,6 +83,7 @@ class Fakes {
   final cloud = FakeCloudSync();
   final inbox = FakeShareInbox();
   final probe = FakeAudioProbe();
+  final widgetInbox = FakeWidgetRecordingsInbox();
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
   final reminders = FakeReminderScheduler();
@@ -120,6 +122,7 @@ class Fakes {
     cloudSyncProvider.overrideWithValue(cloud),
     shareInboxProvider.overrideWithValue(inbox),
     audioProbeProvider.overrideWithValue(probe),
+    widgetRecordingsInboxProvider.overrideWithValue(widgetInbox),
     backgroundServiceProvider.overrideWithValue(background),
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
     reminderSchedulerProvider.overrideWithValue(reminders),
