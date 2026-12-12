@@ -3360,6 +3360,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-source licences'**
   String get licenses;
+
+  /// No description provided for @phoneAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone audio'**
+  String get phoneAudio;
+
+  /// No description provided for @phoneAudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record phone audio too?'**
+  String get phoneAudioTitle;
+
+  /// No description provided for @phoneAudioBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.'**
+  String get phoneAudioBody;
+
+  /// No description provided for @phoneAudioCallsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.'**
+  String get phoneAudioCallsNote;
+
+  /// No description provided for @phoneAudioRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording will start over. What has been recorded so far will be discarded.'**
+  String get phoneAudioRestart;
+
+  /// No description provided for @phoneAudioOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record only your mic?'**
+  String get phoneAudioOffTitle;
+
+  /// No description provided for @phoneAudioTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get phoneAudioTurnOn;
+
+  /// No description provided for @phoneAudioTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get phoneAudioTurnOff;
+
+  /// No description provided for @phoneAudioDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording your mic only'**
+  String get phoneAudioDeclined;
+
+  /// No description provided for @phoneAudioOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording phone audio and your mic'**
+  String get phoneAudioOn;
 }
 
 class _AppLocalizationsDelegate

@@ -1909,4 +1909,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get licenses => 'تراخيص المصادر المفتوحة';
+
+  @override
+  String get phoneAudio => 'صوت الهاتف';
+
+  @override
+  String get phoneAudioTitle => 'تسجيل صوت الهاتف أيضًا؟';
+
+  @override
+  String get phoneAudioBody =>
+      'سيسجّل Convora ما يشغّله هاتفك، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، مع الميكروفون. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
+
+  @override
+  String get phoneAudioCallsNote =>
+      'المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لا يسمع Convora فيها إلا ميكروفونك. شغّل مكبّر الصوت في المكالمة.';
+
+  @override
+  String get phoneAudioRestart =>
+      'سيبدأ التسجيل من جديد. وسيتم تجاهل ما سُجّل حتى الآن.';
+
+  @override
+  String get phoneAudioOffTitle => 'تسجيل الميكروفون فقط؟';
+
+  @override
+  String get phoneAudioTurnOn => 'تشغيل';
+
+  @override
+  String get phoneAudioTurnOff => 'إيقاف';
+
+  @override
+  String get phoneAudioDeclined => 'يُسجَّل الميكروفون فقط';
+
+  @override
+  String get phoneAudioOn => 'يُسجَّل صوت الهاتف والميكروفون';
 }

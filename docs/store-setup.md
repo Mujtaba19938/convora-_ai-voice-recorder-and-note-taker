@@ -54,7 +54,10 @@ browser to check before you give them to Google.
 - **Data safety:** copy the answers from `docs/play-data-safety.md`.
 - **Data deletion:** the account-deletion link above.
 - **Foreground service:** Microphone. Say it keeps recording when the screen
-  is locked, and add a short screen recording of that.
+  is locked, and add a short screen recording of that. Also tick **Media
+  projection**: the "Phone audio" switch on the recorder records what the
+  phone plays, after the user taps Android's "Start now". Show that in the
+  video too.
 - **AI-generated content:** yes. Users can report AI content with the
   Report button under each answer, summary and note.
 

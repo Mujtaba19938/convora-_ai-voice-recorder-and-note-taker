@@ -1913,4 +1913,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licenses => 'Open-source licences';
+
+  @override
+  String get phoneAudio => 'Phone audio';
+
+  @override
+  String get phoneAudioTitle => 'Record phone audio too?';
+
+  @override
+  String get phoneAudioBody =>
+      'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.';
+
+  @override
+  String get phoneAudioCallsNote =>
+      'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.';
+
+  @override
+  String get phoneAudioRestart =>
+      'Recording will start over. What has been recorded so far will be discarded.';
+
+  @override
+  String get phoneAudioOffTitle => 'Record only your mic?';
+
+  @override
+  String get phoneAudioTurnOn => 'Turn on';
+
+  @override
+  String get phoneAudioTurnOff => 'Turn off';
+
+  @override
+  String get phoneAudioDeclined => 'Recording your mic only';
+
+  @override
+  String get phoneAudioOn => 'Recording phone audio and your mic';
 }

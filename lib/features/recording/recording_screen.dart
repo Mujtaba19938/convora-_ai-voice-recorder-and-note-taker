@@ -3,12 +3,15 @@ import 'dart:ui';
 
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/consent_notice.dart';
+import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
@@ -176,10 +179,71 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     }
   }
 
+  /// Turns "Phone audio" on or off, explaining it first when turning on.
+  Future<void> _togglePhoneAudio() async {
+    final enable = !ref.read(settingsProvider).phoneAudio;
+    final state = ref.read(recordingControllerProvider);
+    // A few seconds in, starting over loses little; past that, say so.
+    final startsOver =
+        state.isActive &&
+        (state.elapsed >= const Duration(seconds: 5) || state.marks.isNotEmpty);
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(enable ? l.phoneAudioTitle : l.phoneAudioOffTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (enable) ...[
+              Text(l.phoneAudioBody),
+              const SizedBox(height: Space.md),
+              Text(l.phoneAudioCallsNote),
+            ],
+            if (startsOver) ...[
+              if (enable) const SizedBox(height: Space.md),
+              Text(l.phoneAudioRestart),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(enable ? l.phoneAudioTurnOn : l.phoneAudioTurnOff),
+          ),
+        ],
+      ),
+    );
+    if ((ok ?? false) && mounted) {
+      await _controller.setPhoneAudio(enabled: enable);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final state = ref.watch(recordingControllerProvider);
+    final phoneAudioOn = ref.watch(
+      settingsProvider.select((s) => s.phoneAudio),
+    );
+    final phoneAudioOffered =
+        ref.watch(phoneAudioSupportedProvider).value ?? false;
+    ref.listen(
+      recordingControllerProvider.select((s) => s.phoneAudioDeclined),
+      (was, declined) {
+        if (declined && !(was ?? false)) {
+          final toaster = Toaster.maybeOf(context);
+          if (toaster != null) {
+            unawaited(toaster.show(context.l10n.phoneAudioDeclined));
+          }
+        }
+      },
+    );
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final sheetOpen = state.status == RecordingStatus.stopped;
     final showRecorder = state.isActive || sheetOpen;
@@ -202,10 +266,23 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
               ],
             ),
             const SizedBox(height: Space.lg),
-            _MicChip(
-              devices: state.devices,
-              selected: state.device,
-              onSelected: (d) => unawaited(_switchMic(d)),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                _MicChip(
+                  // Phone audio records with the default mic.
+                  devices: state.phoneAudio ? const [] : state.devices,
+                  selected: state.phoneAudio ? null : state.device,
+                  onSelected: (d) => unawaited(_switchMic(d)),
+                ),
+                if (phoneAudioOffered)
+                  _PhoneAudioChip(
+                    on: phoneAudioOn,
+                    onPressed: () => unawaited(_togglePhoneAudio()),
+                  ),
+              ],
             ),
             const SizedBox(height: Space.lg),
             const _Headline(),
@@ -413,6 +490,57 @@ class _MicGate extends StatelessWidget {
             child: Text(context.l10n.notNow),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The "Phone audio" switch: records what the phone plays with the mic.
+class _PhoneAudioChip extends StatelessWidget {
+  const new({required this.on, required this.onPressed});
+
+  final bool on;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final foreground = on ? Colors.white : tokens.ink;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: context.l10n.phoneAudio,
+      hint: on ? context.l10n.phoneAudioOn : null,
+      excludeSemantics: true,
+      child: Material(
+        color: on ? tokens.brand : tokens.surfaceCard,
+        shape: const StadiumBorder(),
+        shadowColor: Colors.black.withValues(alpha: 0.2),
+        elevation: 2,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: kMinTap - 6),
+            padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  on ? Icons.check_rounded : Icons.phone_android_rounded,
+                  size: 16,
+                  color: foreground,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  context.l10n.phoneAudio,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: foreground, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

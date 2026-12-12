@@ -1082,5 +1082,15 @@
   "consentTitle": "Recording other people?",
   "consentBody": "Ask them first. In many places, everyone in a conversation must agree before it’s recorded. You’re responsible for following the law where you are.",
   "consentOk": "Got it",
-  "licenses": "Open-source licences"
+  "licenses": "Open-source licences",
+  "phoneAudio": "Phone audio",
+  "phoneAudioTitle": "Record phone audio too?",
+  "phoneAudioBody": "Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.",
+  "phoneAudioCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.",
+  "phoneAudioRestart": "Recording will start over. What has been recorded so far will be discarded.",
+  "phoneAudioOffTitle": "Record only your mic?",
+  "phoneAudioTurnOn": "Turn on",
+  "phoneAudioTurnOff": "Turn off",
+  "phoneAudioDeclined": "Recording your mic only",
+  "phoneAudioOn": "Recording phone audio and your mic"
 }

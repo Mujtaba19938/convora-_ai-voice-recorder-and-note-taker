@@ -125,6 +125,7 @@ class AppSettings {
     this.folders = const [],
     this.lastSaveFolder,
     this.playbackSpeed = 1,
+    this.phoneAudio = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -182,6 +183,7 @@ class AppSettings {
       final num v when playbackSpeeds.contains(v.toDouble()) => v.toDouble(),
       _ => 1,
     },
+    phoneAudio: (json['phoneAudio'] as bool?) ?? false,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -251,6 +253,9 @@ class AppSettings {
   /// How fast recordings play back; one of [playbackSpeeds].
   final double playbackSpeed;
 
+  /// Whether recordings include what the phone plays (Android 10+).
+  final bool phoneAudio;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -278,6 +283,7 @@ class AppSettings {
     String? lastSaveFolder,
     bool clearLastSaveFolder = false,
     double? playbackSpeed,
+    bool? phoneAudio,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -304,6 +310,7 @@ class AppSettings {
         ? null
         : lastSaveFolder ?? this.lastSaveFolder,
     playbackSpeed: playbackSpeed ?? this.playbackSpeed,
+    phoneAudio: phoneAudio ?? this.phoneAudio,
   );
 
   Map<String, Object?> toJson() => {
@@ -330,6 +337,7 @@ class AppSettings {
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
     'playbackSpeed': playbackSpeed,
+    'phoneAudio': phoneAudio,
   };
 }
 
@@ -369,6 +377,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
       'playbackSpeed': prefs.getDouble('${_prefix}playbackSpeed'),
+      'phoneAudio': prefs.getBool('${_prefix}phoneAudio'),
     });
   }
 
@@ -420,6 +429,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       await prefs.remove('${_prefix}lastSaveFolder');
     }
     await prefs.setDouble('${_prefix}playbackSpeed', settings.playbackSpeed);
+    await prefs.setBool('${_prefix}phoneAudio', settings.phoneAudio);
   }
 }
 
@@ -471,6 +481,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setAudioQuality(AudioQuality quality) =>
       _set(state.copyWith(audioQuality: quality));
+
+  void setPhoneAudio({required bool enabled}) =>
+      _set(state.copyWith(phoneAudio: enabled));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));

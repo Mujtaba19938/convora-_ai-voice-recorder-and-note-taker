@@ -1883,4 +1883,37 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get licenses => 'اوپن سورس لائسنس';
+
+  @override
+  String get phoneAudio => 'فون کی آواز';
+
+  @override
+  String get phoneAudioTitle => 'فون کی آواز بھی ریکارڈ کریں؟';
+
+  @override
+  String get phoneAudioBody =>
+      'Convora آپ کے مائیک کے ساتھ وہ آواز بھی ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
+
+  @override
+  String get phoneAudioCallsNote =>
+      'کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان میں Convora صرف آپ کا مائیک سنتا ہے۔ کال کو اسپیکر پر رکھیں۔';
+
+  @override
+  String get phoneAudioRestart =>
+      'ریکارڈنگ دوبارہ شروع ہوگی۔ اب تک کی ریکارڈنگ ضائع ہو جائے گی۔';
+
+  @override
+  String get phoneAudioOffTitle => 'صرف مائیک ریکارڈ کریں؟';
+
+  @override
+  String get phoneAudioTurnOn => 'آن کریں';
+
+  @override
+  String get phoneAudioTurnOff => 'آف کریں';
+
+  @override
+  String get phoneAudioDeclined => 'صرف آپ کا مائیک ریکارڈ ہو رہا ہے';
+
+  @override
+  String get phoneAudioOn => 'فون کی آواز اور آپ کا مائیک ریکارڈ ہو رہے ہیں';
 }

@@ -121,7 +121,7 @@ class RecordPluginRecorderService implements RecorderService {
     MicDevice? device,
     AudioQuality quality = AudioQuality.standard,
   }) async {
-    final path = await _newRecordingPath();
+    final path = await newRecordingPath();
     final config = RecordConfig(
       encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
       numChannels: 1,
@@ -156,15 +156,16 @@ class RecordPluginRecorderService implements RecorderService {
       .map((a) => levelFromDbfs(a.current));
 
   Future<void> dispose() => _recorder.dispose();
+}
 
-  static Future<String> _newRecordingPath() async {
-    final stamp = DateTime.now().millisecondsSinceEpoch;
-    if (kIsWeb) return 'recording_$stamp.webm'; // ignored by the web recorder
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory('${docs.path}/recordings');
-    await dir.create(recursive: true);
-    return '${dir.path}/recording_$stamp.m4a';
-  }
+/// A new file path in the recordings folder, named after this moment.
+Future<String> newRecordingPath() async {
+  final stamp = DateTime.now().millisecondsSinceEpoch;
+  if (kIsWeb) return 'recording_$stamp.webm'; // ignored by the web recorder
+  final docs = await getApplicationDocumentsDirectory();
+  final dir = Directory('${docs.path}/recordings');
+  await dir.create(recursive: true);
+  return '${dir.path}/recording_$stamp.m4a';
 }
 
 /// Fake recorder for tests: levels are emitted by the test via [emit], or

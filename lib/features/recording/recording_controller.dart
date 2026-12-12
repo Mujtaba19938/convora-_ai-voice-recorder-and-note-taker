@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/features/background/background_work.dart';
 
+import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -29,6 +30,8 @@ class RecordingState {
     this.device,
     this.errorMessage,
     this.marks = const [],
+    this.phoneAudio = false,
+    this.phoneAudioDeclined = false,
   });
 
   final RecordingStatus status;
@@ -47,6 +50,13 @@ class RecordingState {
   /// Moments marked so far, as times into the recording.
   final List<Duration> marks;
 
+  /// Whether this recording includes what the phone plays.
+  final bool phoneAudio;
+
+  /// Whether the user just turned down Android's screen for phone audio, so
+  /// only the mic is being recorded.
+  final bool phoneAudioDeclined;
+
   static const int maxLevels = 240;
 
   bool get isRecording => status == RecordingStatus.recording;
@@ -61,6 +71,8 @@ class RecordingState {
     MicDevice? device,
     String? errorMessage,
     List<Duration>? marks,
+    bool? phoneAudio,
+    bool? phoneAudioDeclined,
   }) {
     return RecordingState(
       status: status ?? this.status,
@@ -70,6 +82,8 @@ class RecordingState {
       device: device ?? this.device,
       errorMessage: errorMessage ?? this.errorMessage,
       marks: marks ?? this.marks,
+      phoneAudio: phoneAudio ?? this.phoneAudio,
+      phoneAudioDeclined: phoneAudioDeclined ?? this.phoneAudioDeclined,
     );
   }
 }
@@ -88,6 +102,9 @@ class RecordingController extends Notifier<RecordingState> {
   DateTime? _resumedAt;
   late RecorderService _service;
 
+  /// The recorder in use: [_service], or the phone-audio recorder.
+  late RecorderService _active;
+
   /// Whether the recorder holds an open file (started and not yet finished).
   bool _recorderOpen = false;
 
@@ -96,6 +113,7 @@ class RecordingController extends Notifier<RecordingState> {
   @override
   RecordingState build() {
     _service = ref.watch(recorderServiceProvider);
+    _active = _service;
     // Keeps the app alive with the phone locked while a recording runs.
     final keeper = ref.read(backgroundKeeperProvider.notifier);
     listenSelf((_, next) => keeper.track(next));
@@ -104,7 +122,7 @@ class RecordingController extends Notifier<RecordingState> {
       scheduleMicrotask(() => keeper.track(null));
       unawaited(_sub?.cancel());
       // Leaving the screen without saving must not leave the mic running.
-      if (_recorderOpen) unawaited(_service.cancel());
+      if (_recorderOpen) unawaited(_active.cancel());
     });
     return const RecordingState();
   }
@@ -143,18 +161,48 @@ class RecordingController extends Notifier<RecordingState> {
       // Device listing is optional; the default mic still works.
     }
 
+    final settings = ref.read(settingsProvider);
+    var phoneAudio = false;
+    var declined = false;
     try {
-      await _service.start(
-        device: state.device,
-        quality: ref.read(settingsProvider).audioQuality,
-      );
+      if (settings.phoneAudio) {
+        final phone = ref.read(phoneAudioRecorderProvider);
+        if (await phone.isSupported()) {
+          try {
+            await phone.start(quality: settings.audioQuality);
+            _active = phone;
+            phoneAudio = true;
+          } on PhoneAudioDeclined {
+            // Recording goes ahead with the mic; the switch turns off.
+            declined = true;
+            if (ref.mounted) {
+              ref.read(settingsProvider.notifier).setPhoneAudio(enabled: false);
+            }
+          } on Object {
+            // Capture couldn't start (another app holds it, say): the mic
+            // alone is better than no recording.
+            declined = true;
+          }
+        }
+        if (!ref.mounted) {
+          if (phoneAudio) unawaited(_active.cancel());
+          return;
+        }
+      }
+      if (!phoneAudio) {
+        _active = _service;
+        await _service.start(
+          device: state.device,
+          quality: settings.audioQuality,
+        );
+      }
     } on Object catch (e) {
       if (ref.mounted) _fail(ref.read(l10nProvider).recErrStart('$e'));
       return;
     }
     if (!ref.mounted) {
       // The screen closed while the recorder was starting.
-      unawaited(_service.cancel());
+      unawaited(_active.cancel());
       return;
     }
     _recorderOpen = true;
@@ -163,8 +211,19 @@ class RecordingController extends Notifier<RecordingState> {
       status: RecordingStatus.recording,
       devices: state.devices,
       device: state.device,
+      phoneAudio: phoneAudio,
+      phoneAudioDeclined: declined,
     );
     _listen();
+  }
+
+  /// Turns "Phone audio" on or off. A recording under way starts over, as
+  /// the two sources can't be joined into one file mid-way.
+  Future<void> setPhoneAudio({required bool enabled}) async {
+    ref.read(settingsProvider.notifier).setPhoneAudio(enabled: enabled);
+    if (!state.isActive && state.status != RecordingStatus.error) return;
+    discard();
+    await start();
   }
 
   Future<void> openSettings() => _service.openSettings();
@@ -202,7 +261,7 @@ class RecordingController extends Notifier<RecordingState> {
       status: RecordingStatus.paused,
       elapsed: _accumulated,
     );
-    unawaited(_guard(_service.pause));
+    unawaited(_guard(_active.pause));
   }
 
   void resume() {
@@ -210,7 +269,7 @@ class RecordingController extends Notifier<RecordingState> {
     _resumedAt = _now();
     state = state.copyWith(status: RecordingStatus.recording);
     _listen();
-    unawaited(_guard(_service.resume));
+    unawaited(_guard(_active.resume));
   }
 
   void togglePause() => state.isRecording ? pause() : resume();
@@ -240,7 +299,7 @@ class RecordingController extends Notifier<RecordingState> {
     String? path;
     try {
       _recorderOpen = false;
-      path = await _service.stop();
+      path = await _active.stop();
     } on Object catch (e) {
       if (ref.mounted) _fail(ref.read(l10nProvider).recErrSave('$e'));
     }
@@ -256,12 +315,13 @@ class RecordingController extends Notifier<RecordingState> {
     _resumedAt = null;
     _accumulated = Duration.zero;
     state = RecordingState(devices: state.devices, device: state.device);
-    if (wasOpen) unawaited(_guard(_service.cancel));
+    final recorder = _active;
+    if (wasOpen) unawaited(_guard(recorder.cancel));
   }
 
   void _listen() {
     _resumedAt ??= _now();
-    _sub = _service.levels.listen(_onLevel);
+    _sub = _active.levels.listen(_onLevel);
   }
 
   void _onLevel(double level) {

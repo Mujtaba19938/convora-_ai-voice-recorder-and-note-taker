@@ -13,6 +13,7 @@ import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/widget_recordings.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminders.dart';
@@ -34,6 +35,8 @@ export 'package:convora/features/library/audio_import.dart'
 export 'package:convora/features/library/cloud_sync.dart' show FakeCloudSync;
 export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
+export 'package:convora/features/recording/phone_audio.dart'
+    show FakePhoneAudioRecorder;
 export 'package:convora/features/recording/recorder_service.dart'
     show FakeRecorderService, MicDevice, MicPermission;
 export 'package:convora/features/reminders/manual_todos.dart'
@@ -84,6 +87,9 @@ class Fakes {
   final inbox = FakeShareInbox();
   final probe = FakeAudioProbe();
   final widgetInbox = FakeWidgetRecordingsInbox();
+
+  /// Not offered unless a test turns it on.
+  final phoneAudio = FakePhoneAudioRecorder(supported: false);
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
   final reminders = FakeReminderScheduler();
@@ -123,6 +129,7 @@ class Fakes {
     shareInboxProvider.overrideWithValue(inbox),
     audioProbeProvider.overrideWithValue(probe),
     widgetRecordingsInboxProvider.overrideWithValue(widgetInbox),
+    phoneAudioRecorderProvider.overrideWithValue(phoneAudio),
     backgroundServiceProvider.overrideWithValue(background),
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
     reminderSchedulerProvider.overrideWithValue(reminders),

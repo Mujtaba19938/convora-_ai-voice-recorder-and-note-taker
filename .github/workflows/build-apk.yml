@@ -120,6 +120,16 @@ jobs:
           test -f android/app/src/main/res/layout/record_widget.xml
           ls android/app/src/main/kotlin/com/convora/convora/
 
+      # "Phone audio" on the recorder: what the phone plays, mixed with the
+      # mic, through Android's playback capture (MediaProjection consent).
+      - name: Add phone-audio recording
+        run: |
+          python3 tool/android_phone_audio.py android/app
+          manifest=android/app/src/main/AndroidManifest.xml
+          grep -q 'PhoneAudioService' "$manifest"
+          grep -q 'FOREGROUND_SERVICE_MEDIA_PROJECTION' "$manifest"
+          grep -rq 'PhoneAudioChannel.attach' android/app/src/main/kotlin
+
       # permission_handler_android needs compileSdk 37; Flutter's template
       # still uses 36. This only affects the SDK compiled against, not which
       # devices the app supports (minSdk/targetSdk are unchanged).
