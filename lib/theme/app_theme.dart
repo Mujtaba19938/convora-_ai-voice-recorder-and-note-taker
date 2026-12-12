@@ -88,6 +88,14 @@ abstract final class AppTheme {
             ),
           )
           .apply(fontFamily: fontFamily),
+      // Material's off switch draws its thumb and border in `outline`,
+      // which in the dark scheme nearly matches the cards; use the muted
+      // ink instead so an off switch is still plainly a switch.
+      switchTheme: SwitchThemeData(
+        thumbColor: _offOnly(scheme.onSurfaceVariant),
+        trackOutlineColor: _offOnly(scheme.onSurfaceVariant),
+        trackColor: _offOnly(tokens.isDark ? Palette.night800 : null),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: tokens.surfaceMuted,
@@ -102,6 +110,17 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// [color] for an enabled switch that is off; Material's default
+  /// otherwise (null).
+  static WidgetStateProperty<Color?> _offOnly(Color? color) =>
+      WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : color,
+      );
 
   /// [theme] for Arabic-script languages: no letter tracking, which pulls
   /// joined letters apart, and default line height for their taller marks.
