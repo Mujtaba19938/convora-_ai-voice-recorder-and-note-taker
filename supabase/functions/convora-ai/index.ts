@@ -135,8 +135,13 @@ const firebaseKeys = createRemoteJWKSet(
   ),
 );
 
-/** The Firebase uid of the signed-in caller, or null. */
-async function userId(req: Request): Promise<string | null> {
+/**
+ * The signed-in caller: their Firebase uid, and their email address when
+ * Google (or a confirmed email link) has verified it, else null.
+ */
+type Caller = { uid: string; email: string | null };
+
+async function caller(req: Request): Promise<Caller | null> {
   const projectId = Deno.env.get("FIREBASE_PROJECT_ID") ||
     DEFAULT_FIREBASE_PROJECT;
   const token = req.headers.get("x-user-token");
@@ -153,9 +158,16 @@ async function userId(req: Request): Promise<string | null> {
       ?.sign_in_provider;
     if (provider === "anonymous") return null;
     // Firebase uids are at most 128 chars; keep them path-safe.
-    return typeof sub === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(sub)
-      ? sub
+    if (typeof sub !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(sub)) {
+      return null;
+    }
+    // An email only counts once it's verified: anyone can type any address
+    // into an email-and-password sign-up.
+    const email = payload.email_verified === true &&
+        typeof payload.email === "string"
+      ? payload.email.trim().toLowerCase()
       : null;
+    return { uid: sub, email };
   } catch {
     return null;
   }
@@ -201,10 +213,6 @@ const PLAN_LIMITS: Record<Plan, Limits> = {
   },
 };
 const PLAN_RANK: Record<Plan, number> = { free: 0, pro: 1, ultra: 2 };
-// Testers: every account that uses the app before this date (when only
-// testers have it) gets Ultra free for three months from its first visit.
-const TESTER_CUTOFF = Date.parse("2027-02-28T00:00:00Z");
-const TESTER_DAYS = 92;
 // A renewal's webhook can land a little after the old period ends.
 const RENEWAL_SLACK_MS = 2 * 60 * 60 * 1000;
 
@@ -222,22 +230,30 @@ function monthStart(): string {
 }
 
 /**
- * The caller's plan (the better of a live purchase and a hand-given plan)
- * and this month's use. Null when the database can't be reached: the
+ * The caller's plan (the best of a live purchase, a plan given by hand to
+ * their account and one given to their verified email address in
+ * email_plans) and this month's use. Null when the database can't be reached: the
  * caller then lets the request through, as the rate limits do.
  */
-async function account(uid: string): Promise<Account | null> {
+async function account(
+  uid: string,
+  email: string | null = null,
+): Promise<Account | null> {
   const db = admin();
   if (!db) return null;
-  const [ent, over, use] = await Promise.all([
+  const [ent, over, use, byEmail] = await Promise.all([
     db.from("entitlements").select("plan, expires_at").eq("user_id", uid)
       .maybeSingle(),
     db.from("plan_overrides").select("plan, until").eq("user_id", uid)
       .maybeSingle(),
     db.from("usage").select("transcriptions, minutes, messages")
       .eq("user_id", uid).eq("month", monthStart()).maybeSingle(),
+    email
+      ? db.from("email_plans").select("plan, until").eq("email", email)
+        .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  if (ent.error || over.error || use.error) {
+  if (ent.error || over.error || use.error || byEmail.error) {
     console.error("plan lookup failed");
     return null;
   }
@@ -253,24 +269,21 @@ async function account(uid: string): Promise<Account | null> {
     plan = e.plan;
     expiresAt = e.expires_at;
   }
-  let o = over.data;
-  if (!o && now < TESTER_CUTOFF) {
-    o = {
-      plan: "ultra",
-      until: new Date(now + TESTER_DAYS * 86_400_000).toISOString(),
-    };
-    const { error } = await db.from("plan_overrides").upsert(
-      { user_id: uid, ...o, note: "tester" },
-      { onConflict: "user_id", ignoreDuplicates: true },
-    );
-    if (error) console.error(`tester grant failed: ${error.code}`);
-  }
+  const o = over.data;
   if (
     o && isPlan(o.plan) && Date.parse(o.until) > now &&
     PLAN_RANK[o.plan] > PLAN_RANK[plan]
   ) {
     plan = o.plan;
     expiresAt = o.until;
+  }
+  const m = byEmail.data;
+  if (
+    m && isPlan(m.plan) && (m.until == null || Date.parse(m.until) > now) &&
+    PLAN_RANK[m.plan] > PLAN_RANK[plan]
+  ) {
+    plan = m.plan;
+    expiresAt = m.until;
   }
   const u = use.data;
   return {
@@ -340,8 +353,8 @@ function filesGate(acct: Account | null, files: unknown): Response | null {
     : null;
 }
 
-async function planInfo(uid: string): Promise<Response> {
-  const acct = await account(uid);
+async function planInfo(uid: string, email: string | null): Promise<Response> {
+  const acct = await account(uid, email);
   if (!acct) return fail(503, "not_configured", "Plans aren't available right now.");
   return json({
     plan: acct.plan,
@@ -522,13 +535,17 @@ async function syncList(uid: string): Promise<Response> {
   });
 }
 
-async function syncPut(req: Request, uid: string): Promise<Response> {
+async function syncPut(
+  req: Request,
+  uid: string,
+  email: string | null,
+): Promise<Response> {
   const db = admin();
   if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
   // Free has no backup; Pro backs up everything but the audio. Restoring
   // and deleting stay open on every plan, so nobody is locked out of what
   // they backed up before.
-  const acct = await account(uid);
+  const acct = await account(uid, email);
   const backup = acct ? PLAN_LIMITS[acct.plan].backup : "all";
   if (acct && backup === "none") return planLimit("backup", acct.plan);
   const declared = Number(req.headers.get("content-length") ?? "0");
@@ -727,7 +744,11 @@ async function report(req: Request, uid: string): Promise<Response> {
   return json({ ok: true });
 }
 
-async function transcribe(req: Request, uid: string): Promise<Response> {
+async function transcribe(
+  req: Request,
+  uid: string,
+  email: string | null,
+): Promise<Response> {
   const groqKey = Deno.env.get("GROQ_API_KEY");
   if (!groqKey) {
     return fail(503, "not_configured", "Transcription isn't set up yet.");
@@ -760,7 +781,7 @@ async function transcribe(req: Request, uid: string): Promise<Response> {
   if (audio.size > MAX_AUDIO_BYTES) {
     return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
   }
-  const acct = await account(uid);
+  const acct = await account(uid, email);
   if (acct) {
     const limits = PLAN_LIMITS[acct.plan];
     if (declaredSec > limits.maxMinutes * 60) {
@@ -1247,7 +1268,11 @@ const NOTES_PROMPT =
   "\"tomorrow\" or \"Friday\" against the date the recording was made " +
   "(given below) and write the date. Write in the language the speaker used.";
 
-async function notes(req: Request, uid: string): Promise<Response> {
+async function notes(
+  req: Request,
+  uid: string,
+  email: string | null,
+): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return fail(503, "not_configured", "Notes aren't set up yet.");
 
@@ -1276,7 +1301,7 @@ async function notes(req: Request, uid: string): Promise<Response> {
   }
   const files = fileBlocks(body.files);
   if (typeof files === "string") return fail(400, "bad_request", files);
-  const acct = await account(uid);
+  const acct = await account(uid, email);
   const gated = messageGate(acct) ?? filesGate(acct, body.files);
   if (gated) return gated;
 
@@ -1547,7 +1572,11 @@ function parseChat(body: Record<string, unknown>):
  * Answers a question about the user's recordings, streamed as NDJSON:
  * `{"t": text}` lines, then `{"done": true}` or `{"error": {...}}`.
  */
-async function chat(req: Request, uid: string): Promise<Response> {
+async function chat(
+  req: Request,
+  uid: string,
+  email: string | null,
+): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return fail(503, "not_configured", "Chat isn't set up yet.");
 
@@ -1561,7 +1590,7 @@ async function chat(req: Request, uid: string): Promise<Response> {
   if (typeof parsed === "string") return fail(400, "bad_request", parsed);
   const files = parsed.focused ? fileBlocks(body.files) : [];
   if (typeof files === "string") return fail(400, "bad_request", files);
-  const acct = await account(uid);
+  const acct = await account(uid, email);
   const gated = messageGate(acct) ??
     (parsed.focused ? filesGate(acct, body.files) : null);
   if (gated) return gated;
@@ -1746,30 +1775,31 @@ Deno.serve(async (req) => {
     return (await rateLimit(null, route, ip)) ??
       fail(401, "unauthorized", "Missing or wrong app key.");
   }
-  const uid = await userId(req);
-  if (!uid) {
+  const who = await caller(req);
+  if (!who) {
     return (await rateLimit(null, route, ip)) ??
       fail(401, "signed_out", "Please sign in again.");
   }
+  const { uid, email } = who;
   const limited = await rateLimit(uid, route, ip);
   if (limited) return limited;
 
   try {
     switch (route) {
       case "transcribe":
-        return await transcribe(req, uid);
+        return await transcribe(req, uid, email);
       case "summarize":
         return await summarize(req);
       case "chat":
-        return await chat(req, uid);
+        return await chat(req, uid, email);
       case "rewrite":
         return await rewrite(req);
       case "notes":
-        return await notes(req, uid);
+        return await notes(req, uid, email);
       case "sync-list":
         return await syncList(uid);
       case "sync-put":
-        return await syncPut(req, uid);
+        return await syncPut(req, uid, email);
       case "sync-audio":
         return await syncAudio(req, uid);
       case "sync-delete":
@@ -1777,7 +1807,7 @@ Deno.serve(async (req) => {
       case "sync-purge":
         return await syncPurge(uid);
       case "plan":
-        return await planInfo(uid);
+        return await planInfo(uid, email);
       case "account-delete":
         return await accountDelete(uid);
       case "report":
