@@ -168,17 +168,26 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-      - name: Build release APK
+      # REVENUECAT_KEY is a repository variable (Settings > Secrets and
+      # variables > Actions > Variables): RevenueCat's public goog_ key.
+      # Without it plans can't be bought, and the build still works.
+      # Play takes the app bundle (AAB); the APK is for sideloading.
+      - name: Build release APK and app bundle
         env:
           CONVORA_KEYSTORE_PASSWORD: ${{ secrets.CONVORA_KEYSTORE_PASSWORD }}
+          REVENUECAT_KEY: ${{ vars.REVENUECAT_KEY }}
         run: |
-          flutter build apk --release --build-number ${{ github.run_number }}
+          flutter build apk --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
           cp build/app/outputs/flutter-apk/app-release.apk convora.apk
+          flutter build appbundle --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
+          cp build/app/outputs/bundle/release/app-release.aab convora.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: convora-apk
-          path: convora.apk
+          path: |
+            convora.apk
+            convora.aab
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
@@ -188,7 +197,9 @@ jobs:
           name: Convora ${{ steps.version.outputs.app }} (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: true
-          files: convora.apk
+          files: |
+            convora.apk
+            convora.aab
           body: |
             Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, recording with the phone locked, to-dos with on-time reminders, repeating to-dos, a morning summary and a reminder check, a calendar, search, folders, names and favourites, swipe to delete with undo, tap a line to play it, export to PDF, Word or text, an app lock, pop-up notifications, one-tap recording from a widget, tile or shortcut, playback speed and skip, and marked moments, notes in four styles (meeting minutes, lecture notes, a study guide with flashcards, an email recap), photos and files attached to recordings, Free, Pro and Ultra plans with clear trial and renewal terms, AI labels with a Report button, and a one-time recording consent notice, plus the Privacy Policy and Terms of Use inside the app.
             Signed with the Convora release key: enable "Install unknown apps" to sideload.
