@@ -6,7 +6,7 @@
 /// apps; the Groq and Anthropic keys live only on the server.
 abstract final class AppConfig {
   /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
-  static const appVersion = '1.4.0';
+  static const appVersion = '1.4.1';
 
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
