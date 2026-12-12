@@ -6,7 +6,7 @@
 /// apps; the Groq and Anthropic keys live only on the server.
 abstract final class AppConfig {
   /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
-  static const appVersion = '1.4.1';
+  static const appVersion = '1.5.0';
 
   /// CI's build number (the GitHub run number); 0 for local builds.
   static const buildNumber = int.fromEnvironment('BUILD_NUMBER');
