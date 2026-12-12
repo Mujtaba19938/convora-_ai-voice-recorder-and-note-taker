@@ -472,7 +472,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityStandardDetail =>
-      'نحو 0.5 ميغابايت في الدقيقة. الأفضل للكلام.';
+      'نحو 0.5 ميغابايت في الدقيقة. الأفضل للكلام. حتى ~50 دقيقة للذكاء الاصطناعي.';
 
   @override
   String get qualityHigh => 'عالية';
@@ -1693,7 +1693,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get priceFree => 'مجاني دائمًا';
+  String get priceFree => 'مجاني';
 
   @override
   String trialBadge(int days) {
@@ -1827,4 +1827,73 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get backupTextOnly =>
       'يُنسخ احتياطيًا النص والملاحظات. النسخ الاحتياطي للصوت متاح مع Ultra.';
+
+  @override
+  String get deleteDataFailed =>
+      'تعذّر حذف بياناتك، لذلك أُبقي حسابك. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get deleteKeepsSubscription =>
+      'حذف حسابك لا يلغي اشتراكك. ألغِه أولًا من Google Play حتى لا تُحاسَب مرة أخرى.';
+
+  @override
+  String subscriptionTermsTrial(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يومًا مجانًا',
+      few: '$days أيام مجانًا',
+      two: 'يومان مجانًا',
+      one: 'يوم واحد مجانًا',
+    );
+    return '$_temp0، ثم $price. يتجدد تلقائيًا حتى تلغيه. ألغِه في أي وقت من Google Play قبل انتهاء التجربة بـ24 ساعة على الأقل لتجنّب الدفع.';
+  }
+
+  @override
+  String subscriptionTerms(String price) {
+    return '$price. يتجدد تلقائيًا حتى تلغيه من Google Play.';
+  }
+
+  @override
+  String get lengthNote =>
+      'التسجيلات الأطول من نحو 50 دقيقة بالجودة العادية (25 بالعالية) أكبر من أن تُفرَّغ.';
+
+  @override
+  String get trialReminderTitle => 'تجربتك في Convora تنتهي قريبًا';
+
+  @override
+  String get trialReminderBody =>
+      'تنتهي تجربتك المجانية بعد يومين. ستُحاسَب حينها ما لم تلغِ الاشتراك من Google Play.';
+
+  @override
+  String get aiLabel => 'من إنشاء الذكاء الاصطناعي. قد يخطئ.';
+
+  @override
+  String get reportAi => 'إبلاغ';
+
+  @override
+  String get reportAiTitle => 'الإبلاغ عن هذا المحتوى؟';
+
+  @override
+  String get reportAiBody =>
+      'إذا كتب الذكاء الاصطناعي شيئًا ضارًا أو مسيئًا أو خاطئًا فسنراجعه. يُرسَل النص الذي تبلغ عنه إلى Convora للمراجعة.';
+
+  @override
+  String get reportSent => 'شكرًا. سنراجع الأمر.';
+
+  @override
+  String get reportFailed => 'تعذّر إرسال البلاغ. حاول لاحقًا.';
+
+  @override
+  String get consentTitle => 'تسجّل أشخاصًا آخرين؟';
+
+  @override
+  String get consentBody =>
+      'اسألهم أولًا. في أماكن كثيرة يجب أن يوافق كل المشاركين في المحادثة قبل تسجيلها. أنت مسؤول عن الالتزام بالقانون حيث تكون.';
+
+  @override
+  String get consentOk => 'فهمت';
+
+  @override
+  String get licenses => 'تراخيص المصادر المفتوحة';
 }

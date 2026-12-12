@@ -211,7 +211,7 @@
   "micTitle": "Let Convora\nHear You.",
   "micBody": "Convora needs your microphone to record meetings, lectures and notes.",
   "qualityStandard": "Standard",
-  "qualityStandardDetail": "About 0.5 MB a minute. Best for speech.",
+  "qualityStandardDetail": "About 0.5 MB a minute. Best for speech. Up to ~50 min for AI.",
   "qualityHigh": "High",
   "qualityHighDetail": "About 1 MB a minute. Up to ~25 min for AI.",
   "useMeetings": "Meetings",
@@ -908,7 +908,7 @@
       }
     }
   },
-  "priceFree": "Free forever",
+  "priceFree": "Free",
   "trialBadge": "{days, plural, =1{1-day free trial} other{{days}-day free trial}}",
   "@trialBadge": {
     "placeholders": {
@@ -1040,5 +1040,39 @@
       }
     }
   },
-  "backupTextOnly": "Backing up transcripts and notes. Audio backup comes with Ultra."
+  "backupTextOnly": "Backing up transcripts and notes. Audio backup comes with Ultra.",
+  "deleteDataFailed": "Your data couldn’t be deleted, so your account was kept. Check your connection and try again.",
+  "deleteKeepsSubscription": "Deleting your account doesn’t cancel your subscription. Cancel it in Google Play first so you aren’t charged again.",
+  "subscriptionTermsTrial": "{days, plural, =1{1 day free} other{{days} days free}}, then {price}. Renews automatically until you cancel. Cancel anytime in Google Play, at least 24 hours before the trial ends, to avoid being charged.",
+  "@subscriptionTermsTrial": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTerms": "{price}. Renews automatically until you cancel in Google Play.",
+  "@subscriptionTerms": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "lengthNote": "Recordings longer than about 50 minutes at Standard quality (25 at High) are too big to transcribe.",
+  "trialReminderTitle": "Your Convora trial ends soon",
+  "trialReminderBody": "Your free trial ends in 2 days. You’ll be charged then unless you cancel in Google Play.",
+  "aiLabel": "Made by AI. It can make mistakes.",
+  "reportAi": "Report",
+  "reportAiTitle": "Report this AI content?",
+  "reportAiBody": "If the AI wrote something harmful, offensive or wrong, we’ll review it. The text you report is sent to Convora for review.",
+  "reportSent": "Thanks. We’ll look into it.",
+  "reportFailed": "The report couldn’t be sent. Try again later.",
+  "consentTitle": "Recording other people?",
+  "consentBody": "Ask them first. In many places, everyone in a conversation must agree before it’s recorded. You’re responsible for following the law where you are.",
+  "consentOk": "Got it",
+  "licenses": "Open-source licences"
 }

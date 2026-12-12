@@ -59,7 +59,7 @@ class PlanLimits {
     Plan.pro => const PlanLimits(
       transcriptions: null,
       minutes: 1500,
-      maxMinutes: 90,
+      maxMinutes: 50,
       messages: 300,
       files: 3,
       backup: BackupLevel.text,
@@ -68,7 +68,7 @@ class PlanLimits {
     Plan.ultra => const PlanLimits(
       transcriptions: null,
       minutes: 6000,
-      maxMinutes: 180,
+      maxMinutes: 50,
       messages: 1500,
       files: 10,
       backup: BackupLevel.all,

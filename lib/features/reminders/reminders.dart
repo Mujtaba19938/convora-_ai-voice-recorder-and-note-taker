@@ -348,6 +348,25 @@ List<Reminder> wantedReminders(
       ),
 ];
 
+/// How long before a free trial ends its reminder comes.
+const trialReminderLead = Duration(days: 2);
+
+/// The notification [trialReminderLead] before a free trial bought on this
+/// phone ends, so it doesn't turn into a charge unnoticed; none once that
+/// time has passed.
+Reminder? trialReminder(DateTime? endsAt, DateTime now, AppLocalizations l) {
+  if (endsAt == null) return null;
+  final at = endsAt.subtract(trialReminderLead);
+  if (!at.isAfter(now)) return null;
+  return (
+    id: reminderId('trial', 0),
+    at: at,
+    title: l.trialReminderTitle,
+    body: l.trialReminderBody,
+    recordingId: '',
+  );
+}
+
 /// One notification on each of the next [morningSummaryDays] mornings,
 /// at [minutes] past midnight, listing that day's open to-dos; days with
 /// nothing on are skipped.
@@ -451,6 +470,7 @@ class ReminderKeeper extends Notifier<String?> {
             s.reminderLeadMinutes,
             s.morningSummary,
             s.morningSummaryMinutes,
+            s.trialEndsAt,
           ),
         ),
         (_, _) => _enqueue(_reconcile),
@@ -564,6 +584,7 @@ class ReminderKeeper extends Notifier<String?> {
           minutes: settings.morningSummaryMinutes,
         ))
           r.id: r,
+      for (final r in [?trialReminder(settings.trialEndsAt, now, l)]) r.id: r,
     };
   }
 

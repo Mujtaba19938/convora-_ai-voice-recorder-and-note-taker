@@ -49,9 +49,18 @@ abstract interface class CloudSync {
 
   Future<void> delete(List<String> ids);
 
-  /// Deletes the whole backup. [token] stands in for the signed-in user's,
-  /// for use right after the account itself was deleted.
-  Future<void> purge({String? token});
+  /// Deletes everything the server keeps for the signed-in user: the
+  /// backup, usage counts, plan records and AI reports. Called before the
+  /// account itself is deleted.
+  Future<void> deleteAccount();
+
+  /// Sends a report about AI-made content ([kind]: chat, summary, notes or
+  /// transcript) for review.
+  Future<void> report({
+    required String kind,
+    required String text,
+    String? recordingId,
+  });
 }
 
 /// Talks to the `sync-*` routes of the `convora-ai` Edge Function.
@@ -162,8 +171,21 @@ class HttpCloudSync implements CloudSync {
   }
 
   @override
-  Future<void> purge({String? token}) async {
-    await _post('sync-purge', const {}, token: token);
+  Future<void> deleteAccount() async {
+    await _post('account-delete', const {});
+  }
+
+  @override
+  Future<void> report({
+    required String kind,
+    required String text,
+    String? recordingId,
+  }) async {
+    await _post('report', {
+      'kind': kind,
+      'text': text.length > 4000 ? text.substring(0, 4000) : text,
+      'recordingId': ?recordingId,
+    });
   }
 
   Future<http.Response> _guard(
@@ -211,8 +233,11 @@ class FakeCloudSync implements CloudSync {
   /// Paths audio was downloaded to, in order.
   final downloads = <String>[];
 
-  /// Tokens passed to [purge].
-  final purges = <String?>[];
+  /// How many times [deleteAccount] ran.
+  int accountDeletes = 0;
+
+  /// Reports sent, as (kind, text, recordingId).
+  final reports = <(String, String, String?)>[];
 
   /// While true, every call fails.
   bool offline = false;
@@ -258,10 +283,20 @@ class FakeCloudSync implements CloudSync {
   }
 
   @override
-  Future<void> purge({String? token}) async {
+  Future<void> deleteAccount() async {
     _check();
-    purges.add(token);
+    accountDeletes++;
     records.clear();
+  }
+
+  @override
+  Future<void> report({
+    required String kind,
+    required String text,
+    String? recordingId,
+  }) async {
+    _check();
+    reports.add((kind, text, recordingId));
   }
 }
 

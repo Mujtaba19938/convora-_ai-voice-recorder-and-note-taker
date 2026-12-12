@@ -952,7 +952,7 @@ abstract class AppLocalizations {
   /// No description provided for @qualityStandardDetail.
   ///
   /// In en, this message translates to:
-  /// **'About 0.5 MB a minute. Best for speech.'**
+  /// **'About 0.5 MB a minute. Best for speech. Up to ~50 min for AI.'**
   String get qualityStandardDetail;
 
   /// No description provided for @qualityHigh.
@@ -3052,7 +3052,7 @@ abstract class AppLocalizations {
   /// No description provided for @priceFree.
   ///
   /// In en, this message translates to:
-  /// **'Free forever'**
+  /// **'Free'**
   String get priceFree;
 
   /// No description provided for @trialBadge.
@@ -3252,6 +3252,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backing up transcripts and notes. Audio backup comes with Ultra.'**
   String get backupTextOnly;
+
+  /// No description provided for @deleteDataFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data couldn’t be deleted, so your account was kept. Check your connection and try again.'**
+  String get deleteDataFailed;
+
+  /// No description provided for @deleteKeepsSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account doesn’t cancel your subscription. Cancel it in Google Play first so you aren’t charged again.'**
+  String get deleteKeepsSubscription;
+
+  /// No description provided for @subscriptionTermsTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day free} other{{days} days free}}, then {price}. Renews automatically until you cancel. Cancel anytime in Google Play, at least 24 hours before the trial ends, to avoid being charged.'**
+  String subscriptionTermsTrial(int days, String price);
+
+  /// No description provided for @subscriptionTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}. Renews automatically until you cancel in Google Play.'**
+  String subscriptionTerms(String price);
+
+  /// No description provided for @lengthNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings longer than about 50 minutes at Standard quality (25 at High) are too big to transcribe.'**
+  String get lengthNote;
+
+  /// No description provided for @trialReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Convora trial ends soon'**
+  String get trialReminderTitle;
+
+  /// No description provided for @trialReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free trial ends in 2 days. You’ll be charged then unless you cancel in Google Play.'**
+  String get trialReminderBody;
+
+  /// No description provided for @aiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by AI. It can make mistakes.'**
+  String get aiLabel;
+
+  /// No description provided for @reportAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportAi;
+
+  /// No description provided for @reportAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this AI content?'**
+  String get reportAiTitle;
+
+  /// No description provided for @reportAiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If the AI wrote something harmful, offensive or wrong, we’ll review it. The text you report is sent to Convora for review.'**
+  String get reportAiBody;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. We’ll look into it.'**
+  String get reportSent;
+
+  /// No description provided for @reportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report couldn’t be sent. Try again later.'**
+  String get reportFailed;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording other people?'**
+  String get consentTitle;
+
+  /// No description provided for @consentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask them first. In many places, everyone in a conversation must agree before it’s recorded. You’re responsible for following the law where you are.'**
+  String get consentBody;
+
+  /// No description provided for @consentOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get consentOk;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get licenses;
 }
 
 class _AppLocalizationsDelegate

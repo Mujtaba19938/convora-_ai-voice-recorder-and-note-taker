@@ -24,8 +24,9 @@
   <ul>
     <li>Your recordings are yours. We use them only to give you transcripts, summaries, chat answers and backup.</li>
     <li>We don't sell your data, show ads, or use analytics or tracking tools.</li>
-    <li>Audio and text are sent to our AI providers (Groq and Anthropic) only to process them for you.</li>
-    <li>When you're signed in, your recordings are backed up to your account so you can restore them.</li>
+    <li>Audio, text and the photos or files you attach are sent to our AI providers (Groq and Anthropic) only to process them for you.</li>
+    <li>On the Pro and Ultra plans, your recordings are backed up to your account so you can restore them.</li>
+    <li>Paid plans are bought through Google Play. We never see your card details.</li>
     <li>You can delete any recording, all recordings, or your whole account in the app at any time.</li>
   </ul>
 </div>
@@ -40,8 +41,13 @@
   <li><strong>Audio recordings</strong> you make in the app or import (for example, WhatsApp voice notes you share to Convora).</li>
   <li><strong>Transcripts, summaries, key points and to-dos</strong> created from your recordings, and any edits you make.</li>
   <li><strong>Organisation details</strong>: recording names, dates and lengths, folders, stars, and to-do due dates.</li>
+  <li><strong>Photos and files you attach</strong> to a recording (for example screenshots, PDFs or text files). They're kept on your phone, and sent to our AI provider when you make notes or ask the assistant about that recording.</li>
   <li><strong>Chat messages</strong> you send to Convora's assistant, and the recordings you ask it about.</li>
+  <li><strong>Reports</strong> you send about AI-made content, with the text you reported.</li>
 </ul>
+
+<h3>Plan and usage information</h3>
+<p>We keep which plan you're on (Free, Pro or Ultra), when it renews or ends, and how much of your plan you've used this month (number of transcriptions, transcription minutes and AI messages). If you buy a plan, Google Play handles the payment and RevenueCat, our subscription provider, tells our server which plan you bought. We receive your plan, its dates and a purchase reference, never your card or bank details.</p>
 
 <h3>Technical information</h3>
 <p>When the app talks to our server, the server and its hosting provider see standard request details, such as your IP address, the time and the type of request. We use these to keep the service secure and to apply fair-use limits (see section 6).</p>
@@ -56,6 +62,8 @@
 <ul>
   <li>To transcribe your recordings and write summaries, key points, to-dos, rewrites and chat answers.</li>
   <li>To back up your recordings to your account and restore them on a new phone.</li>
+  <li>To give you the plan you're on, count your monthly usage, and process purchases, renewals and cancellations.</li>
+  <li>To review reports about AI-made content and improve how Convora handles them.</li>
   <li>To sign you in and keep your account secure.</li>
   <li>To protect the service from abuse, including rate limits.</li>
   <li>To answer you when you contact us.</li>
@@ -68,34 +76,40 @@
 <table>
   <tr><th>Provider</th><th>What it does</th><th>Data it receives</th></tr>
   <tr><td>Groq</td><td>Speech-to-text transcription</td><td>The audio of a recording you transcribe, and the spoken language if you chose one</td></tr>
-  <tr><td>Anthropic (Claude)</td><td>Summaries, to-dos, rewrites and chat answers</td><td>Transcripts, recording names and dates, your summary preferences, and your chat messages</td></tr>
+  <tr><td>Anthropic (Claude)</td><td>Summaries, to-dos, rewrites and chat answers</td><td>Transcripts, recording names and dates, your summary preferences, photos and files you attach, and your chat messages</td></tr>
+  <tr><td>Google Play</td><td>Payments for paid plans</td><td>Your purchase and payment details, under your Google account (we don't receive card details)</td></tr>
+  <tr><td>RevenueCat</td><td>Manages subscriptions and tells our server which plan you have</td><td>Your Convora user ID, purchase records (plan, price, dates, purchase reference) and basic device and app details</td></tr>
   <tr><td>Google Firebase</td><td>Sign-in</td><td>Email address, password (stored hashed by Google), Google profile if you use Google sign-in</td></tr>
-  <tr><td>Supabase</td><td>Hosts Convora's server and your cloud backup</td><td>Your account's user ID, recordings, transcripts, summaries and other content you back up, and request details such as IP address</td></tr>
+  <tr><td>Supabase</td><td>Hosts Convora's server and your cloud backup</td><td>Your account's user ID, recordings, transcripts, summaries and other content you back up, your plan and monthly usage, reports you send, and request details such as IP address</td></tr>
 </table>
 </div>
 <p>Audio and text sent for transcription, summaries or chat pass through our server to the provider and are not kept by our server. The providers process them under their API terms and privacy policies:
 <a href="https://groq.com/privacy-policy/">Groq</a>,
 <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>,
 <a href="https://firebase.google.com/support/privacy">Firebase</a>,
-<a href="https://supabase.com/privacy">Supabase</a>.</p>
+<a href="https://supabase.com/privacy">Supabase</a>,
+<a href="https://policies.google.com/privacy">Google Play</a>,
+<a href="https://www.revenuecat.com/privacy/">RevenueCat</a>.</p>
 <p>We may also disclose information if the law requires it, to protect the rights and safety of our users or others, or as part of a sale or transfer of the app, in which case this policy will continue to apply to your data.</p>
 
 <h2>4. Where your data is stored</h2>
-<p>Your recordings are stored on your phone. While you're signed in and cloud backup is on, they are also stored in your account's backup on Supabase, in a private database and private file storage that only Convora's server can reach, and only for your account. Our providers operate servers in the United States and other countries, so your data may be processed outside the country you live in.</p>
+<p>Your recordings and the files you attach are stored on your phone. On the Pro and Ultra plans, while you're signed in, your recordings are also stored in your account's backup on Supabase (on Pro without the audio), in a private database and private file storage that only Convora's server can reach, and only for your account. Our providers operate servers in the United States and other countries, so your data may be processed outside the country you live in.</p>
 
 <h2>5. How long we keep it</h2>
 <ul>
   <li><strong>Cloud backup</strong>: until you delete the recording, use <em>Delete all</em> in Settings, or delete your account. Those actions remove the backup right away.</li>
   <li><strong>Audio sent for transcription and text sent for AI processing</strong>: not stored by our server after the request finishes. Providers may keep it for a short time under their own policies, for example to detect abuse.</li>
   <li><strong>Rate-limit counters</strong> (keyed by your user ID or IP address): automatically deleted within about 2 days.</li>
-  <li><strong>Account</strong>: until you delete it.</li>
+  <li><strong>Plan and monthly usage records, and reports you send</strong>: until you delete your account.</li>
+  <li><strong>Purchase records</strong>: Google Play and RevenueCat keep them as their policies and tax and accounting laws require.</li>
+  <li><strong>Account</strong>: until you delete it. Deleting it deletes your backup, plan and usage records and reports first; if that can't be done, your account is kept so nothing is left behind.</li>
 </ul>
 
 <h2>6. Security</h2>
 <p>All connections use encrypted HTTPS. Every request to our server must carry a verified sign-in, and each account can reach only its own backup. Backup storage is private. We limit how often the AI and backup features can be used to stop abuse. Android device backups of the app's data are turned off, and you can add an app lock. No system is perfectly secure, but we work to protect your data and will tell you if a breach affects you, as the law requires.</p>
 
 <h2>7. Recording other people</h2>
-<p>Many places, including California, require everyone in a conversation to agree before it's recorded. Please get consent before you record other people. See our <a href="terms.html">Terms of Use</a>.</p>
+<p>Many places require everyone in a conversation to agree before it's recorded. Convora reminds you of this the first time you record. Please get consent before you record other people. See our <a href="terms.html">Terms of Use</a>.</p>
 
 <h2>8. Your choices and rights</h2>
 <ul>
@@ -111,6 +125,9 @@
 
 <h3>Users in the EU, UK and similar regions</h3>
 <p>We process your data to provide the service you asked for (performance of a contract) and to keep it secure (legitimate interests). You have the rights to access, correct, delete, restrict or object to processing, and to data portability, and you can complain to your local data protection authority.</p>
+
+<h3>Users in Pakistan, the United Arab Emirates and Saudi Arabia</h3>
+<p>We handle your data in line with the data protection laws that apply to you, including Saudi Arabia's Personal Data Protection Law, the UAE's Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, and Pakistan's Prevention of Electronic Crimes Act 2016. You can ask to access, correct or delete your data, or withdraw your consent, by using the app's settings or emailing us. Your data is processed by the providers in section 3, whose servers are mostly outside your country (for example in the United States); we use only providers that protect it with security measures and contracts suited to this. You can also complain to your country's data protection authority, such as the Saudi Data &amp; AI Authority (SDAIA) or the UAE Data Office.</p>
 
 <h2>9. Children</h2>
 <p>Convora is not intended for children under 13, and we don't knowingly collect personal information from them. If you are between 13 and the age of majority where you live, please use Convora with your parent's or guardian's permission. If you believe a child under 13 has given us information, contact us and we will delete it.</p>

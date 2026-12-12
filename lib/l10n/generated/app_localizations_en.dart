@@ -476,7 +476,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qualityStandard => 'Standard';
 
   @override
-  String get qualityStandardDetail => 'About 0.5 MB a minute. Best for speech.';
+  String get qualityStandardDetail =>
+      'About 0.5 MB a minute. Best for speech. Up to ~50 min for AI.';
 
   @override
   String get qualityHigh => 'High';
@@ -1698,7 +1699,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get priceFree => 'Free forever';
+  String get priceFree => 'Free';
 
   @override
   String trialBadge(int days) {
@@ -1834,4 +1835,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupTextOnly =>
       'Backing up transcripts and notes. Audio backup comes with Ultra.';
+
+  @override
+  String get deleteDataFailed =>
+      'Your data couldn’t be deleted, so your account was kept. Check your connection and try again.';
+
+  @override
+  String get deleteKeepsSubscription =>
+      'Deleting your account doesn’t cancel your subscription. Cancel it in Google Play first so you aren’t charged again.';
+
+  @override
+  String subscriptionTermsTrial(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days free',
+      one: '1 day free',
+    );
+    return '$_temp0, then $price. Renews automatically until you cancel. Cancel anytime in Google Play, at least 24 hours before the trial ends, to avoid being charged.';
+  }
+
+  @override
+  String subscriptionTerms(String price) {
+    return '$price. Renews automatically until you cancel in Google Play.';
+  }
+
+  @override
+  String get lengthNote =>
+      'Recordings longer than about 50 minutes at Standard quality (25 at High) are too big to transcribe.';
+
+  @override
+  String get trialReminderTitle => 'Your Convora trial ends soon';
+
+  @override
+  String get trialReminderBody =>
+      'Your free trial ends in 2 days. You’ll be charged then unless you cancel in Google Play.';
+
+  @override
+  String get aiLabel => 'Made by AI. It can make mistakes.';
+
+  @override
+  String get reportAi => 'Report';
+
+  @override
+  String get reportAiTitle => 'Report this AI content?';
+
+  @override
+  String get reportAiBody =>
+      'If the AI wrote something harmful, offensive or wrong, we’ll review it. The text you report is sent to Convora for review.';
+
+  @override
+  String get reportSent => 'Thanks. We’ll look into it.';
+
+  @override
+  String get reportFailed => 'The report couldn’t be sent. Try again later.';
+
+  @override
+  String get consentTitle => 'Recording other people?';
+
+  @override
+  String get consentBody =>
+      'Ask them first. In many places, everyone in a conversation must agree before it’s recorded. You’re responsible for following the law where you are.';
+
+  @override
+  String get consentOk => 'Got it';
+
+  @override
+  String get licenses => 'Open-source licences';
 }

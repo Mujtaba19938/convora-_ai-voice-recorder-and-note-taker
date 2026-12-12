@@ -6,6 +6,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_processor.dart';
+import 'package:convora/features/ai/ai_report.dart';
 import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
@@ -477,6 +478,20 @@ class _SummaryBody extends StatelessWidget {
               item: item,
             ),
         ],
+        const SizedBox(height: Space.md),
+        Row(
+          children: [
+            const Expanded(child: AiLabel()),
+            ReportAiButton(
+              kind: AiContentKind.summary,
+              text: summary.toPlainText(
+                keyPointsHeading: context.l10n.keyPoints,
+                actionItemsHeading: context.l10n.actionItems,
+              ),
+              recordingId: recording.id,
+            ),
+          ],
+        ),
       ],
     );
   }

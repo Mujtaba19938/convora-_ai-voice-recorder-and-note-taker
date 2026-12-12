@@ -239,6 +239,8 @@ void main() {
     await pumpApp(tester);
     await openSettings(tester);
     expect(find.textContaining('Blocked'), findsOneWidget);
+    await tester.ensureVisible(find.text('Open settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open settings'));
     expect(fakes.recorder.calls, contains('openSettings'));
   });

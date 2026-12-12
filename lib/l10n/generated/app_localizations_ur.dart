@@ -478,7 +478,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get qualityStandardDetail =>
-      'تقریباً 0.5 MB فی منٹ۔ گفتگو کے لیے بہترین۔';
+      'تقریباً 0.5 MB فی منٹ۔ گفتگو کے لیے بہترین۔ اے آئی کے لیے تقریباً 50 منٹ تک۔';
 
   @override
   String get qualityHigh => 'اعلیٰ';
@@ -1667,7 +1667,7 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get priceFree => 'ہمیشہ مفت';
+  String get priceFree => 'مفت';
 
   @override
   String trialBadge(int days) {
@@ -1804,4 +1804,72 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get backupTextOnly =>
       'ٹرانسکرپٹس اور نوٹس کا بیک اپ ہو رہا ہے۔ آڈیو بیک اپ الٹرا کے ساتھ ملتا ہے۔';
+
+  @override
+  String get deleteDataFailed =>
+      'آپ کا ڈیٹا ڈیلیٹ نہیں ہو سکا، اس لیے آپ کا اکاؤنٹ برقرار رکھا گیا۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get deleteKeepsSubscription =>
+      'اکاؤنٹ ڈیلیٹ کرنے سے آپ کی سبسکرپشن منسوخ نہیں ہوتی۔ دوبارہ چارج ہونے سے بچنے کے لیے پہلے Google Play میں اسے منسوخ کریں۔';
+
+  @override
+  String subscriptionTermsTrial(int days, String price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days دن مفت',
+      one: '1 دن مفت',
+    );
+    return '$_temp0، پھر $price۔ منسوخ کرنے تک خود بخود تجدید ہوتی ہے۔ چارج سے بچنے کے لیے آزمائش ختم ہونے سے کم از کم 24 گھنٹے پہلے کسی بھی وقت Google Play میں منسوخ کریں۔';
+  }
+
+  @override
+  String subscriptionTerms(String price) {
+    return '$price۔ Google Play میں منسوخ کرنے تک خود بخود تجدید ہوتی ہے۔';
+  }
+
+  @override
+  String get lengthNote =>
+      'معیاری کوالٹی میں تقریباً 50 منٹ (اعلیٰ میں 25) سے لمبی ریکارڈنگز ٹرانسکرائب کرنے کے لیے بہت بڑی ہوتی ہیں۔';
+
+  @override
+  String get trialReminderTitle => 'آپ کی Convora آزمائش جلد ختم ہو رہی ہے';
+
+  @override
+  String get trialReminderBody =>
+      'آپ کی مفت آزمائش 2 دن میں ختم ہو جائے گی۔ اگر آپ نے Google Play میں منسوخ نہ کیا تو تب چارج کیا جائے گا۔';
+
+  @override
+  String get aiLabel => 'اے آئی سے بنایا گیا۔ اس میں غلطیاں ہو سکتی ہیں۔';
+
+  @override
+  String get reportAi => 'رپورٹ کریں';
+
+  @override
+  String get reportAiTitle => 'اس اے آئی مواد کی رپورٹ کریں؟';
+
+  @override
+  String get reportAiBody =>
+      'اگر اے آئی نے کچھ نقصان دہ، ناگوار یا غلط لکھا ہے تو ہم اس کا جائزہ لیں گے۔ رپورٹ کیا گیا متن جائزے کے لیے Convora کو بھیجا جاتا ہے۔';
+
+  @override
+  String get reportSent => 'شکریہ۔ ہم اس کا جائزہ لیں گے۔';
+
+  @override
+  String get reportFailed =>
+      'رپورٹ نہیں بھیجی جا سکی۔ بعد میں دوبارہ کوشش کریں۔';
+
+  @override
+  String get consentTitle => 'دوسروں کو ریکارڈ کر رہے ہیں؟';
+
+  @override
+  String get consentBody =>
+      'پہلے ان سے پوچھ لیں۔ کئی جگہوں پر گفتگو ریکارڈ کرنے سے پہلے سب کی رضامندی ضروری ہوتی ہے۔ اپنے علاقے کے قانون پر عمل کرنا آپ کی ذمہ داری ہے۔';
+
+  @override
+  String get consentOk => 'سمجھ گیا';
+
+  @override
+  String get licenses => 'اوپن سورس لائسنس';
 }

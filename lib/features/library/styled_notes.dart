@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/ai/ai_report.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
@@ -214,7 +215,11 @@ class _StyledNotesBodyState extends ConsumerState<StyledNotesBody> {
           else
             Text(l.notesNeedTranscript, style: text.bodySmall),
         ] else ...[
-          _NoteView(note: note),
+          _NoteView(
+            note: note,
+            recordingId: widget.recording.id,
+            plainText: _plain(context.l10n, note),
+          ),
           const SizedBox(height: Space.md),
           Wrap(
             spacing: Space.sm,
@@ -245,9 +250,17 @@ class _StyledNotesBodyState extends ConsumerState<StyledNotesBody> {
 }
 
 class _NoteView extends StatelessWidget {
-  const new({required this.note});
+  const new({
+    required this.note,
+    required this.recordingId,
+    required this.plainText,
+  });
 
   final StyledNote note;
+  final String recordingId;
+
+  /// The note as plain text, for a report.
+  final String plainText;
 
   @override
   Widget build(BuildContext context) {
@@ -298,6 +311,17 @@ class _NoteView extends StatelessWidget {
                 child: _Flashcard(card: c),
               ),
           ],
+          const SizedBox(height: Space.sm),
+          Row(
+            children: [
+              const Expanded(child: AiLabel()),
+              ReportAiButton(
+                kind: AiContentKind.notes,
+                text: plainText,
+                recordingId: recordingId,
+              ),
+            ],
+          ),
         ],
       ),
     );

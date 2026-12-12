@@ -26,6 +26,10 @@
 //   POST /convora-ai/sync-audio   JSON { id } -> { url } (signed, 10 min)
 //   POST /convora-ai/sync-delete  JSON { ids } -> { ok }
 //   POST /convora-ai/sync-purge   deletes everything of the user -> { ok }
+//   POST /convora-ai/account-delete  the backup, usage, plan records and AI
+//        reports of the user, before the app deletes the account -> { ok }
+//   POST /convora-ai/report       JSON { kind: chat | summary | notes |
+//        transcript, text, recordingId? } stores a report of AI content
 //   POST /convora-ai/plan         -> { plan, expiresAt, month, usage:
 //        { transcriptions, minutes, messages }, limits } (see PLAN_LIMITS)
 //   POST /convora-ai/billing-webhook  RevenueCat events (Authorization:
@@ -188,11 +192,11 @@ const PLAN_LIMITS: Record<Plan, Limits> = {
     files: 3, backup: "none", beta: false,
   },
   pro: {
-    transcriptions: null, minutes: 1_500, maxMinutes: 90, messages: 300,
+    transcriptions: null, minutes: 1_500, maxMinutes: 50, messages: 300,
     files: 3, backup: "text", beta: false,
   },
   ultra: {
-    transcriptions: null, minutes: 6_000, maxMinutes: 180, messages: 1_500,
+    transcriptions: null, minutes: 6_000, maxMinutes: 50, messages: 1_500,
     files: 10, backup: "all", beta: true,
   },
 };
@@ -662,6 +666,63 @@ async function syncPurge(uid: string): Promise<Response> {
   if (error) {
     console.error(`purge failed: ${error.code}`);
     return fail(502, "sync_failed", "Couldn't delete your backup.");
+  }
+  return json({ ok: true });
+}
+
+/**
+ * Deletes everything the server keeps for [uid]: the backup (audio and
+ * recordings), usage counts, plan records and AI reports. The app calls it
+ * before deleting the sign-in account, and keeps the account if it fails.
+ */
+async function accountDelete(uid: string): Promise<Response> {
+  const purged = await syncPurge(uid);
+  if (!purged.ok) return purged;
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  for (const table of ["usage", "entitlements", "plan_overrides", "ai_reports"]) {
+    const { error } = await db.from(table).delete().eq("user_id", uid);
+    if (error) {
+      console.error(`account delete (${table}) failed: ${error.code}`);
+      return fail(502, "sync_failed", "Couldn't delete your account data.");
+    }
+  }
+  return json({ ok: true });
+}
+
+const REPORT_KINDS = new Set(["chat", "summary", "notes", "transcript"]);
+const MAX_REPORT_TEXT = 4_000;
+
+/** Stores a user's report of AI-made content, for review. */
+async function report(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Reports aren't set up yet.");
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, "bad_request", "Expected JSON.");
+  }
+  const { kind, text, recordingId, reason } = body ?? {};
+  if (
+    typeof kind !== "string" || !REPORT_KINDS.has(kind) ||
+    typeof text !== "string" || text.trim().length === 0 ||
+    (recordingId != null &&
+      (typeof recordingId !== "string" || !RECORDING_ID.test(recordingId))) ||
+    (reason != null && (typeof reason !== "string" || reason.length > 500))
+  ) {
+    return fail(400, "bad_request", "Expected kind and text.");
+  }
+  const { error } = await db.from("ai_reports").insert({
+    user_id: uid,
+    kind,
+    recording_id: recordingId ?? null,
+    content: text.slice(0, MAX_REPORT_TEXT),
+    reason: reason ?? null,
+  });
+  if (error) {
+    console.error(`report failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't send the report.");
   }
   return json({ ok: true });
 }
@@ -1605,6 +1666,8 @@ const ROUTE_LIMITS: Record<string, [number, number][]> = {
   "sync-delete": [[100, 600]],
   "sync-purge": [[10, 3_600]],
   plan: [[120, 600]],
+  "account-delete": [[5, 3_600]],
+  report: [[10, 600], [30, 86_400]],
 };
 // Every request from one address, signed in or not.
 const IP_LIMIT: [number, number] = [900, 600];
@@ -1715,6 +1778,10 @@ Deno.serve(async (req) => {
         return await syncPurge(uid);
       case "plan":
         return await planInfo(uid);
+      case "account-delete":
+        return await accountDelete(uid);
+      case "report":
+        return await report(req, uid);
       default:
         return fail(404, "not_found", "Unknown route.");
     }

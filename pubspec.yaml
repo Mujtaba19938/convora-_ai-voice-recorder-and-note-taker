@@ -52,6 +52,8 @@ flutter:
   assets:
     - assets/fonts/NotoNaskhArabic-Regular.ttf
     - assets/fonts/NotoNaskhArabic-Bold.ttf
+    - assets/fonts/OFL.txt
+    - assets/fonts/NotoNaskhArabic-OFL.txt
     - legal/privacy.html
     - legal/terms.html
     - legal/delete-account.html

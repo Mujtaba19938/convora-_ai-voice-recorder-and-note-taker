@@ -119,6 +119,8 @@ class AppSettings {
     this.exactAlarmAsked = false,
     this.morningSummary = false,
     this.morningSummaryMinutes = 8 * 60,
+    this.consentShown = false,
+    this.trialEndsAt,
     this.appLock = false,
     this.folders = const [],
     this.lastSaveFolder,
@@ -161,6 +163,11 @@ class AppSettings {
     morningSummaryMinutes: switch (json['morningSummaryMinutes']) {
       final int m when m >= 0 && m < 24 * 60 => m,
       _ => 8 * 60,
+    },
+    consentShown: (json['consentShown'] as bool?) ?? false,
+    trialEndsAt: switch (json['trialEndsAt']) {
+      final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+      _ => null,
     },
     appLock: (json['appLock'] as bool?) ?? false,
     folders: [
@@ -224,6 +231,13 @@ class AppSettings {
   /// When it comes, in minutes after midnight.
   final int morningSummaryMinutes;
 
+  /// Whether the note about getting consent to record others was shown.
+  final bool consentShown;
+
+  /// When a free trial bought on this phone ends, for the reminder before
+  /// it turns into a paid plan.
+  final DateTime? trialEndsAt;
+
   /// Whether opening the app asks for the phone's fingerprint, face or
   /// screen lock.
   final bool appLock;
@@ -257,6 +271,8 @@ class AppSettings {
     bool? exactAlarmAsked,
     bool? morningSummary,
     int? morningSummaryMinutes,
+    bool? consentShown,
+    DateTime? trialEndsAt,
     bool? appLock,
     List<String>? folders,
     String? lastSaveFolder,
@@ -280,6 +296,8 @@ class AppSettings {
     exactAlarmAsked: exactAlarmAsked ?? this.exactAlarmAsked,
     morningSummary: morningSummary ?? this.morningSummary,
     morningSummaryMinutes: morningSummaryMinutes ?? this.morningSummaryMinutes,
+    consentShown: consentShown ?? this.consentShown,
+    trialEndsAt: trialEndsAt ?? this.trialEndsAt,
     appLock: appLock ?? this.appLock,
     folders: folders ?? this.folders,
     lastSaveFolder: clearLastSaveFolder
@@ -306,6 +324,8 @@ class AppSettings {
     'exactAlarmAsked': exactAlarmAsked,
     'morningSummary': morningSummary,
     'morningSummaryMinutes': morningSummaryMinutes,
+    'consentShown': consentShown,
+    'trialEndsAt': ?trialEndsAt?.millisecondsSinceEpoch,
     'appLock': appLock,
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
@@ -343,6 +363,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'exactAlarmAsked': prefs.getBool('${_prefix}exactAlarmAsked'),
       'morningSummary': prefs.getBool('${_prefix}morningSummary'),
       'morningSummaryMinutes': prefs.getInt('${_prefix}morningSummaryMinutes'),
+      'consentShown': prefs.getBool('${_prefix}consentShown'),
+      'trialEndsAt': prefs.getInt('${_prefix}trialEndsAt'),
       'appLock': prefs.getBool('${_prefix}appLock'),
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
@@ -384,6 +406,12 @@ class SharedPrefsSettingsStore implements SettingsStore {
       '${_prefix}morningSummaryMinutes',
       settings.morningSummaryMinutes,
     );
+    await prefs.setBool('${_prefix}consentShown', settings.consentShown);
+    if (settings.trialEndsAt case final t?) {
+      await prefs.setInt('${_prefix}trialEndsAt', t.millisecondsSinceEpoch);
+    } else {
+      await prefs.remove('${_prefix}trialEndsAt');
+    }
     await prefs.setBool('${_prefix}appLock', settings.appLock);
     await prefs.setStringList('${_prefix}folders', settings.folders);
     if (settings.lastSaveFolder case final f?) {
@@ -522,6 +550,12 @@ class SettingsController extends Notifier<AppSettings> {
   void markExactAlarmAsked() {
     if (!state.exactAlarmAsked) _set(state.copyWith(exactAlarmAsked: true));
   }
+
+  void markConsentShown() {
+    if (!state.consentShown) _set(state.copyWith(consentShown: true));
+  }
+
+  void setTrialEndsAt(DateTime at) => _set(state.copyWith(trialEndsAt: at));
 
   void markRemindersAsked() {
     if (!state.remindersAsked) _set(state.copyWith(remindersAsked: true));

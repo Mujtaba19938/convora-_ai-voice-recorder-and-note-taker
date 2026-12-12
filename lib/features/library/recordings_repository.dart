@@ -829,23 +829,13 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     _deletedHere(ids);
   }
 
-  /// After the account was deleted: deletes its backup with [token] (taken
-  /// before the deletion) and forgets its recordings on this device.
-  Future<void> forgetAccount(String? token) async {
+  /// After the account was deleted (its backup went first, through
+  /// [CloudSync.deleteAccount]): forgets its recordings on this device.
+  void forgetAccount() {
     _wipeLocal();
     _sync = const SyncState();
     _saveSync();
     ref.read(syncStatusProvider.notifier).set(SyncStatus.off);
-    final cloud = ref.read(cloudSyncProvider);
-    if (cloud == null || token == null) return;
-    for (var attempt = 0; attempt < 3; attempt++) {
-      try {
-        await cloud.purge(token: token);
-        return;
-      } on CloudSyncFailure catch (e) {
-        debugPrint('Deleting the backup failed: ${e.reason}');
-      }
-    }
   }
 
   /// Keeps [picked] with recording [id], up to the plan's number of files

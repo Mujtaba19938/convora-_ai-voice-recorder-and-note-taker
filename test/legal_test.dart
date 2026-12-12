@@ -59,6 +59,8 @@ void main() {
       expect(table.rows.skip(1).map((r) => r.first), [
         'Groq',
         'Anthropic (Claude)',
+        'Google Play',
+        'RevenueCat',
         'Google Firebase',
         'Supabase',
       ]);
@@ -88,8 +90,9 @@ void main() {
     test('reads the Terms, with whitespace collapsed', () {
       final blocks = parse('terms.html');
       expect(headings(blocks), contains('4. Recording other people'));
+      expect(headings(blocks), contains('8. Plans and payments'));
       final law = blocks.whereType<LegalParagraph>().firstWhere(
-        (p) => p.text.contains('State of California'),
+        (p) => p.text.contains('the country where you live'),
       );
       expect(law.text, isNot(contains('  ')));
       expect(law.text, isNot(contains('\n')));

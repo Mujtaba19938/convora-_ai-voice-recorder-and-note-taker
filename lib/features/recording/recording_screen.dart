@@ -5,6 +5,7 @@ import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/background/background_work.dart';
+import 'package:convora/features/recording/consent_notice.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
@@ -41,7 +42,10 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
         .buttonPresses
         .listen(_onNotificationButton);
     // Start once the provider is live; autoDispose keeps it scoped here.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // The very first time, the consent note comes first.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await showConsentNoticeOnce(context, ref);
       if (mounted) unawaited(_controller.start());
     });
   }

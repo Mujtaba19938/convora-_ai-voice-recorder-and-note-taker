@@ -97,6 +97,10 @@ class Fakes {
     ..plan = PlanInfo(plan: Plan.ultra, limits: PlanLimits.of(Plan.ultra));
   final FakeAuthService auth;
 
+  /// Whether the one-time note about consent to record was already seen;
+  /// true so recording tests start straight away.
+  bool consentSeen = true;
+
   List<Override> get overrides => [
     recorderServiceProvider.overrideWithValue(recorder),
     clockProvider.overrideWithValue(clock.call),
@@ -106,7 +110,11 @@ class Fakes {
     attachmentFilesProvider.overrideWithValue(files),
     attachmentPickerProvider.overrideWithValue(picker),
     settingsStoreProvider.overrideWithValue(settings),
-    initialSettingsProvider.overrideWithValue(settings.saved),
+    initialSettingsProvider.overrideWithValue(
+      consentSeen && !settings.saved.consentShown
+          ? settings.saved.copyWith(consentShown: true)
+          : settings.saved,
+    ),
     authServiceProvider.overrideWithValue(auth),
     chatStoreProvider.overrideWithValue(chat),
     cloudSyncProvider.overrideWithValue(cloud),

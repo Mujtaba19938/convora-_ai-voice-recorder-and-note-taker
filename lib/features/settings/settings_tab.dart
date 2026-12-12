@@ -10,6 +10,7 @@ import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plan_summary.dart';
 import 'package:convora/features/billing/plans.dart';
+import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
@@ -297,18 +298,25 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final recordings = ref.read(recordingsProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
     final todos = ref.read(manualTodosProvider.notifier);
+    final cloud = ref.read(cloudSyncProvider);
     final needsPassword = ref.read(authProvider)?.hasPassword ?? true;
+    final paid = ref.read(knownPlanProvider)?.plan.isAtLeast(Plan.pro) ?? false;
     final deleted = await showDialog<bool>(
       context: context,
       builder: (_) => _DeleteAccountDialog(
         needsPassword: needsPassword,
+        subscribed: paid,
+        onManageSubscription: () =>
+            unawaited(openLegalPage(context, ref, manageSubscriptionsUrl)),
         onDelete: (password) async {
-          // Firebase tokens outlive the account briefly; this one lets the
-          // backup be deleted once the account is gone.
-          final token = await auth.idToken();
-          await auth.deleteAccount(password);
+          // The server's copy goes first: if that fails, the account stays,
+          // so nothing is left behind without an owner.
+          await auth.deleteAccount(
+            password,
+            beforeDelete: cloud?.deleteAccount,
+          );
           unawaited(playback.stop());
-          unawaited(recordings.forgetAccount(token));
+          recordings.forgetAccount();
           todos.removeAll();
           settings.reset();
         },
@@ -689,6 +697,17 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => unawaited(context.push('/legal/delete-account')),
               ),
+              const _Divider(),
+              ListTile(
+                leading: const Icon(Icons.code_rounded),
+                title: Text(l.licenses),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Convora',
+                  applicationVersion: AppConfig.appVersion,
+                ),
+              ),
             ],
           ),
         ],
@@ -965,12 +984,22 @@ class _Divider extends StatelessWidget {
 }
 
 class _DeleteAccountDialog extends StatefulWidget {
-  const new({required this.needsPassword, required this.onDelete});
+  const new({
+    required this.needsPassword,
+    required this.subscribed,
+    required this.onManageSubscription,
+    required this.onDelete,
+  });
 
   /// False for Google accounts, which confirm by picking the account again.
   final bool needsPassword;
 
-  /// Throws [AuthFailure] when deleting fails.
+  /// Whether the user is on a paid plan, which deleting doesn't cancel.
+  final bool subscribed;
+
+  final VoidCallback onManageSubscription;
+
+  /// Throws [AuthFailure] or [CloudSyncFailure] when deleting fails.
   final Future<void> Function(String? password) onDelete;
 
   @override
@@ -1009,6 +1038,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           _error = e is AuthCancelled ? null : e.localized(context.l10n);
         });
       }
+    } on CloudSyncFailure catch (e) {
+      debugPrint('Deleting the account data failed: ${e.reason}');
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = context.l10n.deleteDataFailed;
+        });
+      }
     }
   }
 
@@ -1028,6 +1065,20 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                     ? ' ${l.confirmWithPassword}'
                     : ' ${l.confirmWithGoogle}'),
           ),
+          if (widget.subscribed) ...[
+            const SizedBox(height: Space.md),
+            Text(
+              l.deleteKeepsSubscription,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: widget.onManageSubscription,
+                child: Text(l.manageSubscription),
+              ),
+            ),
+          ],
           if (!widget.needsPassword && _error != null) ...[
             const SizedBox(height: Space.md),
             Text(_error!, style: TextStyle(color: red)),

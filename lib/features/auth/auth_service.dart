@@ -159,7 +159,13 @@ abstract interface class AuthService {
   /// Deletes the account. Firebase requires a recent sign-in for this, so a
   /// password account passes its [password]; a Google account passes null and
   /// is asked to pick the account again.
-  Future<void> deleteAccount(String? password);
+  ///
+  /// [beforeDelete] runs once the user is confirmed and before the account
+  /// goes; if it throws, the account is kept.
+  Future<void> deleteAccount(
+    String? password, {
+    Future<void> Function()? beforeDelete,
+  });
 
   /// A short-lived token proving who is signed in, for the AI backend.
   Future<String?> idToken();
@@ -281,7 +287,10 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
-  Future<void> deleteAccount(String? password) async {
+  Future<void> deleteAccount(
+    String? password, {
+    Future<void> Function()? beforeDelete,
+  }) async {
     final user = _auth.currentUser;
     if (user == null) return;
     final AuthCredential credential;
@@ -293,10 +302,9 @@ class FirebaseAuthService implements AuthService {
     } else {
       credential = _credentialFor(await _pickGoogleAccount());
     }
-    await _guard(() async {
-      await user.reauthenticateWithCredential(credential);
-      await user.delete();
-    });
+    await _guard(() => user.reauthenticateWithCredential(credential));
+    await beforeDelete?.call();
+    await _guard(user.delete);
     if (_googleReady != null) {
       try {
         await GoogleSignIn.instance.disconnect();
@@ -381,8 +389,10 @@ class UnconfiguredAuthService implements AuthService {
   Future<void> signOut() async {}
 
   @override
-  Future<void> deleteAccount(String? password) =>
-      Future.error(const AuthNotConfigured());
+  Future<void> deleteAccount(
+    String? password, {
+    Future<void> Function()? beforeDelete,
+  }) => Future.error(const AuthNotConfigured());
 
   @override
   Future<String?> idToken() async => null;
@@ -485,13 +495,17 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> deleteAccount(String? password) async {
+  Future<void> deleteAccount(
+    String? password, {
+    Future<void> Function()? beforeDelete,
+  }) async {
     calls.add('delete');
     _throwIfScripted();
     final email = _user?.email;
     if (password != null && accounts[email] != password) {
       throw const AuthWrongCredentials();
     }
+    await beforeDelete?.call();
     accounts.remove(email);
     _emit(null);
   }

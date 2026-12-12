@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
+import 'package:convora/features/ai/ai_report.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/attachment_widgets.dart';
@@ -484,17 +485,20 @@ class _AnswerCard extends StatelessWidget {
             else
               SelectableText(text, style: style),
             if (!arriving && text.isNotEmpty)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: IconButton(
-                  tooltip: context.l10n.copyAnswer,
-                  icon: Icon(
-                    Icons.copy_rounded,
-                    size: 18,
-                    color: tokens.inkMuted,
+              Row(
+                children: [
+                  const Expanded(child: AiLabel()),
+                  ReportAiButton(kind: AiContentKind.chat, text: text),
+                  IconButton(
+                    tooltip: context.l10n.copyAnswer,
+                    icon: Icon(
+                      Icons.copy_rounded,
+                      size: 18,
+                      color: tokens.inkMuted,
+                    ),
+                    onPressed: () => unawaited(_copy(context)),
                   ),
-                  onPressed: () => unawaited(_copy(context)),
-                ),
+                ],
               )
             else
               const SizedBox(height: Space.md),

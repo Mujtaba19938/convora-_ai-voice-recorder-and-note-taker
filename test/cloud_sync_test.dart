@@ -176,14 +176,11 @@ void main() {
     expect(cloud.records, isEmpty);
   });
 
-  test('deleting the account deletes its backup', () async {
+  test('forgetting the account clears this device', () async {
     start(local: [_recording('1')]);
     await settle();
-    await repo().forgetAccount('token-uid-1');
+    repo().forgetAccount();
     expect(ids(), isEmpty);
-    expect(cloud.purges, ['token-uid-1']);
-    expect(cloud.records, isEmpty);
-    expect(store.sync.owner, isNull);
   });
 
   test('Free backs nothing up but still restores', () async {

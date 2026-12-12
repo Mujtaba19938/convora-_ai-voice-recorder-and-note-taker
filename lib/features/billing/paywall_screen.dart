@@ -6,6 +6,8 @@ import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +61,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           .read(billingServiceProvider)
           .buy(offer, current: current);
       if (outcome == PurchaseOutcome.cancelled || !mounted) return;
+      if (offer.trialDays > 0) {
+        // Reminds the user before the trial turns into a charge.
+        final ends = ref
+            .read(clockProvider)()
+            .add(Duration(days: offer.trialDays));
+        ref.read(settingsProvider.notifier).setTrialEndsAt(ends);
+      }
       final updated = await ref.read(planProvider.notifier).waitFor(offer.plan);
       if (!mounted) return;
       // Backup may have just become part of the plan.
@@ -181,6 +190,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   style: TextButton.styleFrom(foregroundColor: tokens.ink),
                   child: Text(l.manageSubscription),
                 ),
+              const SizedBox(height: Space.md),
+              Text(
+                l.lengthNote,
+                textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(color: tokens.inkMuted),
+              ),
+              const SizedBox(height: Space.md),
+              const LegalNotice(),
             ],
           ),
         ),
@@ -296,6 +313,15 @@ class PlanCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (price != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(switch (yearly
+                  ? l.pricePerYear(price)
+                  : l.pricePerMonth(price)) {
+                final p when trial > 0 => l.subscriptionTermsTrial(trial, p),
+                final p => l.subscriptionTerms(p),
+              }, style: text.bodySmall?.copyWith(color: tokens.inkMuted)),
+            ],
           ],
         ],
       ),
@@ -323,10 +349,8 @@ class _Badge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 4),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: tokens.ink,
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: tokens.ink, fontWeight: FontWeight.w600),
         ),
       ),
     );
