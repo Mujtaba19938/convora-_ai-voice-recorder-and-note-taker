@@ -1915,9 +1915,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get licenses => 'Open-source licences';
 
   @override
-  String get phoneAudio => 'Phone audio';
-
-  @override
   String get phoneAudioTitle => 'Record phone audio too?';
 
   @override
@@ -1939,11 +1936,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAudioTurnOn => 'Turn on';
 
   @override
-  String get phoneAudioTurnOff => 'Turn off';
-
-  @override
   String get phoneAudioDeclined => 'Recording your mic only';
 
   @override
-  String get phoneAudioOn => 'Recording phone audio and your mic';
+  String get recordFrom => 'Record from';
+
+  @override
+  String recordFromNamed(String source) {
+    return 'Record from: $source';
+  }
+
+  @override
+  String get sourceMic => 'Mic';
+
+  @override
+  String get sourceMicHint => 'Your voice and the room';
+
+  @override
+  String get sourcePhoneAndMic => 'Phone + mic';
+
+  @override
+  String get sourcePhoneAndMicHint => 'What the phone plays, plus your voice';
+
+  @override
+  String get sourcePhone => 'Phone only';
+
+  @override
+  String get sourcePhoneHint =>
+      'Only what the phone plays, like a screen recording';
+
+  @override
+  String get phoneOnlyTitle => 'Record only phone audio?';
+
+  @override
+  String get phoneOnlyBody =>
+      'Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.';
 }

@@ -30,7 +30,7 @@ class RecordingState {
     this.device,
     this.errorMessage,
     this.marks = const [],
-    this.phoneAudio = false,
+    this.source = RecordSource.mic,
     this.phoneAudioDeclined = false,
   });
 
@@ -50,8 +50,8 @@ class RecordingState {
   /// Moments marked so far, as times into the recording.
   final List<Duration> marks;
 
-  /// Whether this recording includes what the phone plays.
-  final bool phoneAudio;
+  /// What this recording captures; [RecordSource.mic] after a fall back.
+  final RecordSource source;
 
   /// Whether the user just turned down Android's screen for phone audio, so
   /// only the mic is being recorded.
@@ -71,7 +71,7 @@ class RecordingState {
     MicDevice? device,
     String? errorMessage,
     List<Duration>? marks,
-    bool? phoneAudio,
+    RecordSource? source,
     bool? phoneAudioDeclined,
   }) {
     return RecordingState(
@@ -82,7 +82,7 @@ class RecordingState {
       device: device ?? this.device,
       errorMessage: errorMessage ?? this.errorMessage,
       marks: marks ?? this.marks,
-      phoneAudio: phoneAudio ?? this.phoneAudio,
+      source: source ?? this.source,
       phoneAudioDeclined: phoneAudioDeclined ?? this.phoneAudioDeclined,
     );
   }
@@ -162,21 +162,24 @@ class RecordingController extends Notifier<RecordingState> {
     }
 
     final settings = ref.read(settingsProvider);
-    var phoneAudio = false;
+    var source = RecordSource.mic;
     var declined = false;
     try {
-      if (settings.phoneAudio) {
+      if (settings.recordSource.isPhone) {
         final phone = ref.read(phoneAudioRecorderProvider);
         if (await phone.isSupported()) {
           try {
+            phone.withMic = settings.recordSource == RecordSource.phoneAndMic;
             await phone.start(quality: settings.audioQuality);
             _active = phone;
-            phoneAudio = true;
+            source = settings.recordSource;
           } on PhoneAudioDeclined {
             // Recording goes ahead with the mic; the switch turns off.
             declined = true;
             if (ref.mounted) {
-              ref.read(settingsProvider.notifier).setPhoneAudio(enabled: false);
+              ref
+                  .read(settingsProvider.notifier)
+                  .setRecordSource(RecordSource.mic);
             }
           } on Object {
             // Capture couldn't start (another app holds it, say): the mic
@@ -185,11 +188,11 @@ class RecordingController extends Notifier<RecordingState> {
           }
         }
         if (!ref.mounted) {
-          if (phoneAudio) unawaited(_active.cancel());
+          if (source.isPhone) unawaited(_active.cancel());
           return;
         }
       }
-      if (!phoneAudio) {
+      if (!source.isPhone) {
         _active = _service;
         await _service.start(
           device: state.device,
@@ -211,16 +214,16 @@ class RecordingController extends Notifier<RecordingState> {
       status: RecordingStatus.recording,
       devices: state.devices,
       device: state.device,
-      phoneAudio: phoneAudio,
+      source: source,
       phoneAudioDeclined: declined,
     );
     _listen();
   }
 
-  /// Turns "Phone audio" on or off. A recording under way starts over, as
-  /// the two sources can't be joined into one file mid-way.
-  Future<void> setPhoneAudio({required bool enabled}) async {
-    ref.read(settingsProvider.notifier).setPhoneAudio(enabled: enabled);
+  /// Picks what to record. A recording under way starts over, as different
+  /// sources can't be joined into one file mid-way.
+  Future<void> setSource(RecordSource source) async {
+    ref.read(settingsProvider.notifier).setRecordSource(source);
     if (!state.isActive && state.status != RecordingStatus.error) return;
     discard();
     await start();

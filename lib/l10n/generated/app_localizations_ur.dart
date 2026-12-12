@@ -1885,9 +1885,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get licenses => 'اوپن سورس لائسنس';
 
   @override
-  String get phoneAudio => 'فون کی آواز';
-
-  @override
   String get phoneAudioTitle => 'فون کی آواز بھی ریکارڈ کریں؟';
 
   @override
@@ -1909,11 +1906,43 @@ class AppLocalizationsUr extends AppLocalizations {
   String get phoneAudioTurnOn => 'آن کریں';
 
   @override
-  String get phoneAudioTurnOff => 'آف کریں';
-
-  @override
   String get phoneAudioDeclined => 'صرف آپ کا مائیک ریکارڈ ہو رہا ہے';
 
   @override
-  String get phoneAudioOn => 'فون کی آواز اور آپ کا مائیک ریکارڈ ہو رہے ہیں';
+  String get recordFrom => 'ریکارڈ کریں';
+
+  @override
+  String recordFromNamed(String source) {
+    return 'ریکارڈ کریں: $source';
+  }
+
+  @override
+  String get sourceMic => 'مائیک';
+
+  @override
+  String get sourceMicHint => 'آپ کی آواز اور اردگرد کی آوازیں';
+
+  @override
+  String get sourcePhoneAndMic => 'فون + مائیک';
+
+  @override
+  String get sourcePhoneAndMicHint => 'فون پر چلنے والی آواز، ساتھ آپ کی آواز';
+
+  @override
+  String get sourcePhone => 'صرف فون';
+
+  @override
+  String get sourcePhoneHint =>
+      'صرف فون پر چلنے والی آواز، اسکرین ریکارڈنگ کی طرح';
+
+  @override
+  String get phoneOnlyTitle => 'صرف فون کی آواز ریکارڈ کریں؟';
+
+  @override
+  String get phoneOnlyBody =>
+      'Convora صرف وہ آواز ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس، چاہے وہ اسپیکر سے آئے یا ہیڈفون سے۔ اردگرد کی کوئی آواز ریکارڈ نہیں ہوتی۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان کی آواز ریکارڈنگ میں نہیں ہوگی۔';
 }

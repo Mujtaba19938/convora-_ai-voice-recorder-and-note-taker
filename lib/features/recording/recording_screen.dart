@@ -179,58 +179,71 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     }
   }
 
-  /// Turns "Phone audio" on or off, explaining it first when turning on.
-  Future<void> _togglePhoneAudio() async {
-    final enable = !ref.read(settingsProvider).phoneAudio;
+  /// Switches what is recorded, explaining the phone options first and
+  /// warning when a recording under way would start over.
+  Future<void> _pickSource(RecordSource source) async {
+    if (source == ref.read(settingsProvider).recordSource) return;
     final state = ref.read(recordingControllerProvider);
     // A few seconds in, starting over loses little; past that, say so.
     final startsOver =
         state.isActive &&
         (state.elapsed >= const Duration(seconds: 5) || state.marks.isNotEmpty);
-    final l = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(enable ? l.phoneAudioTitle : l.phoneAudioOffTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (enable) ...[
-              Text(l.phoneAudioBody),
-              const SizedBox(height: Space.md),
-              Text(l.phoneAudioCallsNote),
+    if (source.isPhone || startsOver) {
+      final l = context.l10n;
+      final (title, body, note) = switch (source) {
+        RecordSource.phone => (
+          l.phoneOnlyTitle,
+          l.phoneOnlyBody,
+          l.phoneOnlyCallsNote,
+        ),
+        RecordSource.phoneAndMic => (
+          l.phoneAudioTitle,
+          l.phoneAudioBody,
+          l.phoneAudioCallsNote,
+        ),
+        RecordSource.mic => (l.phoneAudioOffTitle, null, null),
+      };
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (body != null) ...[
+                Text(body),
+                const SizedBox(height: Space.md),
+                Text(note!),
+              ],
+              if (startsOver) ...[
+                if (body != null) const SizedBox(height: Space.md),
+                Text(l.phoneAudioRestart),
+              ],
             ],
-            if (startsOver) ...[
-              if (enable) const SizedBox(height: Space.md),
-              Text(l.phoneAudioRestart),
-            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(source.isPhone ? l.phoneAudioTurnOn : l.switchAction),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(enable ? l.phoneAudioTurnOn : l.phoneAudioTurnOff),
-          ),
-        ],
-      ),
-    );
-    if ((ok ?? false) && mounted) {
-      await _controller.setPhoneAudio(enabled: enable);
+      );
+      if (!(ok ?? false) || !mounted) return;
     }
+    await _controller.setSource(source);
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final state = ref.watch(recordingControllerProvider);
-    final phoneAudioOn = ref.watch(
-      settingsProvider.select((s) => s.phoneAudio),
-    );
+    final source = ref.watch(settingsProvider.select((s) => s.recordSource));
     final phoneAudioOffered =
         ref.watch(phoneAudioSupportedProvider).value ?? false;
     ref.listen(
@@ -272,15 +285,15 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
               runSpacing: Space.sm,
               children: [
                 _MicChip(
-                  // Phone audio records with the default mic.
-                  devices: state.phoneAudio ? const [] : state.devices,
-                  selected: state.phoneAudio ? null : state.device,
+                  // Phone audio records with the default mic, if any.
+                  devices: state.source.isPhone ? const [] : state.devices,
+                  selected: state.source.isPhone ? null : state.device,
                   onSelected: (d) => unawaited(_switchMic(d)),
                 ),
                 if (phoneAudioOffered)
-                  _PhoneAudioChip(
-                    on: phoneAudioOn,
-                    onPressed: () => unawaited(_togglePhoneAudio()),
+                  _SourceChip(
+                    source: source,
+                    onSelected: (s) => unawaited(_pickSource(s)),
                   ),
               ],
             ),
@@ -495,51 +508,106 @@ class _MicGate extends StatelessWidget {
   }
 }
 
-/// The "Phone audio" switch: records what the phone plays with the mic.
-class _PhoneAudioChip extends StatelessWidget {
-  const new({required this.on, required this.onPressed});
+/// Picks what to record: the mic, the phone with the mic, or the phone only.
+class _SourceChip extends StatelessWidget {
+  const new({required this.source, required this.onSelected});
 
-  final bool on;
-  final VoidCallback onPressed;
+  final RecordSource source;
+  final ValueChanged<RecordSource> onSelected;
+
+  static String label(BuildContext context, RecordSource source) =>
+      switch (source) {
+        RecordSource.mic => context.l10n.sourceMic,
+        RecordSource.phoneAndMic => context.l10n.sourcePhoneAndMic,
+        RecordSource.phone => context.l10n.sourcePhone,
+      };
+
+  static String hint(BuildContext context, RecordSource source) =>
+      switch (source) {
+        RecordSource.mic => context.l10n.sourceMicHint,
+        RecordSource.phoneAndMic => context.l10n.sourcePhoneAndMicHint,
+        RecordSource.phone => context.l10n.sourcePhoneHint,
+      };
+
+  static IconData icon(RecordSource source) => switch (source) {
+    RecordSource.mic => Icons.mic_rounded,
+    RecordSource.phoneAndMic => Icons.phone_android_rounded,
+    RecordSource.phone => Icons.smartphone_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final on = source.isPhone;
     final foreground = on ? Colors.white : tokens.ink;
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: context.l10n.phoneAudio,
-      hint: on ? context.l10n.phoneAudioOn : null,
-      excludeSemantics: true,
-      child: Material(
-        color: on ? tokens.brand : tokens.surfaceCard,
-        shape: const StadiumBorder(),
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        elevation: 2,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: kMinTap - 6),
-            padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
+    return PopupMenuButton<RecordSource>(
+      tooltip: context.l10n.recordFromNamed(label(context, source)),
+      onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      color: tokens.surfaceCard,
+      itemBuilder: (context) => [
+        for (final s in RecordSource.values)
+          PopupMenuItem(
+            value: s,
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  on ? Icons.check_rounded : Icons.phone_android_rounded,
-                  size: 16,
-                  color: foreground,
+                Icon(icon(s), size: 20, color: tokens.ink),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label(context, s), style: text.bodyMedium),
+                      Text(
+                        hint(context, s),
+                        style: text.bodySmall?.copyWith(color: tokens.inkMuted),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  context.l10n.phoneAudio,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: foreground, fontSize: 13),
-                ),
+                if (s == source) ...[
+                  const SizedBox(width: Space.sm),
+                  Icon(Icons.check_rounded, size: 20, color: tokens.brand),
+                ],
               ],
             ),
           ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: kMinTap - 6),
+        padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
+        decoration: BoxDecoration(
+          color: on ? tokens.brand : tokens.surfaceCard,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon(source), size: 16, color: foreground),
+            const SizedBox(width: 6),
+            Text(
+              label(context, source),
+              style: text.bodySmall?.copyWith(color: foreground, fontSize: 13),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: foreground,
+            ),
+          ],
         ),
       ),
     );

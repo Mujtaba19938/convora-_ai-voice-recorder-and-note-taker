@@ -1,7 +1,8 @@
 """Lets a Convora recording include the sound playing on the phone.
 
-With "Phone audio" on, the app records what the phone plays (videos, music,
-browser tabs, most apps) mixed with the microphone, into one .m4a file. It
+The recorder can record what the phone plays (videos, music, browser tabs,
+most apps) either mixed with the microphone ("Phone + mic") or alone
+("Phone only", like a screen recording), into one .m4a file. It
 uses Android's playback capture (Android 10+): the user agrees on Android's
 own "Start now" screen each time, and the capture runs in a foreground
 service of type mediaProjection.
@@ -176,6 +177,7 @@ object PhoneAudioChannel {{
             .putExtra(PhoneAudioService.EXTRA_PATH, args["path"] as String)
             .putExtra(PhoneAudioService.EXTRA_BIT_RATE, (args["bitRate"] as Number).toInt())
             .putExtra(PhoneAudioService.EXTRA_SAMPLE_RATE, (args["sampleRate"] as Number).toInt())
+            .putExtra(PhoneAudioService.EXTRA_MIC, args["mic"] as? Boolean ?: true)
         try {{
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {{
                 host.startForegroundService(service)
@@ -201,6 +203,7 @@ class PhoneAudioService : Service() {{
         const val EXTRA_PATH = "path"
         const val EXTRA_BIT_RATE = "bitRate"
         const val EXTRA_SAMPLE_RATE = "sampleRate"
+        const val EXTRA_MIC = "mic"
         private const val CHANNEL = "phone_audio"
         private const val NOTIFICATION = 7402
 
@@ -256,7 +259,8 @@ class PhoneAudioService : Service() {{
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun begin(intent: Intent) {{
-        goForeground()
+        val withMic = intent.getBooleanExtra(EXTRA_MIC, true)
+        goForeground(withMic)
         val manager = getSystemService(MediaProjectionManager::class.java)
         @Suppress("DEPRECATION")
         val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)!!
@@ -277,12 +281,13 @@ class PhoneAudioService : Service() {{
             intent.getStringExtra(EXTRA_PATH)!!,
             intent.getIntExtra(EXTRA_BIT_RATE, 64000),
             intent.getIntExtra(EXTRA_SAMPLE_RATE, 44100),
+            withMic,
         )
         c.begin()
         capture = c
     }}
 
-    private fun goForeground() {{
+    private fun goForeground(withMic: Boolean) {{
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {{
             manager.createNotificationChannel(
@@ -302,7 +307,11 @@ class PhoneAudioService : Service() {{
         val notification = builder
             .setSmallIcon(R.drawable.ic_quick_record)
             .setContentTitle(getString(R.string.phone_audio_title))
-            .setContentText(getString(R.string.phone_audio_body))
+            .setContentText(
+                getString(
+                    if (withMic) R.string.phone_audio_body else R.string.phone_audio_body_only,
+                ),
+            )
             .setOngoing(true)
             .setContentIntent(QuickRecord.open(this, 8))
             .build()
@@ -348,8 +357,9 @@ class PhoneAudioService : Service() {{
 }}
 
 /**
- * Reads the microphone and the phone's playback together, mixes them and
- * encodes AAC into an .m4a file, on its own thread.
+ * Reads the phone's playback, mixed with the microphone when [withMic], and
+ * encodes AAC into an .m4a file, on its own thread. Without the mic it is
+ * like a screen recording: only what the phone plays, nothing from the room.
  */
 @SuppressLint("MissingPermission") // The app asks for the mic before this.
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -358,6 +368,7 @@ class PhoneAudioCapture(
     val path: String,
     bitRate: Int,
     private val rate: Int,
+    withMic: Boolean,
 ) {{
     @Volatile var paused = false
     @Volatile var level = 0f
@@ -377,11 +388,15 @@ class PhoneAudioCapture(
         ) * 4,
         FRAMES * 8,
     )
-    private val mic = AudioRecord.Builder()
-        .setAudioSource(MediaRecorder.AudioSource.MIC)
-        .setAudioFormat(format)
-        .setBufferSizeInBytes(bufferBytes)
-        .build()
+    private val mic: AudioRecord? = if (withMic) {{
+        AudioRecord.Builder()
+            .setAudioSource(MediaRecorder.AudioSource.MIC)
+            .setAudioFormat(format)
+            .setBufferSizeInBytes(bufferBytes)
+            .build()
+    }} else {{
+        null
+    }}
     private val playback = AudioRecord.Builder()
         .setAudioFormat(format)
         .setBufferSizeInBytes(bufferBytes)
@@ -414,7 +429,7 @@ class PhoneAudioCapture(
     }}
 
     fun begin() {{
-        if (mic.state != AudioRecord.STATE_INITIALIZED ||
+        if ((mic != null && mic.state != AudioRecord.STATE_INITIALIZED) ||
             playback.state != AudioRecord.STATE_INITIALIZED
         ) {{
             release()
@@ -422,41 +437,72 @@ class PhoneAudioCapture(
             throw IllegalStateException("Audio capture is not available")
         }}
         codec.start()
-        mic.startRecording()
+        mic?.startRecording()
         playback.startRecording()
         running = true
         thread = Thread({{ loop() }}, "phone-audio").also {{ it.start() }}
     }}
 
+    private val micPcm = ShortArray(FRAMES)
+    private val playPcm = ShortArray(FRAMES)
+    private val mixed = ByteArray(FRAMES * 2)
+
     private fun loop() {{
-        val micPcm = ShortArray(FRAMES)
-        val playPcm = ShortArray(FRAMES)
-        val mixed = ByteArray(FRAMES * 2)
         try {{
-            while (running) {{
-                val n = mic.read(micPcm, 0, FRAMES)
-                if (n < 0) throw IllegalStateException("Microphone read failed: $n")
-                if (n == 0) continue
-                // What the phone played since the last read; silence if none.
-                val p = if (projectionStopped) 0 else
-                    playback.read(playPcm, 0, n, AudioRecord.READ_NON_BLOCKING)
-                var peak = 0
-                for (i in 0 until n) {{
-                    var s = micPcm[i].toInt() + (if (i < p) playPcm[i].toInt() else 0)
-                    if (s > 32767) s = 32767 else if (s < -32768) s = -32768
-                    if (s < 0) {{ if (-s > peak) peak = -s }} else if (s > peak) peak = s
-                    mixed[2 * i] = (s and 0xff).toByte()
-                    mixed[2 * i + 1] = (s shr 8).toByte()
-                }}
-                level = peak / 32768f
-                if (paused) continue
-                feed(mixed, n * 2)
-                drain(false)
-            }}
+            if (mic != null) withMicLoop(mic) else phoneOnlyLoop()
             endOfStream()
         }} catch (e: Exception) {{
             failure = e.toString()
         }}
+    }}
+
+    /** The mic's blocking reads set the pace. */
+    private fun withMicLoop(mic: AudioRecord) {{
+        while (running) {{
+            val n = mic.read(micPcm, 0, FRAMES)
+            if (n < 0) throw IllegalStateException("Microphone read failed: $n")
+            if (n == 0) continue
+            mixAndEncode(n, withMic = true)
+        }}
+    }}
+
+    /**
+     * The clock sets the pace: when the phone plays nothing, playback
+     * capture may deliver nothing either, and the gap becomes silence so
+     * the file keeps real time.
+     */
+    private fun phoneOnlyLoop() {{
+        val started = System.nanoTime()
+        var done = 0L
+        while (running) {{
+            val due = (System.nanoTime() - started) * rate / 1_000_000_000L - done
+            if (due < FRAMES) {{
+                Thread.sleep(5)
+                continue
+            }}
+            mixAndEncode(FRAMES, withMic = false)
+            done += FRAMES
+        }}
+    }}
+
+    /** Mixes [n] frames of mic (if any) and playback, then encodes them. */
+    private fun mixAndEncode(n: Int, withMic: Boolean) {{
+        // What the phone played since the last read; silence if none.
+        val p = if (projectionStopped) 0 else
+            playback.read(playPcm, 0, n, AudioRecord.READ_NON_BLOCKING)
+        var peak = 0
+        for (i in 0 until n) {{
+            var s = (if (withMic) micPcm[i].toInt() else 0) +
+                (if (i < p) playPcm[i].toInt() else 0)
+            if (s > 32767) s = 32767 else if (s < -32768) s = -32768
+            if (s < 0) {{ if (-s > peak) peak = -s }} else if (s > peak) peak = s
+            mixed[2 * i] = (s and 0xff).toByte()
+            mixed[2 * i + 1] = (s shr 8).toByte()
+        }}
+        level = peak / 32768f
+        if (paused) return
+        feed(mixed, n * 2)
+        drain(false)
     }}
 
     private fun feed(pcm: ByteArray, length: Int) {{
@@ -534,8 +580,8 @@ class PhoneAudioCapture(
     }}
 
     private fun release() {{
-        quietly {{ mic.stop() }}
-        quietly {{ mic.release() }}
+        quietly {{ mic?.stop() }}
+        quietly {{ mic?.release() }}
         quietly {{ playback.stop() }}
         quietly {{ playback.release() }}
         quietly {{ codec.stop() }}
@@ -596,16 +642,19 @@ strings = {
         'phone_audio_channel': 'Phone audio',
         'phone_audio_title': 'Recording phone audio',
         'phone_audio_body': 'Convora is recording what your phone plays and your mic',
+        'phone_audio_body_only': 'Convora is recording only what your phone plays',
     },
     'values-ur': {
         'phone_audio_channel': 'فون کی آواز',
         'phone_audio_title': 'فون کی آواز ریکارڈ ہو رہی ہے',
         'phone_audio_body': 'Convora آپ کے فون پر چلنے والی آواز اور مائیک ریکارڈ کر رہا ہے',
+        'phone_audio_body_only': 'Convora صرف آپ کے فون پر چلنے والی آواز ریکارڈ کر رہا ہے',
     },
     'values-ar': {
         'phone_audio_channel': 'صوت الهاتف',
         'phone_audio_title': 'جارٍ تسجيل صوت الهاتف',
         'phone_audio_body': 'يسجّل Convora ما يشغّله هاتفك والميكروفون',
+        'phone_audio_body_only': 'يسجّل Convora ما يشغّله هاتفك فقط',
     },
 }
 

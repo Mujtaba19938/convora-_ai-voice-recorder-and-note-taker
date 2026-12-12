@@ -16,8 +16,8 @@ class PhoneAudioDeclined implements Exception {
   String toString() => 'PhoneAudioDeclined';
 }
 
-/// Records what the phone plays (videos, music, most apps) mixed with the
-/// microphone, into one file.
+/// Records what the phone plays (videos, music, most apps), mixed with the
+/// microphone or alone like a screen recording, into one file.
 ///
 /// Android never lets apps capture calls or meeting apps (WhatsApp, Zoom,
 /// Meet); those come through the microphone only. Permission, devices and
@@ -25,6 +25,10 @@ class PhoneAudioDeclined implements Exception {
 abstract interface class PhoneAudioRecorder implements RecorderService {
   /// Whether this phone can record its own audio (Android 10+).
   Future<bool> isSupported();
+
+  /// Whether the next [start] mixes in the microphone; false records only
+  /// what the phone plays.
+  abstract bool withMic;
 }
 
 /// The Android implementation, over the channel that
@@ -39,6 +43,9 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
   final _levels = StreamController<double>.broadcast();
   Timer? _poll;
   bool? _supported;
+
+  @override
+  bool withMic = true;
 
   @override
   Future<bool> isSupported() async {
@@ -77,6 +84,7 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
         'path': path,
         'bitRate': quality.bitRate,
         'sampleRate': quality.sampleRate,
+        'mic': withMic,
       });
     } on PlatformException catch (e) {
       if (e.code == 'declined') throw const PhoneAudioDeclined();
@@ -141,6 +149,9 @@ class UnsupportedPhoneAudioRecorder implements PhoneAudioRecorder {
   final RecorderService _mic;
 
   @override
+  bool withMic = true;
+
+  @override
   Future<bool> isSupported() async => false;
 
   @override
@@ -184,6 +195,12 @@ class FakePhoneAudioRecorder extends FakeRecorderService
 
   bool supported;
 
+  @override
+  bool withMic = true;
+
+  /// [withMic] at each [start], oldest first.
+  final startedWithMic = <bool>[];
+
   /// Whether [start] acts as if the user turned down Android's screen.
   bool decline;
 
@@ -199,6 +216,7 @@ class FakePhoneAudioRecorder extends FakeRecorderService
       calls.add('declined');
       throw const PhoneAudioDeclined();
     }
+    startedWithMic.add(withMic);
     await super.start(device: device, quality: quality);
   }
 

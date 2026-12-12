@@ -4,6 +4,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// What a recording captures.
+enum RecordSource {
+  /// The microphone: your voice and the room.
+  mic,
+
+  /// What the phone plays, mixed with the microphone (Android 10+).
+  phoneAndMic,
+
+  /// Only what the phone plays, like a screen recording (Android 10+).
+  phone;
+
+  /// Whether this records the phone's own sound.
+  bool get isPhone => this != mic;
+}
+
 /// Recording quality. Both are mono AAC; [high] doubles the file size.
 /// Labels live in `lib/l10n/l10n.dart`.
 enum AudioQuality {
@@ -125,7 +140,7 @@ class AppSettings {
     this.folders = const [],
     this.lastSaveFolder,
     this.playbackSpeed = 1,
-    this.phoneAudio = false,
+    this.recordSource = RecordSource.mic,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -183,7 +198,12 @@ class AppSettings {
       final num v when playbackSpeeds.contains(v.toDouble()) => v.toDouble(),
       _ => 1,
     },
-    phoneAudio: (json['phoneAudio'] as bool?) ?? false,
+    recordSource:
+        RecordSource.values.asNameMap()[json['recordSource']] ??
+        // 1.4.0 kept a plain switch, which meant phone audio with the mic.
+        ((json['phoneAudio'] as bool?) ?? false
+            ? RecordSource.phoneAndMic
+            : RecordSource.mic),
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -253,8 +273,8 @@ class AppSettings {
   /// How fast recordings play back; one of [playbackSpeeds].
   final double playbackSpeed;
 
-  /// Whether recordings include what the phone plays (Android 10+).
-  final bool phoneAudio;
+  /// What the recorder captures; the phone options need Android 10+.
+  final RecordSource recordSource;
 
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
@@ -283,7 +303,7 @@ class AppSettings {
     String? lastSaveFolder,
     bool clearLastSaveFolder = false,
     double? playbackSpeed,
-    bool? phoneAudio,
+    RecordSource? recordSource,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -310,7 +330,7 @@ class AppSettings {
         ? null
         : lastSaveFolder ?? this.lastSaveFolder,
     playbackSpeed: playbackSpeed ?? this.playbackSpeed,
-    phoneAudio: phoneAudio ?? this.phoneAudio,
+    recordSource: recordSource ?? this.recordSource,
   );
 
   Map<String, Object?> toJson() => {
@@ -337,7 +357,7 @@ class AppSettings {
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
     'playbackSpeed': playbackSpeed,
-    'phoneAudio': phoneAudio,
+    'recordSource': recordSource.name,
   };
 }
 
@@ -377,6 +397,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
       'playbackSpeed': prefs.getDouble('${_prefix}playbackSpeed'),
+      'recordSource': prefs.getString('${_prefix}recordSource'),
       'phoneAudio': prefs.getBool('${_prefix}phoneAudio'),
     });
   }
@@ -429,7 +450,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       await prefs.remove('${_prefix}lastSaveFolder');
     }
     await prefs.setDouble('${_prefix}playbackSpeed', settings.playbackSpeed);
-    await prefs.setBool('${_prefix}phoneAudio', settings.phoneAudio);
+    await prefs.setString('${_prefix}recordSource', settings.recordSource.name);
   }
 }
 
@@ -482,8 +503,8 @@ class SettingsController extends Notifier<AppSettings> {
   void setAudioQuality(AudioQuality quality) =>
       _set(state.copyWith(audioQuality: quality));
 
-  void setPhoneAudio({required bool enabled}) =>
-      _set(state.copyWith(phoneAudio: enabled));
+  void setRecordSource(RecordSource source) =>
+      _set(state.copyWith(recordSource: source));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));

@@ -1911,9 +1911,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get licenses => 'تراخيص المصادر المفتوحة';
 
   @override
-  String get phoneAudio => 'صوت الهاتف';
-
-  @override
   String get phoneAudioTitle => 'تسجيل صوت الهاتف أيضًا؟';
 
   @override
@@ -1935,11 +1932,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneAudioTurnOn => 'تشغيل';
 
   @override
-  String get phoneAudioTurnOff => 'إيقاف';
-
-  @override
   String get phoneAudioDeclined => 'يُسجَّل الميكروفون فقط';
 
   @override
-  String get phoneAudioOn => 'يُسجَّل صوت الهاتف والميكروفون';
+  String get recordFrom => 'التسجيل من';
+
+  @override
+  String recordFromNamed(String source) {
+    return 'التسجيل من: $source';
+  }
+
+  @override
+  String get sourceMic => 'الميكروفون';
+
+  @override
+  String get sourceMicHint => 'صوتك وأصوات المكان';
+
+  @override
+  String get sourcePhoneAndMic => 'الهاتف + الميكروفون';
+
+  @override
+  String get sourcePhoneAndMicHint => 'ما يشغّله الهاتف، مع صوتك';
+
+  @override
+  String get sourcePhone => 'الهاتف فقط';
+
+  @override
+  String get sourcePhoneHint => 'ما يشغّله الهاتف فقط، كتسجيل الشاشة';
+
+  @override
+  String get phoneOnlyTitle => 'تسجيل صوت الهاتف فقط؟';
+
+  @override
+  String get phoneOnlyBody =>
+      'سيسجّل Convora ما يشغّله هاتفك فقط، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، سواء خرج من مكبّر الصوت أو من سماعاتك. لا يُسجَّل أي صوت من المكان. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لن يكون صوتها في التسجيل.';
 }

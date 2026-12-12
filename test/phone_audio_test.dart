@@ -26,88 +26,109 @@ void main() {
     RecordingController ctrl() =>
         container.read(recordingControllerProvider.notifier);
     RecordingState state() => container.read(recordingControllerProvider);
-    void turnOn() =>
-        container.read(settingsProvider.notifier).setPhoneAudio(enabled: true);
+    void pick(RecordSource source) =>
+        container.read(settingsProvider.notifier).setRecordSource(source);
+    RecordSource saved() => container.read(settingsProvider).recordSource;
 
-    test('off by default: only the mic records', () async {
+    test('the mic by default', () async {
       await ctrl().start();
       expect(fakes.recorder.calls, ['start']);
       expect(fakes.phoneAudio.calls, isEmpty);
-      expect(state().phoneAudio, isFalse);
+      expect(state().source, RecordSource.mic);
     });
 
-    test(
-      'on: phone audio records, and pause, resume and stop go to it',
-      () async {
-        turnOn();
-        await ctrl().start();
-        expect(state().status, RecordingStatus.recording);
-        expect(state().phoneAudio, isTrue);
-        expect(fakes.recorder.calls, isEmpty);
-        // The mic permission is still asked for: the mic is mixed in.
-        expect(fakes.recorder.permissionRequests, 1);
+    test('phone + mic: the capture mixes in the mic, and pause, resume and '
+        'stop go to it', () async {
+      pick(RecordSource.phoneAndMic);
+      await ctrl().start();
+      expect(state().status, RecordingStatus.recording);
+      expect(state().source, RecordSource.phoneAndMic);
+      expect(fakes.phoneAudio.startedWithMic, [true]);
+      expect(fakes.recorder.calls, isEmpty);
+      // Android needs the mic permission for playback capture too.
+      expect(fakes.recorder.permissionRequests, 1);
 
-        ctrl()
-          ..pause()
-          ..resume();
-        final done = await ctrl().stop();
-        expect(done.path, '/fake/phone_audio.m4a');
-        expect(fakes.phoneAudio.calls, ['start', 'pause', 'resume', 'stop']);
-      },
-    );
+      ctrl()
+        ..pause()
+        ..resume();
+      final done = await ctrl().stop();
+      expect(done.path, '/fake/phone_audio.m4a');
+      expect(fakes.phoneAudio.calls, ['start', 'pause', 'resume', 'stop']);
+    });
 
-    test(
-      'turned down on Android: the mic records and the switch turns off',
-      () async {
+    test('phone only: the capture leaves the mic out', () async {
+      pick(RecordSource.phone);
+      await ctrl().start();
+      expect(state().source, RecordSource.phone);
+      expect(fakes.phoneAudio.startedWithMic, [false]);
+      expect(fakes.recorder.calls, isEmpty);
+    });
+
+    for (final source in [RecordSource.phone, RecordSource.phoneAndMic]) {
+      test('${source.name} turned down on Android: the mic records', () async {
         fakes.phoneAudio.decline = true;
-        turnOn();
+        pick(source);
         await ctrl().start();
         expect(state().status, RecordingStatus.recording);
-        expect(state().phoneAudio, isFalse);
+        expect(state().source, RecordSource.mic);
         expect(state().phoneAudioDeclined, isTrue);
         expect(fakes.recorder.calls, ['start']);
-        expect(container.read(settingsProvider).phoneAudio, isFalse);
-      },
-    );
+        expect(saved(), RecordSource.mic);
+      });
+    }
 
     test('not supported: the mic records and the setting stays', () async {
       fakes.phoneAudio.supported = false;
-      turnOn();
+      pick(RecordSource.phone);
       await ctrl().start();
       expect(fakes.recorder.calls, ['start']);
       expect(fakes.phoneAudio.calls, isEmpty);
       expect(state().phoneAudioDeclined, isFalse);
-      expect(container.read(settingsProvider).phoneAudio, isTrue);
+      expect(saved(), RecordSource.phone);
     });
 
-    test(
-      'switching while recording starts over with the other source',
-      () async {
-        await ctrl().start();
-        await ctrl().setPhoneAudio(enabled: true);
-        expect(fakes.recorder.calls, ['start', 'cancel']);
-        expect(fakes.phoneAudio.calls, ['start']);
-        expect(state().phoneAudio, isTrue);
+    test('switching while recording starts over each time', () async {
+      await ctrl().start();
+      await ctrl().setSource(RecordSource.phoneAndMic);
+      expect(fakes.recorder.calls, ['start', 'cancel']);
+      expect(state().source, RecordSource.phoneAndMic);
 
-        await ctrl().setPhoneAudio(enabled: false);
-        expect(fakes.phoneAudio.calls, ['start', 'cancel']);
-        expect(fakes.recorder.calls, ['start', 'cancel', 'start']);
-        expect(state().phoneAudio, isFalse);
-      },
-    );
+      await ctrl().setSource(RecordSource.phone);
+      expect(fakes.phoneAudio.calls, ['start', 'cancel', 'start']);
+      expect(fakes.phoneAudio.startedWithMic, [true, false]);
+      expect(state().source, RecordSource.phone);
+
+      await ctrl().setSource(RecordSource.mic);
+      expect(fakes.phoneAudio.calls, ['start', 'cancel', 'start', 'cancel']);
+      expect(fakes.recorder.calls, ['start', 'cancel', 'start']);
+      expect(state().source, RecordSource.mic);
+    });
 
     test('switching before recording only changes the setting', () async {
-      await ctrl().setPhoneAudio(enabled: true);
+      await ctrl().setSource(RecordSource.phone);
       expect(fakes.recorder.calls, isEmpty);
       expect(fakes.phoneAudio.calls, isEmpty);
-      expect(container.read(settingsProvider).phoneAudio, isTrue);
+      expect(saved(), RecordSource.phone);
     });
   });
 
   test('the setting survives a save and load', () {
-    const settings = AppSettings(phoneAudio: true);
-    expect(AppSettings.fromJson(settings.toJson()).phoneAudio, isTrue);
-    expect(const AppSettings().phoneAudio, isFalse);
+    for (final source in RecordSource.values) {
+      final settings = AppSettings(recordSource: source);
+      expect(AppSettings.fromJson(settings.toJson()).recordSource, source);
+    }
+    expect(const AppSettings().recordSource, RecordSource.mic);
+  });
+
+  test("1.4.0's Phone audio switch becomes Phone + mic", () {
+    expect(
+      AppSettings.fromJson(const {'phoneAudio': true}).recordSource,
+      RecordSource.phoneAndMic,
+    );
+    expect(
+      AppSettings.fromJson(const {'phoneAudio': false}).recordSource,
+      RecordSource.mic,
+    );
   });
 
   test('levelFromPeak maps a linear peak onto the waveform', () {
@@ -176,21 +197,43 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> choose(WidgetTester tester, String option) async {
+      await tester.tap(find.text('Mic'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
     testWidgets("hidden where phone audio can't be recorded", (tester) async {
       fakes.phoneAudio.supported = false;
       await pumpRecorder(tester);
-      expect(find.text('Phone audio'), findsNothing);
+      expect(find.byTooltip('Record from: Mic'), findsNothing);
     });
 
-    testWidgets('turning it on explains it, then records phone audio', (
+    testWidgets('offers the three sources, each explained', (tester) async {
+      await pumpRecorder(tester);
+      await tester.tap(find.byTooltip('Record from: Mic'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your voice and the room'), findsOneWidget);
+      expect(
+        find.text('What the phone plays, plus your voice'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Only what the phone plays, like a screen recording'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('phone only: explains it, then records without the mic', (
       tester,
     ) async {
       await pumpRecorder(tester);
       expect(fakes.recorder.calls, ['start']);
 
-      await tester.tap(find.text('Phone audio'));
-      await tester.pumpAndSettle();
-      expect(find.text('Record phone audio too?'), findsOneWidget);
+      await choose(tester, 'Phone only');
+      expect(find.text('Record only phone audio?'), findsOneWidget);
+      expect(find.textContaining('Nothing from the room'), findsOneWidget);
       expect(find.textContaining('WhatsApp, Zoom and Meet'), findsOneWidget);
       // Only a moment in, so nothing worth warning about is lost.
       expect(find.textContaining('will start over'), findsNothing);
@@ -198,22 +241,27 @@ void main() {
       await tester.tap(find.text('Turn on'));
       await tester.pumpAndSettle();
       expect(fakes.recorder.calls, ['start', 'cancel']);
-      expect(fakes.phoneAudio.calls, ['start']);
-      expect(find.bySemanticsLabel('Phone audio'), findsOneWidget);
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Phone audio')),
-        isSemantics(isButton: true, hasToggledState: true, isToggled: true),
-      );
+      expect(fakes.phoneAudio.startedWithMic, [false]);
+      expect(find.byTooltip('Record from: Phone only'), findsOneWidget);
+    });
+
+    testWidgets('phone + mic: records the phone with the mic', (tester) async {
+      await pumpRecorder(tester);
+      await choose(tester, 'Phone + mic');
+      expect(find.text('Record phone audio too?'), findsOneWidget);
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(fakes.phoneAudio.startedWithMic, [true]);
     });
 
     testWidgets('cancel leaves the recording alone', (tester) async {
       await pumpRecorder(tester);
-      await tester.tap(find.text('Phone audio'));
-      await tester.pumpAndSettle();
+      await choose(tester, 'Phone only');
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(fakes.recorder.calls, ['start']);
       expect(fakes.phoneAudio.calls, isEmpty);
+      expect(find.byTooltip('Record from: Mic'), findsOneWidget);
     });
 
     testWidgets('turned down on Android: says only the mic is recording', (
@@ -221,8 +269,7 @@ void main() {
     ) async {
       fakes.phoneAudio.decline = true;
       await pumpRecorder(tester);
-      await tester.tap(find.text('Phone audio'));
-      await tester.pumpAndSettle();
+      await choose(tester, 'Phone only');
       await tester.tap(find.text('Turn on'));
       await tester.pump();
       await tester.pump();
