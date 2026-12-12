@@ -37,7 +37,7 @@ export 'package:convora/features/library/cloud_sync.dart' show FakeCloudSync;
 export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
 export 'package:convora/features/recording/phone_audio.dart'
-    show FakePhoneAudioRecorder;
+    show FakeCallDetector, FakePhoneAudioRecorder;
 export 'package:convora/features/recording/recorder_service.dart'
     show FakeRecorderService, MicDevice, MicPermission;
 export 'package:convora/features/reminders/manual_todos.dart'
@@ -93,6 +93,7 @@ class Fakes {
 
   /// Not offered unless a test turns it on.
   final phoneAudio = FakePhoneAudioRecorder(supported: false);
+  final calls = FakeCallDetector();
 
   /// The in-app updater is off unless a test turns it on, as in the Play
   /// build; this build is number 34.
@@ -140,6 +141,7 @@ class Fakes {
     audioProbeProvider.overrideWithValue(probe),
     widgetRecordingsInboxProvider.overrideWithValue(widgetInbox),
     phoneAudioRecorderProvider.overrideWithValue(phoneAudio),
+    callDetectorProvider.overrideWithValue(calls),
     selfUpdateProvider.overrideWithValue(selfUpdate),
     currentBuildProvider.overrideWithValue(build),
     updateSourceProvider.overrideWithValue(updates),

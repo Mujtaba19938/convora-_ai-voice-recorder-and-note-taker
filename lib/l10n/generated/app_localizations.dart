@@ -3373,12 +3373,6 @@ abstract class AppLocalizations {
   /// **'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.'**
   String get phoneAudioBody;
 
-  /// No description provided for @phoneAudioCallsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.'**
-  String get phoneAudioCallsNote;
-
   /// No description provided for @phoneAudioRestart.
   ///
   /// In en, this message translates to:
@@ -3463,12 +3457,6 @@ abstract class AppLocalizations {
   /// **'Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.'**
   String get phoneOnlyBody;
 
-  /// No description provided for @phoneOnlyCallsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.'**
-  String get phoneOnlyCallsNote;
-
   /// No description provided for @checkForUpdates.
   ///
   /// In en, this message translates to:
@@ -3552,6 +3540,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version} (build {build})'**
   String versionBuild(String version, int build);
+
+  /// No description provided for @phoneAudioCallsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.'**
+  String get phoneAudioCallsNote;
+
+  /// No description provided for @phoneOnlyCallsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.'**
+  String get phoneOnlyCallsNote;
+
+  /// No description provided for @muteMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute mic'**
+  String get muteMic;
+
+  /// No description provided for @unmuteMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute mic'**
+  String get unmuteMic;
+
+  /// No description provided for @callActiveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.'**
+  String get callActiveBanner;
 }
 
 class _AppLocalizationsDelegate

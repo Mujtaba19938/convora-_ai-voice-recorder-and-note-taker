@@ -32,6 +32,7 @@ class RecordingState {
     this.marks = const [],
     this.source = RecordSource.mic,
     this.phoneAudioDeclined = false,
+    this.micMuted = false,
   });
 
   final RecordingStatus status;
@@ -57,6 +58,9 @@ class RecordingState {
   /// only the mic is being recorded.
   final bool phoneAudioDeclined;
 
+  /// Whether the mic is left out of a Phone + mic recording for now.
+  final bool micMuted;
+
   static const int maxLevels = 240;
 
   bool get isRecording => status == RecordingStatus.recording;
@@ -73,6 +77,7 @@ class RecordingState {
     List<Duration>? marks,
     RecordSource? source,
     bool? phoneAudioDeclined,
+    bool? micMuted,
   }) {
     return RecordingState(
       status: status ?? this.status,
@@ -84,6 +89,7 @@ class RecordingState {
       marks: marks ?? this.marks,
       source: source ?? this.source,
       phoneAudioDeclined: phoneAudioDeclined ?? this.phoneAudioDeclined,
+      micMuted: micMuted ?? this.micMuted,
     );
   }
 }
@@ -218,6 +224,18 @@ class RecordingController extends Notifier<RecordingState> {
       phoneAudioDeclined: declined,
     );
     _listen();
+  }
+
+  /// Mutes or unmutes the mic in a Phone + mic recording; the phone's
+  /// sound keeps recording.
+  void toggleMicMuted() {
+    if (!state.isActive || state.source != RecordSource.phoneAndMic) return;
+    final muted = !state.micMuted;
+    state = state.copyWith(micMuted: muted);
+    final recorder = _active;
+    if (recorder is PhoneAudioRecorder) {
+      unawaited(_guard(() => recorder.setMicMuted(muted: muted)));
+    }
   }
 
   /// Picks what to record. A recording under way starts over, as different

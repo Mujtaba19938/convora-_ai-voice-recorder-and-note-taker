@@ -36,10 +36,20 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
   /// Whether a stop is under way, so a second one is ignored.
   bool _stopping = false;
 
+  /// Whether a call or meeting holds the audio: Android then gives Convora
+  /// silence, which the screen explains.
+  bool _callActive = false;
+  Timer? _callPoll;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _callPoll = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => unawaited(_checkCall()),
+    );
+    unawaited(_checkCall());
     _buttonPresses = ref
         .read(backgroundServiceProvider)
         .buttonPresses
@@ -53,8 +63,14 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     });
   }
 
+  Future<void> _checkCall() async {
+    final active = await ref.read(callDetectorProvider).callActive();
+    if (mounted && active != _callActive) setState(() => _callActive = active);
+  }
+
   @override
   void dispose() {
+    _callPoll?.cancel();
     unawaited(_buttonPresses?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -142,6 +158,11 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     } else {
       router.go('/');
     }
+  }
+
+  void _toggleMute() {
+    _controller.toggleMicMuted();
+    unawaited(HapticFeedback.selectionClick());
   }
 
   void _mark() {
@@ -244,6 +265,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     final tokens = AppTokens.of(context);
     final state = ref.watch(recordingControllerProvider);
     final source = ref.watch(settingsProvider.select((s) => s.recordSource));
+    // Checked only while recording: a call gives Convora silence.
+    final callActive = state.isActive && _callActive;
     final phoneAudioOffered =
         ref.watch(phoneAudioSupportedProvider).value ?? false;
     ref.listen(
@@ -311,6 +334,10 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                   style: Theme.of(context).textTheme.displayLarge,
                 ),
               ),
+              if (callActive) ...[
+                const SizedBox(height: Space.lg),
+                const _CallBanner(),
+              ],
               const Spacer(),
               LiveWaveform(
                 levels: reduceMotion && state.levels.length > 60
@@ -364,6 +391,23 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                       onPressed: state.isActive ? _mark : null,
                     ),
                   ),
+                  if (state.source == RecordSource.phoneAndMic)
+                    Semantics(
+                      toggled: state.micMuted,
+                      child: GlassPillButton(
+                        label: state.micMuted
+                            ? context.l10n.unmuteMic
+                            : context.l10n.muteMic,
+                        leading: Icon(
+                          state.micMuted
+                              ? Icons.mic_rounded
+                              : Icons.mic_off_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        onPressed: state.isActive ? _toggleMute : null,
+                      ),
+                    ),
                 ],
               ),
             ] else ...[
@@ -503,6 +547,37 @@ class _MicGate extends StatelessWidget {
             child: Text(context.l10n.notNow),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Says that a call or meeting is on, so Android gives Convora silence.
+class _CallBanner extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: GlassSurface(
+        padding: const EdgeInsets.all(Space.md),
+        tint: tokens.surfaceCard.withValues(alpha: 0.85),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.call_rounded, size: 20, color: tokens.ink),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Text(
+                context.l10n.callActiveBanner,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: tokens.ink),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

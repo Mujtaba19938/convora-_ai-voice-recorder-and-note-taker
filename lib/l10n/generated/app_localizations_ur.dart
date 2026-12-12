@@ -1892,10 +1892,6 @@ class AppLocalizationsUr extends AppLocalizations {
       'Convora آپ کے مائیک کے ساتھ وہ آواز بھی ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
 
   @override
-  String get phoneAudioCallsNote =>
-      'کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان میں Convora صرف آپ کا مائیک سنتا ہے۔ کال کو اسپیکر پر رکھیں۔';
-
-  @override
   String get phoneAudioRestart =>
       'ریکارڈنگ دوبارہ شروع ہوگی۔ اب تک کی ریکارڈنگ ضائع ہو جائے گی۔';
 
@@ -1941,10 +1937,6 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get phoneOnlyBody =>
       'Convora صرف وہ آواز ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس، چاہے وہ اسپیکر سے آئے یا ہیڈفون سے۔ اردگرد کی کوئی آواز ریکارڈ نہیں ہوتی۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
-
-  @override
-  String get phoneOnlyCallsNote =>
-      'کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان کی آواز ریکارڈنگ میں نہیں ہوگی۔';
 
   @override
   String get checkForUpdates => 'اپ ڈیٹس چیک کریں';
@@ -1998,4 +1990,22 @@ class AppLocalizationsUr extends AppLocalizations {
   String versionBuild(String version, int build) {
     return 'ورژن $version (بلڈ $build)';
   }
+
+  @override
+  String get phoneAudioCallsNote =>
+      'Android پر WhatsApp، Zoom اور Meet جیسی کالز اور میٹنگ ایپس کو دوسری ایپس ریکارڈ نہیں کر سکتیں۔ میٹنگ محفوظ کرنے کے لیے اسی کی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'Android پر WhatsApp، Zoom اور Meet جیسی کالز اور میٹنگ ایپس کو دوسری ایپس ریکارڈ نہیں کر سکتیں۔ میٹنگ محفوظ کرنے کے لیے اسی کی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
+
+  @override
+  String get muteMic => 'مائیک بند کریں';
+
+  @override
+  String get unmuteMic => 'مائیک کھولیں';
+
+  @override
+  String get callActiveBanner =>
+      'کال یا میٹنگ جاری ہے۔ Android دوسری ایپس کو کالز سننے نہیں دیتا، اس لیے اس کے ختم ہونے تک Convora خاموشی ریکارڈ کر سکتا ہے۔ میٹنگ محفوظ کرنے کے لیے Zoom یا Meet کی اپنی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
 }

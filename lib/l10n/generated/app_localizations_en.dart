@@ -1922,10 +1922,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.';
 
   @override
-  String get phoneAudioCallsNote =>
-      'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.';
-
-  @override
   String get phoneAudioRestart =>
       'Recording will start over. What has been recorded so far will be discarded.';
 
@@ -1971,10 +1967,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phoneOnlyBody =>
       'Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.';
-
-  @override
-  String get phoneOnlyCallsNote =>
-      'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.';
 
   @override
   String get checkForUpdates => 'Check for updates';
@@ -2028,4 +2020,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String versionBuild(String version, int build) {
     return 'Version $version (build $build)';
   }
+
+  @override
+  String get phoneAudioCallsNote =>
+      'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.';
+
+  @override
+  String get muteMic => 'Mute mic';
+
+  @override
+  String get unmuteMic => 'Unmute mic';
+
+  @override
+  String get callActiveBanner =>
+      'A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.';
 }

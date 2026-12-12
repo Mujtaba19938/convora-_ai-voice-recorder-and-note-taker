@@ -104,6 +104,33 @@ void main() {
       expect(state().source, RecordSource.mic);
     });
 
+    test(
+      'Phone + mic: mute leaves the mic out and resets on start over',
+      () async {
+        pick(RecordSource.phoneAndMic);
+        await ctrl().start();
+        ctrl().toggleMicMuted();
+        await pumpEventQueue();
+        expect(state().micMuted, isTrue);
+        ctrl().toggleMicMuted();
+        await pumpEventQueue();
+        expect(state().micMuted, isFalse);
+        expect(fakes.phoneAudio.calls, ['start', 'mute', 'unmute']);
+
+        ctrl().toggleMicMuted();
+        await ctrl().setSource(RecordSource.phoneAndMic);
+        expect(state().micMuted, isFalse);
+      },
+    );
+
+    test('mute does nothing without a mic in the phone recording', () async {
+      pick(RecordSource.phone);
+      await ctrl().start();
+      ctrl().toggleMicMuted();
+      expect(state().micMuted, isFalse);
+      expect(fakes.phoneAudio.calls, ['start']);
+    });
+
     test('switching before recording only changes the setting', () async {
       await ctrl().setSource(RecordSource.phone);
       expect(fakes.recorder.calls, isEmpty);
@@ -252,6 +279,40 @@ void main() {
       await tester.tap(find.text('Turn on'));
       await tester.pumpAndSettle();
       expect(fakes.phoneAudio.startedWithMic, [true]);
+    });
+
+    testWidgets('Mute mic shows only in Phone + mic', (tester) async {
+      await pumpRecorder(tester);
+      expect(find.text('Mute mic'), findsNothing);
+      await choose(tester, 'Phone + mic');
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mute mic'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unmute mic'), findsOneWidget);
+      expect(fakes.phoneAudio.calls, ['start', 'mute']);
+    });
+
+    testWidgets('a call or meeting shows why it may record silence', (
+      tester,
+    ) async {
+      await pumpRecorder(tester);
+      expect(find.textContaining('A call or meeting is on'), findsNothing);
+      fakes.calls.active = true;
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.textContaining('A call or meeting is on'), findsOneWidget);
+      fakes.calls.active = false;
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.textContaining('A call or meeting is on'), findsNothing);
+    });
+
+    testWidgets("the source notes don't suggest speakerphone", (tester) async {
+      await pumpRecorder(tester);
+      await choose(tester, 'Phone + mic');
+      expect(find.textContaining('on speaker'), findsNothing);
+      expect(find.textContaining('share the file to Convora'), findsOneWidget);
     });
 
     testWidgets('cancel leaves the recording alone', (tester) async {

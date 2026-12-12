@@ -1085,7 +1085,6 @@
   "licenses": "Open-source licences",
   "phoneAudioTitle": "Record phone audio too?",
   "phoneAudioBody": "Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.",
-  "phoneAudioCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so for those Convora hears only your mic. Put the call on speaker.",
   "phoneAudioRestart": "Recording will start over. What has been recorded so far will be discarded.",
   "phoneAudioOffTitle": "Record only your mic?",
   "phoneAudioTurnOn": "Turn on",
@@ -1107,7 +1106,6 @@
   "sourcePhoneHint": "Only what the phone plays, like a screen recording",
   "phoneOnlyTitle": "Record only phone audio?",
   "phoneOnlyBody": "Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.",
-  "phoneOnlyCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.",
   "checkForUpdates": "Check for updates",
   "updateChecking": "Checking…",
   "updateUpToDate": "You’re up to date",
@@ -1158,5 +1156,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "phoneAudioCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.",
+  "phoneOnlyCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.",
+  "muteMic": "Mute mic",
+  "unmuteMic": "Unmute mic",
+  "callActiveBanner": "A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora."
 }

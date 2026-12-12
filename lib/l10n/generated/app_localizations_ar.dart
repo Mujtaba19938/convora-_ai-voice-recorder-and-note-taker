@@ -1918,10 +1918,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'سيسجّل Convora ما يشغّله هاتفك، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، مع الميكروفون. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
 
   @override
-  String get phoneAudioCallsNote =>
-      'المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لا يسمع Convora فيها إلا ميكروفونك. شغّل مكبّر الصوت في المكالمة.';
-
-  @override
   String get phoneAudioRestart =>
       'سيبدأ التسجيل من جديد. وسيتم تجاهل ما سُجّل حتى الآن.';
 
@@ -1966,10 +1962,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get phoneOnlyBody =>
       'سيسجّل Convora ما يشغّله هاتفك فقط، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، سواء خرج من مكبّر الصوت أو من سماعاتك. لا يُسجَّل أي صوت من المكان. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
-
-  @override
-  String get phoneOnlyCallsNote =>
-      'المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لن يكون صوتها في التسجيل.';
 
   @override
   String get checkForUpdates => 'التحقق من التحديثات';
@@ -2021,4 +2013,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String versionBuild(String version, int build) {
     return 'الإصدار $version (البناء $build)';
   }
+
+  @override
+  String get phoneAudioCallsNote =>
+      'لا يمكن للتطبيقات الأخرى على Android تسجيل المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet. لحفظ اجتماع، استخدم تسجيله الخاص وشارك الملف مع Convora.';
+
+  @override
+  String get phoneOnlyCallsNote =>
+      'لا يمكن للتطبيقات الأخرى على Android تسجيل المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet. لحفظ اجتماع، استخدم تسجيله الخاص وشارك الملف مع Convora.';
+
+  @override
+  String get muteMic => 'كتم الميكروفون';
+
+  @override
+  String get unmuteMic => 'إلغاء كتم الميكروفون';
+
+  @override
+  String get callActiveBanner =>
+      'هناك مكالمة أو اجتماع جارٍ. لا يسمح Android للتطبيقات الأخرى بسماع المكالمات، لذا قد يسجّل Convora صمتًا حتى ينتهي. لحفظ اجتماع، استخدم تسجيل Zoom أو Meet الخاص وشارك الملف مع Convora.';
 }

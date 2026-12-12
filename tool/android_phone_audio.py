@@ -64,6 +64,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.MediaCodec
@@ -71,6 +72,10 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -112,6 +117,19 @@ object PhoneAudioChannel {{
                     result.success(null)
                 }}
                 "level" -> result.success(PhoneAudioService.capture?.level?.toDouble() ?: 0.0)
+                "setMicMuted" -> {{
+                    PhoneAudioService.capture?.micMuted = call.arguments == true
+                    result.success(null)
+                }}
+                "callActive" -> {{
+                    // Android gives other apps silence during a call or meeting.
+                    val mode = activity?.get()
+                        ?.getSystemService(AudioManager::class.java)?.mode
+                    result.success(
+                        mode == AudioManager.MODE_IN_CALL ||
+                            mode == AudioManager.MODE_IN_COMMUNICATION,
+                    )
+                }}
                 "stop" -> PhoneAudioService.finish(keep = true) {{ path, error ->
                     main.post {{
                         if (error == null) result.success(path)
@@ -373,6 +391,9 @@ class PhoneAudioCapture(
     @Volatile var paused = false
     @Volatile var level = 0f
     @Volatile var projectionStopped = false
+
+    /** Leaves the mic out of the mix; its reads still keep time. */
+    @Volatile var micMuted = false
     @Volatile private var running = false
 
     private val format = AudioFormat.Builder()
@@ -388,9 +409,11 @@ class PhoneAudioCapture(
         ) * 4,
         FRAMES * 8,
     )
+    // The voice-call source: echo cancelling keeps the phone's own speaker
+    // out (it is already captured digitally) and noise suppression the room.
     private val mic: AudioRecord? = if (withMic) {{
         AudioRecord.Builder()
-            .setAudioSource(MediaRecorder.AudioSource.MIC)
+            .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
             .setAudioFormat(format)
             .setBufferSizeInBytes(bufferBytes)
             .build()
@@ -416,6 +439,7 @@ class PhoneAudioCapture(
     private var frames = 0L
     private var thread: Thread? = null
     private var failure: String? = null
+    private val effects = mutableListOf<AudioEffect>()
 
     init {{
         val f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1)
@@ -436,11 +460,29 @@ class PhoneAudioCapture(
             File(path).delete()
             throw IllegalStateException("Audio capture is not available")
         }}
+        mic?.let {{ enableVoiceEffects(it.audioSessionId) }}
         codec.start()
         mic?.startRecording()
         playback.startRecording()
         running = true
         thread = Thread({{ loop() }}, "phone-audio").also {{ it.start() }}
+    }}
+
+    /** Turns on the device's voice clean-up where it has it. */
+    private fun enableVoiceEffects(session: Int) {{
+        val makers = listOf<() -> AudioEffect?>(
+            {{ if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(session) else null }},
+            {{ if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(session) else null }},
+            {{ if (AutomaticGainControl.isAvailable()) AutomaticGainControl.create(session) else null }},
+        )
+        for (make in makers) {{
+            quietly {{
+                make()?.let {{
+                    it.enabled = true
+                    effects.add(it)
+                }}
+            }}
+        }}
     }}
 
     private val micPcm = ShortArray(FRAMES)
@@ -462,7 +504,7 @@ class PhoneAudioCapture(
             val n = mic.read(micPcm, 0, FRAMES)
             if (n < 0) throw IllegalStateException("Microphone read failed: $n")
             if (n == 0) continue
-            mixAndEncode(n, withMic = true)
+            mixAndEncode(n, withMic = !micMuted)
         }}
     }}
 
@@ -580,6 +622,8 @@ class PhoneAudioCapture(
     }}
 
     private fun release() {{
+        for (effect in effects) quietly {{ effect.release() }}
+        effects.clear()
         quietly {{ mic?.stop() }}
         quietly {{ mic?.release() }}
         quietly {{ playback.stop() }}

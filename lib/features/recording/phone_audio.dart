@@ -29,6 +29,9 @@ abstract interface class PhoneAudioRecorder implements RecorderService {
   /// Whether the next [start] mixes in the microphone; false records only
   /// what the phone plays.
   abstract bool withMic;
+
+  /// Leaves the mic out of a Phone + mic recording, or back in.
+  Future<void> setMicMuted({required bool muted});
 }
 
 /// The Android implementation, over the channel that
@@ -118,6 +121,10 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
   }
 
   @override
+  Future<void> setMicMuted({required bool muted}) =>
+      _channel.invokeMethod<void>('setMicMuted', muted);
+
+  @override
   Stream<double> get levels => _levels.stream;
 
   void _startPolling() {
@@ -185,6 +192,9 @@ class UnsupportedPhoneAudioRecorder implements PhoneAudioRecorder {
   Future<void> cancel() async {}
 
   @override
+  Future<void> setMicMuted({required bool muted}) async {}
+
+  @override
   Stream<double> get levels => const Stream.empty();
 }
 
@@ -221,6 +231,10 @@ class FakePhoneAudioRecorder extends FakeRecorderService
   }
 
   @override
+  Future<void> setMicMuted({required bool muted}) async =>
+      calls.add(muted ? 'mute' : 'unmute');
+
+  @override
   Future<String?> stop() async {
     await super.stop();
     return '/fake/phone_audio.m4a';
@@ -241,3 +255,38 @@ final phoneAudioRecorderProvider = Provider<PhoneAudioRecorder>((ref) {
 final phoneAudioSupportedProvider = FutureProvider<bool>(
   (ref) => ref.watch(phoneAudioRecorderProvider).isSupported(),
 );
+
+/// Tells whether a call or meeting holds the phone's audio. During one,
+/// Android gives other apps silence, so the recorder says so.
+abstract interface class CallDetector {
+  Future<bool> callActive();
+}
+
+class ChannelCallDetector implements CallDetector {
+  static const _channel = MethodChannel('com.convora.convora/phone_audio');
+
+  @override
+  Future<bool> callActive() async {
+    try {
+      return await _channel.invokeMethod<bool>('callActive') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+}
+
+class FakeCallDetector implements CallDetector {
+  bool active = false;
+
+  @override
+  Future<bool> callActive() async => active;
+}
+
+final callDetectorProvider = Provider<CallDetector>((ref) {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return FakeCallDetector();
+  }
+  return ChannelCallDetector();
+});
