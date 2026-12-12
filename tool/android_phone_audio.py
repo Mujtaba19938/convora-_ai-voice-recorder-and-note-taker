@@ -123,8 +123,8 @@ object PhoneAudioChannel {{
                 }}
                 "callActive" -> {{
                     // Android gives other apps silence during a call or meeting.
-                    val mode = activity?.get()
-                        ?.getSystemService(AudioManager::class.java)?.mode
+                    val mode = activity.applicationContext
+                        .getSystemService(AudioManager::class.java)?.mode
                     result.success(
                         mode == AudioManager.MODE_IN_CALL ||
                             mode == AudioManager.MODE_IN_COMMUNICATION,
