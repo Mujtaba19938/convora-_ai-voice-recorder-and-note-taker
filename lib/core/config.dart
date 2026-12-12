@@ -8,6 +8,20 @@ abstract final class AppConfig {
   /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
   static const appVersion = '1.4.1';
 
+  /// CI's build number (the GitHub run number); 0 for local builds.
+  static const buildNumber = int.fromEnvironment('BUILD_NUMBER');
+
+  /// Whether this build updates itself from GitHub Releases. Only the
+  /// sideloaded APK does: Google Play doesn't allow it in the Play build.
+  static const selfUpdate = bool.fromEnvironment('SELF_UPDATE');
+
+  /// The latest release, where CI publishes convora.apk. The repo is public,
+  /// so no token is needed.
+  static final Uri latestReleaseUrl = Uri.parse(
+    'https://api.github.com/repos/Mujtaba19938/'
+    'convora-_ai-voice-recorder-and-note-taker/releases/latest',
+  );
+
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://nrbuizsbenxauyujacmb.supabase.co',

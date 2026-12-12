@@ -1945,4 +1945,57 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get phoneOnlyCallsNote =>
       'کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان کی آواز ریکارڈنگ میں نہیں ہوگی۔';
+
+  @override
+  String get checkForUpdates => 'اپ ڈیٹس چیک کریں';
+
+  @override
+  String get updateChecking => 'چیک ہو رہا ہے…';
+
+  @override
+  String get updateUpToDate => 'آپ کے پاس تازہ ترین ورژن ہے';
+
+  @override
+  String updateAvailableShort(String version) {
+    return 'اپ ڈیٹ دستیاب ہے: $version';
+  }
+
+  @override
+  String get updateAvailableTitle => 'اپ ڈیٹ دستیاب ہے';
+
+  @override
+  String updateAvailableBody(String version, int build, String size) {
+    return 'Convora $version (بلڈ $build) تیار ہے۔ یہ $size کا ڈاؤن لوڈ ہے اور اسی ورژن کے اوپر انسٹال ہوتا ہے۔ آپ کی ریکارڈنگز محفوظ رہتی ہیں۔';
+  }
+
+  @override
+  String get updateNow => 'اپ ڈیٹ کریں';
+
+  @override
+  String get updateLater => 'بعد میں';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'ڈاؤن لوڈ ہو رہا ہے $percent%';
+  }
+
+  @override
+  String get updateCheckFailed =>
+      'اپ ڈیٹس چیک نہیں ہو سکیں۔ اپنا کنکشن چیک کریں۔';
+
+  @override
+  String get updateDownloadFailed =>
+      'اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get updateAllowTitle => 'Convora کو اپ ڈیٹس انسٹال کرنے دیں';
+
+  @override
+  String get updateAllowBody =>
+      'Android یہ اجازت ایک بار مانگتا ہے۔ “اس ذریعہ سے اجازت دیں” آن کریں، پھر واپس آ کر دوبارہ اپ ڈیٹ پر ٹیپ کریں۔';
+
+  @override
+  String versionBuild(String version, int build) {
+    return 'ورژن $version (بلڈ $build)';
+  }
 }

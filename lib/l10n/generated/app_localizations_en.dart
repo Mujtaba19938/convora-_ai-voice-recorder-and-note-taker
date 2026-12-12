@@ -1975,4 +1975,57 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phoneOnlyCallsNote =>
       'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.';
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String get updateUpToDate => 'You’re up to date';
+
+  @override
+  String updateAvailableShort(String version) {
+    return 'Update available: $version';
+  }
+
+  @override
+  String get updateAvailableTitle => 'Update available';
+
+  @override
+  String updateAvailableBody(String version, int build, String size) {
+    return 'Convora $version (build $build) is ready. It’s a $size download and installs over this version. Your recordings stay.';
+  }
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get updateCheckFailed =>
+      'Couldn’t check for updates. Check your connection.';
+
+  @override
+  String get updateDownloadFailed =>
+      'The update couldn’t be downloaded. Try again.';
+
+  @override
+  String get updateAllowTitle => 'Allow Convora to install updates';
+
+  @override
+  String get updateAllowBody =>
+      'Android asks for this once. Turn on “Allow from this source”, then come back and tap Update again.';
+
+  @override
+  String versionBuild(String version, int build) {
+    return 'Version $version (build $build)';
+  }
 }

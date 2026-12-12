@@ -136,6 +136,7 @@ class AppSettings {
     this.morningSummaryMinutes = 8 * 60,
     this.consentShown = false,
     this.trialEndsAt,
+    this.lastUpdateCheck,
     this.appLock = false,
     this.folders = const [],
     this.lastSaveFolder,
@@ -182,6 +183,10 @@ class AppSettings {
     },
     consentShown: (json['consentShown'] as bool?) ?? false,
     trialEndsAt: switch (json['trialEndsAt']) {
+      final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+      _ => null,
+    },
+    lastUpdateCheck: switch (json['lastUpdateCheck']) {
       final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
       _ => null,
     },
@@ -260,6 +265,9 @@ class AppSettings {
   /// it turns into a paid plan.
   final DateTime? trialEndsAt;
 
+  /// When the app last looked for an update by itself (sideloaded APK).
+  final DateTime? lastUpdateCheck;
+
   /// Whether opening the app asks for the phone's fingerprint, face or
   /// screen lock.
   final bool appLock;
@@ -298,6 +306,7 @@ class AppSettings {
     int? morningSummaryMinutes,
     bool? consentShown,
     DateTime? trialEndsAt,
+    DateTime? lastUpdateCheck,
     bool? appLock,
     List<String>? folders,
     String? lastSaveFolder,
@@ -324,6 +333,7 @@ class AppSettings {
     morningSummaryMinutes: morningSummaryMinutes ?? this.morningSummaryMinutes,
     consentShown: consentShown ?? this.consentShown,
     trialEndsAt: trialEndsAt ?? this.trialEndsAt,
+    lastUpdateCheck: lastUpdateCheck ?? this.lastUpdateCheck,
     appLock: appLock ?? this.appLock,
     folders: folders ?? this.folders,
     lastSaveFolder: clearLastSaveFolder
@@ -353,6 +363,7 @@ class AppSettings {
     'morningSummaryMinutes': morningSummaryMinutes,
     'consentShown': consentShown,
     'trialEndsAt': ?trialEndsAt?.millisecondsSinceEpoch,
+    'lastUpdateCheck': ?lastUpdateCheck?.millisecondsSinceEpoch,
     'appLock': appLock,
     'folders': folders,
     'lastSaveFolder': ?lastSaveFolder,
@@ -393,6 +404,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'morningSummaryMinutes': prefs.getInt('${_prefix}morningSummaryMinutes'),
       'consentShown': prefs.getBool('${_prefix}consentShown'),
       'trialEndsAt': prefs.getInt('${_prefix}trialEndsAt'),
+      'lastUpdateCheck': prefs.getInt('${_prefix}lastUpdateCheck'),
       'appLock': prefs.getBool('${_prefix}appLock'),
       'folders': prefs.getStringList('${_prefix}folders'),
       'lastSaveFolder': prefs.getString('${_prefix}lastSaveFolder'),
@@ -441,6 +453,9 @@ class SharedPrefsSettingsStore implements SettingsStore {
       await prefs.setInt('${_prefix}trialEndsAt', t.millisecondsSinceEpoch);
     } else {
       await prefs.remove('${_prefix}trialEndsAt');
+    }
+    if (settings.lastUpdateCheck case final t?) {
+      await prefs.setInt('${_prefix}lastUpdateCheck', t.millisecondsSinceEpoch);
     }
     await prefs.setBool('${_prefix}appLock', settings.appLock);
     await prefs.setStringList('${_prefix}folders', settings.folders);
@@ -590,6 +605,9 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   void setTrialEndsAt(DateTime at) => _set(state.copyWith(trialEndsAt: at));
+
+  void setLastUpdateCheck(DateTime at) =>
+      _set(state.copyWith(lastUpdateCheck: at));
 
   void markRemindersAsked() {
     if (!state.remindersAsked) _set(state.copyWith(remindersAsked: true));

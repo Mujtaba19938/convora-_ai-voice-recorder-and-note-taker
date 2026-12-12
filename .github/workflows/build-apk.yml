@@ -185,15 +185,26 @@ jobs:
       # variables > Actions > Variables): RevenueCat's public goog_ key.
       # Without it plans can't be bought, and the build still works.
       # Play takes the app bundle (AAB); the APK is for sideloading.
+      # Play doesn't allow apps to update themselves, so the bundle is built
+      # first, without the updater; then tool/android_updates.py adds it
+      # (REQUEST_INSTALL_PACKAGES and a FileProvider) for the APK only, and
+      # SELF_UPDATE / BUILD_NUMBER turn on "Check for updates" in the app.
       - name: Build release APK and app bundle
         env:
           CONVORA_KEYSTORE_PASSWORD: ${{ secrets.CONVORA_KEYSTORE_PASSWORD }}
           REVENUECAT_KEY: ${{ vars.REVENUECAT_KEY }}
         run: |
-          flutter build apk --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
-          cp build/app/outputs/flutter-apk/app-release.apk convora.apk
           flutter build appbundle --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
           cp build/app/outputs/bundle/release/app-release.aab convora.aab
+          if unzip -p convora.aab base/manifest/AndroidManifest.xml | grep -aq 'REQUEST_INSTALL_PACKAGES'; then
+            echo "::error::The Play bundle must not be able to install apps."
+            exit 1
+          fi
+          python3 tool/android_updates.py android/app
+          grep -q 'REQUEST_INSTALL_PACKAGES' android/app/src/main/AndroidManifest.xml
+          grep -rq 'UpdatesChannel.attach' android/app/src/main/kotlin
+          flutter build apk --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY" --dart-define=SELF_UPDATE=true --dart-define=BUILD_NUMBER=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk convora.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -215,4 +226,4 @@ jobs:
             convora.aab
           body: |
             Convora ${{ steps.version.outputs.app }}: recording, AI transcripts and summaries, chat, cloud backup, WhatsApp voice notes, recording with the phone locked, to-dos with on-time reminders, repeating to-dos, a morning summary and a reminder check, a calendar, search, folders, names and favourites, swipe to delete with undo, tap a line to play it, export to PDF, Word or text, an app lock, pop-up notifications, recording straight from the home-screen widget, one-tap recording from a tile or shortcut, recording phone audio, alone or with the mic, playback speed and skip, and marked moments, notes in four styles (meeting minutes, lecture notes, a study guide with flashcards, an email recap), photos and files attached to recordings, Free, Pro and Ultra plans with clear trial and renewal terms, AI labels with a Report button, and a one-time recording consent notice, plus the Privacy Policy and Terms of Use inside the app.
-            Signed with the Convora release key: enable "Install unknown apps" to sideload.
+            Signed with the Convora release key: enable "Install unknown apps" to sideload. From this build on, the APK updates itself: Settings > Check for updates.

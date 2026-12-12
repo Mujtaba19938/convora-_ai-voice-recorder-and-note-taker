@@ -561,5 +561,19 @@
   "sourcePhoneHint": "صرف فون پر چلنے والی آواز، اسکرین ریکارڈنگ کی طرح",
   "phoneOnlyTitle": "صرف فون کی آواز ریکارڈ کریں؟",
   "phoneOnlyBody": "Convora صرف وہ آواز ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس، چاہے وہ اسپیکر سے آئے یا ہیڈفون سے۔ اردگرد کی کوئی آواز ریکارڈ نہیں ہوتی۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔",
-  "phoneOnlyCallsNote": "کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان کی آواز ریکارڈنگ میں نہیں ہوگی۔"
+  "phoneOnlyCallsNote": "کالز اور میٹنگ ایپس جیسے WhatsApp، Zoom اور Meet اس کی اجازت نہیں دیتیں، اس لیے ان کی آواز ریکارڈنگ میں نہیں ہوگی۔",
+  "checkForUpdates": "اپ ڈیٹس چیک کریں",
+  "updateChecking": "چیک ہو رہا ہے…",
+  "updateUpToDate": "آپ کے پاس تازہ ترین ورژن ہے",
+  "updateAvailableShort": "اپ ڈیٹ دستیاب ہے: {version}",
+  "updateAvailableTitle": "اپ ڈیٹ دستیاب ہے",
+  "updateAvailableBody": "Convora {version} (بلڈ {build}) تیار ہے۔ یہ {size} کا ڈاؤن لوڈ ہے اور اسی ورژن کے اوپر انسٹال ہوتا ہے۔ آپ کی ریکارڈنگز محفوظ رہتی ہیں۔",
+  "updateNow": "اپ ڈیٹ کریں",
+  "updateLater": "بعد میں",
+  "updateDownloading": "ڈاؤن لوڈ ہو رہا ہے {percent}%",
+  "updateCheckFailed": "اپ ڈیٹس چیک نہیں ہو سکیں۔ اپنا کنکشن چیک کریں۔",
+  "updateDownloadFailed": "اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+  "updateAllowTitle": "Convora کو اپ ڈیٹس انسٹال کرنے دیں",
+  "updateAllowBody": "Android یہ اجازت ایک بار مانگتا ہے۔ “اس ذریعہ سے اجازت دیں” آن کریں، پھر واپس آ کر دوبارہ اپ ڈیٹ پر ٹیپ کریں۔",
+  "versionBuild": "ورژن {version} (بلڈ {build})"
 }

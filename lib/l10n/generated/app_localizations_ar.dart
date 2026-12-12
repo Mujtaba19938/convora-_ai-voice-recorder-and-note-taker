@@ -1970,4 +1970,55 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get phoneOnlyCallsNote =>
       'المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لن يكون صوتها في التسجيل.';
+
+  @override
+  String get checkForUpdates => 'التحقق من التحديثات';
+
+  @override
+  String get updateChecking => 'جارٍ التحقق…';
+
+  @override
+  String get updateUpToDate => 'لديك أحدث إصدار';
+
+  @override
+  String updateAvailableShort(String version) {
+    return 'يتوفر تحديث: $version';
+  }
+
+  @override
+  String get updateAvailableTitle => 'يتوفر تحديث';
+
+  @override
+  String updateAvailableBody(String version, int build, String size) {
+    return 'Convora $version (الإصدار $build) جاهز. حجم التنزيل $size ويُثبَّت فوق هذا الإصدار. تبقى تسجيلاتك كما هي.';
+  }
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
+  String get updateLater => 'لاحقًا';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'جارٍ التنزيل $percent%';
+  }
+
+  @override
+  String get updateCheckFailed => 'تعذّر التحقق من التحديثات. تحقّق من اتصالك.';
+
+  @override
+  String get updateDownloadFailed => 'تعذّر تنزيل التحديث. حاول مرة أخرى.';
+
+  @override
+  String get updateAllowTitle => 'اسمح لـConvora بتثبيت التحديثات';
+
+  @override
+  String get updateAllowBody =>
+      'يطلب Android هذا مرة واحدة. فعّل “السماح من هذا المصدر”، ثم عُد وانقر على تحديث مرة أخرى.';
+
+  @override
+  String versionBuild(String version, int build) {
+    return 'الإصدار $version (البناء $build)';
+  }
 }

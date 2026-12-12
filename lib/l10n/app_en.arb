@@ -1107,5 +1107,56 @@
   "sourcePhoneHint": "Only what the phone plays, like a screen recording",
   "phoneOnlyTitle": "Record only phone audio?",
   "phoneOnlyBody": "Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.",
-  "phoneOnlyCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording."
+  "phoneOnlyCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.",
+  "checkForUpdates": "Check for updates",
+  "updateChecking": "Checking…",
+  "updateUpToDate": "You’re up to date",
+  "updateAvailableShort": "Update available: {version}",
+  "@updateAvailableShort": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailableTitle": "Update available",
+  "updateAvailableBody": "Convora {version} (build {build}) is ready. It’s a {size} download and installs over this version. Your recordings stay.",
+  "@updateAvailableBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNow": "Update",
+  "updateLater": "Later",
+  "updateDownloading": "Downloading {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateCheckFailed": "Couldn’t check for updates. Check your connection.",
+  "updateDownloadFailed": "The update couldn’t be downloaded. Try again.",
+  "updateAllowTitle": "Allow Convora to install updates",
+  "updateAllowBody": "Android asks for this once. Turn on “Allow from this source”, then come back and tap Update again.",
+  "versionBuild": "Version {version} (build {build})",
+  "@versionBuild": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "int"
+      }
+    }
+  }
 }

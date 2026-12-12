@@ -561,5 +561,19 @@
   "sourcePhoneHint": "ما يشغّله الهاتف فقط، كتسجيل الشاشة",
   "phoneOnlyTitle": "تسجيل صوت الهاتف فقط؟",
   "phoneOnlyBody": "سيسجّل Convora ما يشغّله هاتفك فقط، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، سواء خرج من مكبّر الصوت أو من سماعاتك. لا يُسجَّل أي صوت من المكان. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.",
-  "phoneOnlyCallsNote": "المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لن يكون صوتها في التسجيل."
+  "phoneOnlyCallsNote": "المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet لا تسمح بذلك، لذا لن يكون صوتها في التسجيل.",
+  "checkForUpdates": "التحقق من التحديثات",
+  "updateChecking": "جارٍ التحقق…",
+  "updateUpToDate": "لديك أحدث إصدار",
+  "updateAvailableShort": "يتوفر تحديث: {version}",
+  "updateAvailableTitle": "يتوفر تحديث",
+  "updateAvailableBody": "Convora {version} (الإصدار {build}) جاهز. حجم التنزيل {size} ويُثبَّت فوق هذا الإصدار. تبقى تسجيلاتك كما هي.",
+  "updateNow": "تحديث",
+  "updateLater": "لاحقًا",
+  "updateDownloading": "جارٍ التنزيل {percent}%",
+  "updateCheckFailed": "تعذّر التحقق من التحديثات. تحقّق من اتصالك.",
+  "updateDownloadFailed": "تعذّر تنزيل التحديث. حاول مرة أخرى.",
+  "updateAllowTitle": "اسمح لـConvora بتثبيت التحديثات",
+  "updateAllowBody": "يطلب Android هذا مرة واحدة. فعّل “السماح من هذا المصدر”، ثم عُد وانقر على تحديث مرة أخرى.",
+  "versionBuild": "الإصدار {version} (البناء {build})"
 }

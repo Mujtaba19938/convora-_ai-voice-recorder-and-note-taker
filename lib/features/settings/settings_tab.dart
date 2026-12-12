@@ -21,6 +21,7 @@ import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/updates/updates.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/foundation.dart';
@@ -683,8 +684,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ListTile(
                 leading: const Icon(Icons.info_outline_rounded),
                 title: const Text('Convora'),
-                subtitle: Text(l.version(AppConfig.appVersion)),
+                subtitle: Text(
+                  AppConfig.buildNumber > 0
+                      ? l.versionBuild(
+                          AppConfig.appVersion,
+                          AppConfig.buildNumber,
+                        )
+                      : l.version(AppConfig.appVersion),
+                ),
               ),
+              if (ref.watch(selfUpdateProvider)) ...[
+                const _Divider(),
+                const _UpdateTile(),
+              ],
               const _Divider(),
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
@@ -721,6 +733,56 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Check for updates", with what the updater is doing.
+class _UpdateTile extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final state = ref.watch(updateControllerProvider);
+    final subtitle = switch (state) {
+      UpdateIdle() => null,
+      UpdateChecking() => l.updateChecking,
+      UpdateUpToDate() => l.updateUpToDate,
+      UpdateCheckFailed() => l.updateCheckFailed,
+      UpdateAvailable(:final release) => l.updateAvailableShort(
+        release.version,
+      ),
+      UpdateDownloading(:final progress) => l.updateDownloading(
+        (progress * 100).round(),
+      ),
+    };
+    final busy = state is UpdateChecking || state is UpdateDownloading;
+    return ListTile(
+      leading: const Icon(Icons.system_update_rounded),
+      title: Text(l.checkForUpdates),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: switch (state) {
+        UpdateAvailable() => FilledButton(
+          onPressed: () => unawaited(startUpdate(context, ref)),
+          child: Text(l.updateNow),
+        ),
+        UpdateDownloading(:final progress) => SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(value: progress, strokeWidth: 2.5),
+        ),
+        _ => null,
+      },
+      onTap: busy
+          ? null
+          : () async {
+              final release = await ref
+                  .read(updateControllerProvider.notifier)
+                  .check();
+              if (release != null && context.mounted) {
+                await showUpdateDialog(context, ref, release);
+              }
+            },
     );
   }
 }

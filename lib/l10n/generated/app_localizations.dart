@@ -3468,6 +3468,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet don’t allow this, so their audio won’t be in the recording.'**
   String get phoneOnlyCallsNote;
+
+  /// No description provided for @checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdates;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re up to date'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateAvailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available: {version}'**
+  String updateAvailableShort(String version);
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get updateAvailableTitle;
+
+  /// No description provided for @updateAvailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora {version} (build {build}) is ready. It’s a {size} download and installs over this version. Your recordings stay.'**
+  String updateAvailableBody(String version, int build, String size);
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check for updates. Check your connection.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn’t be downloaded. Try again.'**
+  String get updateDownloadFailed;
+
+  /// No description provided for @updateAllowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Convora to install updates'**
+  String get updateAllowTitle;
+
+  /// No description provided for @updateAllowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android asks for this once. Turn on “Allow from this source”, then come back and tap Update again.'**
+  String get updateAllowBody;
+
+  /// No description provided for @versionBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})'**
+  String versionBuild(String version, int build);
 }
 
 class _AppLocalizationsDelegate

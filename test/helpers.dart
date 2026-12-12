@@ -18,6 +18,7 @@ import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/updates/updates.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 export 'package:convora/core/audio/playback_service.dart'
@@ -43,6 +44,8 @@ export 'package:convora/features/reminders/manual_todos.dart'
     show InMemoryManualTodosStore;
 export 'package:convora/features/settings/settings_repository.dart'
     show AppSettings, InMemorySettingsStore;
+export 'package:convora/features/updates/updates.dart'
+    show AppRelease, FakeApkInstaller, FakeUpdateSource;
 
 /// Settable clock.
 class FakeClock {
@@ -90,6 +93,13 @@ class Fakes {
 
   /// Not offered unless a test turns it on.
   final phoneAudio = FakePhoneAudioRecorder(supported: false);
+
+  /// The in-app updater is off unless a test turns it on, as in the Play
+  /// build; this build is number 34.
+  bool selfUpdate = false;
+  int build = 34;
+  final updates = FakeUpdateSource();
+  final installer = FakeApkInstaller();
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
   final reminders = FakeReminderScheduler();
@@ -130,6 +140,10 @@ class Fakes {
     audioProbeProvider.overrideWithValue(probe),
     widgetRecordingsInboxProvider.overrideWithValue(widgetInbox),
     phoneAudioRecorderProvider.overrideWithValue(phoneAudio),
+    selfUpdateProvider.overrideWithValue(selfUpdate),
+    currentBuildProvider.overrideWithValue(build),
+    updateSourceProvider.overrideWithValue(updates),
+    apkInstallerProvider.overrideWithValue(installer),
     backgroundServiceProvider.overrideWithValue(background),
     backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
     reminderSchedulerProvider.overrideWithValue(reminders),

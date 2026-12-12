@@ -7,6 +7,7 @@ import 'package:convora/features/library/share_import_listener.dart';
 import 'package:convora/features/library/widget_recordings.dart';
 import 'package:convora/features/reminders/calendar_tab.dart';
 import 'package:convora/features/settings/settings_tab.dart';
+import 'package:convora/features/updates/updates.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,43 +61,45 @@ class AppShell extends ConsumerWidget {
     final tab = ref.watch(selectedTabProvider);
     return BackgroundPermissionPrompt(
       child: ShareImportListener(
-        child: WidgetRecordingsListener(
-          child: Scaffold(
-            extendBody: true,
-            // Tabs keep their full height and see the keyboard inset
-            // themselves: the chat input rides on the keyboard, which
-            // simply covers the pill.
-            resizeToAvoidBottomInset: false,
-            body: GradientBackground(
-              colors: tokens.homeGradient,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: IndexedStack(
-                      index: tab.index,
-                      children: const [
-                        HomeTab(),
-                        HistoryTab(),
-                        CalendarTab(),
-                        AiTab(),
-                        SettingsTab(),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
-                    child: Center(
-                      child: _NavPill(
-                        selected: tab,
-                        onSelected: ref
-                            .read(selectedTabProvider.notifier)
-                            .select,
+        child: UpdateCheckListener(
+          child: WidgetRecordingsListener(
+            child: Scaffold(
+              extendBody: true,
+              // Tabs keep their full height and see the keyboard inset
+              // themselves: the chat input rides on the keyboard, which
+              // simply covers the pill.
+              resizeToAvoidBottomInset: false,
+              body: GradientBackground(
+                colors: tokens.homeGradient,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: IndexedStack(
+                        index: tab.index,
+                        children: const [
+                          HomeTab(),
+                          HistoryTab(),
+                          CalendarTab(),
+                          AiTab(),
+                          SettingsTab(),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
+                      child: Center(
+                        child: _NavPill(
+                          selected: tab,
+                          onSelected: ref
+                              .read(selectedTabProvider.notifier)
+                              .select,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
