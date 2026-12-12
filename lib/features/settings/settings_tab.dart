@@ -35,6 +35,14 @@ final FutureProvider<MicPermission?> micStatusProvider =
       (ref) => ref.read(recorderServiceProvider).checkPermission(),
     );
 
+/// Scrolls the Settings list. The avatar on the Record tab uses it to
+/// bring the plan and profile, at the top, back into view.
+final settingsScrollProvider = Provider<ScrollController>((ref) {
+  final controller = ScrollController();
+  ref.onDispose(controller.dispose);
+  return controller;
+});
+
 /// Profile, AI, recording, microphone, storage and about.
 class SettingsTab extends ConsumerStatefulWidget {
   const new({super.key});
@@ -346,6 +354,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     return SafeArea(
       bottom: false,
       child: ListView(
+        controller: ref.watch(settingsScrollProvider),
         padding: EdgeInsets.fromLTRB(
           Space.lg,
           Space.xl,

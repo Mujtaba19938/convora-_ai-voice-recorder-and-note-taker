@@ -1,10 +1,12 @@
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/waveform.dart';
+import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/settings/settings_tab.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,13 +92,35 @@ class _TodosButton extends ConsumerWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
+/// The signed-in person's initials; opens their plan and profile in
+/// Settings.
+class _Avatar extends ConsumerWidget {
   const new({required this.name});
 
   final String name;
 
+  void _open(BuildContext context, WidgetRef ref) {
+    ref.read(selectedTabProvider.notifier).select(AppTab.settings);
+    final still = MediaQuery.disableAnimationsOf(context);
+    final scroll = ref.read(settingsScrollProvider);
+    // Settings may have been left scrolled down: bring the plan and
+    // profile at its top back into view once the tab is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scroll.hasClients) return;
+      if (still) {
+        scroll.jumpTo(0);
+      } else {
+        scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final initials = name
         .split(' ')
@@ -104,31 +128,47 @@ class _Avatar extends StatelessWidget {
         .take(2)
         .map((p) => p[0].toUpperCase())
         .join();
-    return Semantics(
-      label: name.isEmpty
-          ? context.l10n.profile
-          : context.l10n.profileNamed(name),
-      button: true,
-      excludeSemantics: true,
-      child: Container(
-        width: kMinTap,
-        height: kMinTap,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
+    final label = name.isEmpty
+        ? context.l10n.profile
+        : context.l10n.profileNamed(name);
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: label,
+        button: true,
+        excludeSemantics: true,
+        onTap: () => _open(context, ref),
+        child: Material(
           color: tokens.brandDeep,
-          border: Border.all(color: tokens.surfaceCard, width: 2),
-        ),
-        child: initials.isEmpty
-            ? const Icon(Icons.person_rounded, color: Colors.white, size: 22)
-            : Text(
-                initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
+          shape: CircleBorder(
+            side: BorderSide(color: tokens.surfaceCard, width: 2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _open(context, ref),
+            child: SizedBox(
+              width: kMinTap,
+              height: kMinTap,
+              child: Center(
+                child: initials.isEmpty
+                    ? const Icon(
+                        Icons.person_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      )
+                    : Text(
+                        initials,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
               ),
+            ),
+          ),
+        ),
       ),
     );
   }
