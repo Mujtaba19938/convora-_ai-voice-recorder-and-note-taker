@@ -30,18 +30,18 @@ jobs:
           flutter-version: 3.50.2
           cache: true
 
-      # The repo only holds the Dart code; generate the iOS host project here,
-      # with CocoaPods so permission_handler's switches can be set.
+      # The repo only holds the Dart code; generate the iOS host project here.
+      # Swift Package Manager stays on: receive_sharing_intent needs it.
+      # Plugins without it still come through CocoaPods and the Podfile.
       - name: Generate the iOS project
         run: |
-          flutter config --no-enable-swift-package-manager
           flutter create . --org com.convora --project-name convora --platforms ios
           rm -f test/widget_test.dart
           flutter pub get
           flutter build ios --simulator --debug --config-only
           python3 tool/ios_setup.py ios
-          grep -q 'PERMISSION_MICROPHONE=1' ios/Podfile
           plutil -extract NSMicrophoneUsageDescription raw ios/Runner/Info.plist
+          if [ -f ios/Podfile ]; then grep -q 'PERMISSION_MICROPHONE=1' ios/Podfile; fi
 
       - name: Pick and boot an iPhone simulator
         run: |
