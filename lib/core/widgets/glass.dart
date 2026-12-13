@@ -18,10 +18,10 @@ enum GlassRole {
 
 /// Frosted, translucent surface used for cards, chips and pill buttons.
 ///
-/// On Android every role keeps Convora's frosted look. On iPhone, content is
-/// a solid card and controls get a Liquid Glass look: a stronger, more
-/// saturated blur, a lighter fill, a bright rim and a soft shadow. With
-/// Increase Contrast on, controls turn opaque.
+/// On Android every role keeps Convora's frosted look. On iPhone, content
+/// keeps its tint without the blur, and controls get a Liquid Glass look: a
+/// stronger, more saturated blur, a lighter fill, a bright rim and a soft
+/// shadow. With Increase Contrast on, controls turn opaque.
 class GlassSurface extends StatelessWidget {
   const new({
     required this.child,
@@ -76,7 +76,8 @@ class GlassSurface extends StatelessWidget {
   }
 }
 
-/// iPhone content: a solid card with the glass hairline.
+/// iPhone content: the same tinted card, without the glass blur. Tiles
+/// inside a card keep their contrast with it.
 class _SolidCard extends StatelessWidget {
   const new({
     required this.radius,
@@ -93,13 +94,11 @@ class _SolidCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    // A caller's tint keeps its hue but loses its see-through.
-    final fill = tint?.withValues(alpha: 1) ?? tokens.surfaceCard;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: fill,
+        color: tint ?? tokens.surfaceGlass,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: tokens.ink.withValues(alpha: 0.06)),
+        border: Border.all(color: tokens.glassBorder),
       ),
       child: Padding(padding: padding, child: child),
     );
