@@ -1,3 +1,4 @@
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/background/background_permission_prompt.dart';
@@ -74,15 +75,17 @@ class AppShell extends ConsumerWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: IndexedStack(
-                        index: tab.index,
-                        children: const [
-                          HomeTab(),
-                          HistoryTab(),
-                          CalendarTab(),
-                          AiTab(),
-                          SettingsTab(),
-                        ],
+                      child: _ScrollEdge(
+                        child: IndexedStack(
+                          index: tab.index,
+                          children: const [
+                            HomeTab(),
+                            HistoryTab(),
+                            CalendarTab(),
+                            AiTab(),
+                            SettingsTab(),
+                          ],
+                        ),
                       ),
                     ),
                     Positioned(
@@ -109,6 +112,36 @@ class AppShell extends ConsumerWidget {
   }
 }
 
+/// On iPhone, fades tab content where it slides under the floating tab
+/// pill, as Apple's scroll edge effect does, so it softens into the glass
+/// instead of colliding with it. Unchanged on Android.
+class _ScrollEdge extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isApple(context)) return child;
+    final band = MediaQuery.paddingOf(context).bottom + navPillClearance;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) {
+        final start = bounds.height <= band
+            ? 0.0
+            : (bounds.height - band) / bounds.height;
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Colors.white, Colors.white, Color(0x59FFFFFF)],
+          stops: [0, start, 1],
+        ).createShader(bounds);
+      },
+      child: child,
+    );
+  }
+}
+
 class _NavPill extends StatelessWidget {
   const new({required this.selected, required this.onSelected});
 
@@ -119,6 +152,7 @@ class _NavPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     return GlassSurface(
+      role: GlassRole.controls,
       radius: Radii.pill,
       padding: const EdgeInsets.all(Space.xs + 2),
       tint: AppTokens.of(context).surfaceCard.withValues(alpha: 0.75),
@@ -174,21 +208,23 @@ class _NavItem extends StatelessWidget {
         message: label,
         child: GestureDetector(
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 180),
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: bg,
-              // Ring marks the selected tab in addition to the fill colour.
-              border: selected
-                  ? Border.all(color: tokens.surfaceCard, width: 2)
-                  : null,
+          child: GlassPressable(
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: bg,
+                // Ring marks the selected tab in addition to the fill colour.
+                border: selected
+                    ? Border.all(color: tokens.surfaceCard, width: 2)
+                    : null,
+              ),
+              child: Icon(tab.icon, color: fg, size: 20),
             ),
-            child: Icon(tab.icon, color: fg, size: 20),
           ),
         ),
       ),

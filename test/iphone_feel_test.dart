@@ -86,6 +86,39 @@ void main() {
     expect(find.byType(CupertinoAlertDialog), findsNothing);
   });
 
+  group('glass', () {
+    Finder glassAround(Finder child) =>
+        find.ancestor(of: child, matching: find.byType(BackdropFilter));
+    final tabIcon = find.byIcon(Icons.history_rounded);
+    final card = find.text('Summary style');
+
+    testIphone('only the floating controls are glass on iPhone', (
+      tester,
+    ) async {
+      await pumpApp(tester, tab: 'Settings');
+      expect(glassAround(tabIcon), findsOneWidget);
+      expect(glassAround(card), findsNothing);
+      // Content fades where it slides under the tab pill.
+      expect(find.byType(ShaderMask), findsWidgets);
+    });
+
+    testWidgets('Android keeps its frosted cards', (tester) async {
+      await pumpApp(tester, tab: 'Settings');
+      expect(glassAround(tabIcon), findsOneWidget);
+      expect(glassAround(card), findsWidgets);
+    });
+
+    testIphone('Increase Contrast makes the controls opaque', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpApp(tester, tab: 'Settings');
+      expect(glassAround(tabIcon), findsNothing);
+    });
+  });
+
   testIphone('Android-only settings stay hidden', (tester) async {
     await pumpApp(tester, tab: 'Settings');
     await tester.scrollUntilVisible(

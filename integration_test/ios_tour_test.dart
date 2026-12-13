@@ -204,7 +204,11 @@ void main() {
     await step('settings', () async {
       await tab(tester, 'Settings');
       await screenshot(tester, 'settings');
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+      // The other tabs' lists are built too, offstage: scroll the one shown.
+      await tester.drag(
+        find.byType(Scrollable).hitTestable().first,
+        const Offset(0, -900),
+      );
       await screenshot(tester, 'settings_more');
       await pause(tester);
     });

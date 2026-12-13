@@ -651,6 +651,7 @@ class _InputBar extends StatelessWidget {
     // A faint wash of the text colour: shows on the pill in light and dark.
     final circle = tokens.ink.withValues(alpha: 0.08);
     return GlassSurface(
+      role: GlassRole.controls,
       radius: _radius,
       tint: tokens.surfaceCard.withValues(alpha: 0.92),
       padding: const EdgeInsets.all(6),

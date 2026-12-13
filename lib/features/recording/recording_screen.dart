@@ -794,8 +794,9 @@ class _Headline extends StatelessWidget {
             textAlign: TextAlign.center,
             style: style,
           ),
+          // Just before the widest line's first letter, touching it.
           PositionedDirectional(
-            start: -14,
+            start: -30,
             top: style.fontSize! * 0.95,
             child: Container(
               width: 26,
