@@ -2060,4 +2060,19 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get chatNothingVoiceHint =>
       'أو أضف رسالة صوتية من ملفاتك، مثل رسالة محفوظة من WhatsApp.';
+
+  @override
+  String get updateRequiredTitle => 'حدّث Convora';
+
+  @override
+  String updateRequiredBody(String version, String size) {
+    return 'الإصدار $version ($size) جاهز. حدّث لمواصلة استخدام Convora. تبقى تسجيلاتك على هاتفك.';
+  }
+
+  @override
+  String get whatsNew => 'ما الجديد';
+
+  @override
+  String get updateFailedRetry =>
+      'تعذّر تنزيل التحديث. تحقّق من اتصالك وحاول مرة أخرى.';
 }

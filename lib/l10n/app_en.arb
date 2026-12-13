@@ -1176,5 +1176,19 @@
   "voiceNoteReady": "Ready. Ask anything about this voice note.",
   "voiceNoteFailed": "Couldn't transcribe the voice note. Open it in History to try again.",
   "pickedNotAudio": "That isn't an audio file. Pick a voice note or audio file.",
-  "chatNothingVoiceHint": "Or add a voice note from your Files, such as one saved from WhatsApp."
+  "chatNothingVoiceHint": "Or add a voice note from your Files, such as one saved from WhatsApp.",
+  "updateRequiredTitle": "Update Convora",
+  "updateRequiredBody": "Version {version} ({size}) is ready. Update to keep using Convora. Your recordings stay on your phone.",
+  "@updateRequiredBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsNew": "What's new",
+  "updateFailedRetry": "Couldn't download the update. Check your connection and try again."
 }

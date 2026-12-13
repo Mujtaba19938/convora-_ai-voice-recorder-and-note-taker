@@ -99,13 +99,32 @@ void main() {
       expect(state(), isA<UpdateCheckFailed>());
     });
 
-    test('quiet checks run at most once a day', () async {
-      expect(await ctrl().checkQuietly(), release35);
-      expect(await ctrl().checkQuietly(), isNull);
+    test('opening always checks; coming back waits 15 minutes', () async {
+      fakes.updates.release = null;
+      expect(await ctrl().checkOnOpen(), isNull);
+      expect(await ctrl().checkOnOpen(resumed: true), isNull);
       expect(fakes.updates.checks, 1);
-      fakes.clock.advance(const Duration(hours: 24));
-      expect(await ctrl().checkQuietly(), release35);
+      fakes.clock.advance(const Duration(minutes: 15));
+      fakes.updates.release = release35;
+      expect(await ctrl().checkOnOpen(resumed: true), release35);
       expect(fakes.updates.checks, 2);
+      // Once found it stays required, without asking again.
+      expect(await ctrl().checkOnOpen(), release35);
+      expect(fakes.updates.checks, 2);
+    });
+
+    test('a build already found stays required when GitHub is down', () async {
+      await ctrl().check();
+      fakes.updates.error = const SocketException('offline');
+      expect(await ctrl().check(), release35);
+      expect(state(), isA<UpdateAvailable>());
+    });
+
+    test('release notes are the start of the description', () {
+      final json = githubRelease()
+        ..['body'] = '\n- A\n- B\n\nConvora 1.4.2: recording, AI…';
+      expect(parseRelease(json)!.notes, '- A\n- B');
+      expect(releaseNotes('1\n2\n3', lines: 2), '1\n2');
     });
 
     test("install downloads, then opens Android's installer", () async {
@@ -121,13 +140,14 @@ void main() {
       await ctrl().check();
       expect(await ctrl().install(), InstallOutcome.needsPermission);
       expect(fakes.updates.downloads, isEmpty);
+      expect((state() as UpdateAvailable).needsPermission, isTrue);
     });
 
     test('a failed download is reported and can be retried', () async {
       fakes.updates.downloadError = const HttpException('cut off');
       await ctrl().check();
       expect(await ctrl().install(), InstallOutcome.failed);
-      expect(state(), isA<UpdateAvailable>());
+      expect((state() as UpdateAvailable).failed, isTrue);
       expect(fakes.installer.calls, isEmpty);
     });
 
@@ -136,7 +156,7 @@ void main() {
       container = ProviderContainer(overrides: fakes.overrides);
       addTearDown(container.dispose);
       expect(await ctrl().check(), isNull);
-      expect(await ctrl().checkQuietly(), isNull);
+      expect(await ctrl().checkOnOpen(), isNull);
       expect(fakes.updates.checks, 0);
     });
   });
@@ -169,32 +189,102 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('offers a newer build when the app opens', (tester) async {
+    testWidgets('a newer build covers the app until it is installed', (
+      tester,
+    ) async {
       await pumpApp(tester);
-      expect(find.text('Update available'), findsOneWidget);
-      expect(find.textContaining('Convora 1.4.2 (build 35)'), findsOneWidget);
+      expect(find.text('Update Convora'), findsOneWidget);
+      expect(find.textContaining('Version 1.4.2'), findsOneWidget);
+      // The app behind can't be reached, and Back doesn't close it.
+      await tester.tap(find.bySemanticsLabel('Settings'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Profile'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Update Convora'), findsOneWidget);
 
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(fakes.installer.calls, ['install /cache/updates/update.apk']);
+      // Still covered: Android's installer restarts the app when done.
+      expect(find.text('Update Convora'), findsOneWidget);
+    });
+
+    testWidgets('a failed download offers to try again', (tester) async {
+      fakes.updates.downloadError = const HttpException('cut off');
+      await pumpApp(tester);
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("Couldn't download the update"),
+        findsOneWidget,
+      );
+      fakes.updates.downloadError = null;
       await tester.tap(find.text('Update'));
       await tester.pumpAndSettle();
       expect(fakes.installer.calls, ['install /cache/updates/update.apk']);
     });
 
-    testWidgets('Later dismisses it until tomorrow', (tester) async {
+    testWidgets('no update screen when up to date or offline', (tester) async {
+      fakes.updates.error = const SocketException('offline');
       await pumpApp(tester);
-      await tester.tap(find.text('Later'));
-      await tester.pumpAndSettle();
-      expect(find.text('Update available'), findsNothing);
-      expect(fakes.installer.calls, isEmpty);
+      expect(find.text('Update Convora'), findsNothing);
+      expect(fakes.updates.checks, 1);
     });
 
-    testWidgets('no dialog when up to date or checked today', (tester) async {
-      fakes.settings.saved = AppSettings(
-        onboardingDone: true,
-        lastUpdateCheck: fakes.clock.now.subtract(const Duration(hours: 2)),
-      );
+    testWidgets('coming back to the app checks again after 15 minutes', (
+      tester,
+    ) async {
+      fakes.updates.release = null;
       await pumpApp(tester);
-      expect(find.text('Update available'), findsNothing);
+      expect(find.text('Update Convora'), findsNothing);
+
+      fakes.updates.release = release35;
+      Future<void> comeBack() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      await comeBack();
+      expect(find.text('Update Convora'), findsNothing);
+      expect(fakes.updates.checks, 1);
+
+      fakes.clock.advance(const Duration(minutes: 16));
+      await comeBack();
+      expect(find.text('Update Convora'), findsOneWidget);
+    });
+
+    testWidgets('never interrupts a recording', (tester) async {
+      tester.view.physicalSize = const Size(390, 3200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final busy = _Busy();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...fakes.overrides,
+            _busyProvider.overrideWith(() => busy),
+            updateGateBusyProvider.overrideWith(
+              (ref) => ref.watch(_busyProvider),
+            ),
+          ],
+          child: const ConvoraApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(fakes.updates.checks, 0);
+      expect(find.text('Update Convora'), findsNothing);
+
+      busy.set(busy: false);
+      await tester.pumpAndSettle();
+      expect(fakes.updates.checks, 1);
+      expect(find.text('Update Convora'), findsOneWidget);
     });
 
     testWidgets('asks to allow installing when Android needs it', (
@@ -204,7 +294,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.text('Update'));
       await tester.pumpAndSettle();
-      expect(find.text('Allow Convora to install updates'), findsOneWidget);
+      expect(find.textContaining('Allow from this source'), findsOneWidget);
       await tester.tap(find.text('Open settings'));
       await tester.pumpAndSettle();
       expect(fakes.installer.calls, ['settings']);
@@ -225,16 +315,13 @@ void main() {
       fakes.updates.release = release35;
       await tester.tap(find.text('Check for updates'));
       await tester.pumpAndSettle();
-      expect(find.text('Update available'), findsOneWidget);
-      await tester.tap(find.text('Later'));
-      await tester.pumpAndSettle();
-      expect(find.text('Update available: 1.4.2'), findsOneWidget);
+      expect(find.text('Update Convora'), findsOneWidget);
     });
 
     testWidgets('the Play build has no update option', (tester) async {
       fakes.selfUpdate = false;
       await pumpApp(tester);
-      expect(find.text('Update available'), findsNothing);
+      expect(find.text('Update Convora'), findsNothing);
       await scrollToAbout(tester);
       expect(find.text('Privacy Policy'), findsWidgets);
       expect(find.text('Check for updates'), findsNothing);
@@ -242,3 +329,15 @@ void main() {
     });
   });
 }
+
+/// Whether the test's "recording" is under way.
+class _Busy extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  // A setter reads oddly for a test switch.
+  // ignore: use_setters_to_change_properties
+  void set({required bool busy}) => state = busy;
+}
+
+final _busyProvider = NotifierProvider<_Busy, bool>(_Busy.new);

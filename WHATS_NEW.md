@@ -1,0 +1,3 @@
+- Updates are now required: when a new version is out, Convora asks you to update before you carry on.
+- It checks each time you open the app, never during a recording, and lets you in when you're offline.
+- The update screen shows what's new in the version.

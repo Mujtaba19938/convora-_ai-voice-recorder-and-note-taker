@@ -586,5 +586,9 @@
   "voiceNoteReady": "جاهزة. اسأل أي شيء عن هذه الرسالة الصوتية.",
   "voiceNoteFailed": "تعذّر نسخ الرسالة الصوتية. افتحها في السجل لإعادة المحاولة.",
   "pickedNotAudio": "هذا ليس ملفًا صوتيًا. اختر رسالة صوتية أو ملفًا صوتيًا.",
-  "chatNothingVoiceHint": "أو أضف رسالة صوتية من ملفاتك، مثل رسالة محفوظة من WhatsApp."
+  "chatNothingVoiceHint": "أو أضف رسالة صوتية من ملفاتك، مثل رسالة محفوظة من WhatsApp.",
+  "updateRequiredTitle": "حدّث Convora",
+  "updateRequiredBody": "الإصدار {version} ({size}) جاهز. حدّث لمواصلة استخدام Convora. تبقى تسجيلاتك على هاتفك.",
+  "whatsNew": "ما الجديد",
+  "updateFailedRetry": "تعذّر تنزيل التحديث. تحقّق من اتصالك وحاول مرة أخرى."
 }

@@ -2067,4 +2067,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatNothingVoiceHint =>
       'Or add a voice note from your Files, such as one saved from WhatsApp.';
+
+  @override
+  String get updateRequiredTitle => 'Update Convora';
+
+  @override
+  String updateRequiredBody(String version, String size) {
+    return 'Version $version ($size) is ready. Update to keep using Convora. Your recordings stay on your phone.';
+  }
+
+  @override
+  String get whatsNew => 'What\'s new';
+
+  @override
+  String get updateFailedRetry =>
+      'Couldn\'t download the update. Check your connection and try again.';
 }

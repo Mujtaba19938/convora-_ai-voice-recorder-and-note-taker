@@ -3618,6 +3618,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Or add a voice note from your Files, such as one saved from WhatsApp.'**
   String get chatNothingVoiceHint;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Convora'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({size}) is ready. Update to keep using Convora. Your recordings stay on your phone.'**
+  String updateRequiredBody(String version, String size);
+
+  /// No description provided for @whatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNew;
+
+  /// No description provided for @updateFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the update. Check your connection and try again.'**
+  String get updateFailedRetry;
 }
 
 class _AppLocalizationsDelegate

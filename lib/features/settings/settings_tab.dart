@@ -775,14 +775,9 @@ class _UpdateTile extends ConsumerWidget {
       },
       onTap: busy
           ? null
-          : () async {
-              final release = await ref
-                  .read(updateControllerProvider.notifier)
-                  .check();
-              if (release != null && context.mounted) {
-                await showUpdateDialog(context, ref, release);
-              }
-            },
+          // A newer build brings up the update screen by itself.
+          : () =>
+                unawaited(ref.read(updateControllerProvider.notifier).check()),
     );
   }
 }

@@ -2038,4 +2038,19 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get chatNothingVoiceHint =>
       'یا اپنی فائلز سے کوئی وائس نوٹ شامل کریں، جیسے WhatsApp سے محفوظ کیا ہوا۔';
+
+  @override
+  String get updateRequiredTitle => 'Convora اپ ڈیٹ کریں';
+
+  @override
+  String updateRequiredBody(String version, String size) {
+    return 'ورژن $version ($size) تیار ہے۔ Convora استعمال جاری رکھنے کے لیے اپ ڈیٹ کریں۔ آپ کی ریکارڈنگز آپ کے فون پر ہی رہیں گی۔';
+  }
+
+  @override
+  String get whatsNew => 'نیا کیا ہے';
+
+  @override
+  String get updateFailedRetry =>
+      'اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔';
 }

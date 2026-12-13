@@ -20,6 +20,7 @@ import 'package:convora/features/recording/recording_screen.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/reminders/todos_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/updates/updates.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -187,8 +188,11 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
       routerConfig: _router,
       builder: (context, child) {
         Widget content = AppLockGate(
-          child: ThemeReveal(
-            child: Toaster(child: child ?? const SizedBox.shrink()),
+          // Above every screen: an update required covers them all.
+          child: UpdateGate(
+            child: ThemeReveal(
+              child: Toaster(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
         // Urdu and Arabic: the only right-to-left languages the app has.
