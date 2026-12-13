@@ -1616,7 +1616,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get answerShort => 'A';
 
   @override
-  String get addFiles => 'Add photos or files';
+  String get addFiles => 'Add a voice note, photos or files';
 
   @override
   String get attachPhotos => 'Photos and screenshots';
@@ -2038,4 +2038,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get callActiveBanner =>
       'A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.';
+
+  @override
+  String get voiceNoteFromFiles => 'Voice note or audio file';
+
+  @override
+  String get addVoiceNote => 'Add a voice note';
+
+  @override
+  String get historyAddVoiceNote => 'Add a voice note from Files';
+
+  @override
+  String transcribingVoiceNote(String name) {
+    return 'Transcribing $name…';
+  }
+
+  @override
+  String get voiceNoteReady => 'Ready. Ask anything about this voice note.';
+
+  @override
+  String get voiceNoteFailed =>
+      'Couldn\'t transcribe the voice note. Open it in History to try again.';
+
+  @override
+  String get pickedNotAudio =>
+      'That isn\'t an audio file. Pick a voice note or audio file.';
+
+  @override
+  String get chatNothingVoiceHint =>
+      'Or add a voice note from your Files, such as one saved from WhatsApp.';
 }

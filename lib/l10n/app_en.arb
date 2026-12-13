@@ -846,7 +846,7 @@
   "tapToReveal": "Tap to see the answer",
   "questionShort": "Q",
   "answerShort": "A",
-  "addFiles": "Add photos or files",
+  "addFiles": "Add a voice note, photos or files",
   "attachPhotos": "Photos and screenshots",
   "attachCamera": "Take a photo",
   "attachDocument": "Document (PDF or text)",
@@ -1161,5 +1161,20 @@
   "phoneOnlyCallsNote": "Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.",
   "muteMic": "Mute mic",
   "unmuteMic": "Unmute mic",
-  "callActiveBanner": "A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora."
+  "callActiveBanner": "A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.",
+  "voiceNoteFromFiles": "Voice note or audio file",
+  "addVoiceNote": "Add a voice note",
+  "historyAddVoiceNote": "Add a voice note from Files",
+  "transcribingVoiceNote": "Transcribing {name}…",
+  "@transcribingVoiceNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNoteReady": "Ready. Ask anything about this voice note.",
+  "voiceNoteFailed": "Couldn't transcribe the voice note. Open it in History to try again.",
+  "pickedNotAudio": "That isn't an audio file. Pick a voice note or audio file.",
+  "chatNothingVoiceHint": "Or add a voice note from your Files, such as one saved from WhatsApp."
 }

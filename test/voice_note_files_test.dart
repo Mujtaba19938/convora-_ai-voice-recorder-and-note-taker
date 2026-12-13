@@ -1,0 +1,159 @@
+import 'dart:async';
+
+import 'package:convora/app.dart';
+import 'package:convora/features/ai/ai_models.dart';
+import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/library/recording_detail_screen.dart';
+import 'package:convora/features/library/recordings_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+Recording ready(String id) => Recording(
+  id: id,
+  name: 'Recording $id',
+  duration: const Duration(minutes: 1),
+  createdAt: DateTime(2026, 12, 8, 20),
+  transcript: 'Hello',
+  summary: const AiSummary(title: 'Hello', overview: 'Hi'),
+  aiStatus: AiStatus.done,
+  filePath: '/fake/$id.m4a',
+);
+
+void main() {
+  late Fakes fakes;
+  late ProviderContainer container;
+
+  setUp(() => fakes = Fakes());
+
+  Future<void> pumpApp(WidgetTester tester, String tab) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(overrides: fakes.overrides, child: const ConvoraApp()),
+    );
+    await tester.pumpAndSettle();
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(ConvoraApp)),
+    );
+    await tester.tap(find.bySemanticsLabel(tab).first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapPlus(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Add a voice note, photos or files'));
+    await tester.pumpAndSettle();
+  }
+
+  group('AI chat', () {
+    testWidgets('a voice note from Files is transcribed, then asked about', (
+      tester,
+    ) async {
+      // Transcribed even with automatic processing off.
+      fakes.settings.saved = fakes.settings.saved.copyWith(autoProcess: false);
+      fakes.store.saved = [ready('old')];
+      fakes.audioFiles.next = const [
+        SharedFile('/storage/WhatsApp/PTT-20261208-WA0001.opus'),
+      ];
+      final gate = fakes.ai.gate = Completer<void>();
+      await pumpApp(tester, 'AI');
+
+      await tapPlus(tester);
+      await tester.tap(find.text('Voice note or audio file'));
+      // The transcribing spinner turns until the AI answers.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(fakes.audioFiles.asks, 1);
+      expect(fakes.store.copies.single.$2, '/imported/1.ogg');
+      expect(find.text('Voice note added. Transcribing…'), findsOneWidget);
+      expect(find.textContaining('Transcribing Voice note'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(fakes.ai.calls.first, 'transcribe:/imported/1.ogg');
+      final id = container
+          .read(recordingsProvider)
+          .firstWhere((r) => r.id != 'old')
+          .id;
+      expect(container.read(chatProvider).scopeId, id);
+      expect(
+        find.text('Ready. Ask anything about this voice note.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Transcribing Voice note'), findsNothing);
+    });
+
+    testWidgets('with nothing recorded, "+" goes straight to Files', (
+      tester,
+    ) async {
+      fakes.audioFiles.next = const [SharedFile('/downloads/lecture.mp3')];
+      await pumpApp(tester, 'AI');
+
+      expect(find.text('Add a voice note'), findsOneWidget);
+      await tapPlus(tester);
+
+      expect(fakes.audioFiles.asks, 1);
+      expect(fakes.store.copies.single.$2, '/imported/1.mp3');
+    });
+
+    testWidgets('the empty chat button adds a voice note too', (tester) async {
+      fakes.audioFiles.next = const [SharedFile('/downloads/memo.m4a')];
+      await pumpApp(tester, 'AI');
+      await tester.tap(find.text('Add a voice note'));
+      await tester.pumpAndSettle();
+      expect(fakes.store.copies.single.$2, '/imported/1.m4a');
+    });
+
+    testWidgets('a file that is not audio is refused', (tester) async {
+      fakes.audioFiles.next = const [SharedFile('/downloads/notes.pdf')];
+      await pumpApp(tester, 'AI');
+      await tapPlus(tester);
+
+      expect(fakes.store.copies, isEmpty);
+      expect(container.read(recordingsProvider), isEmpty);
+      expect(
+        find.text("That isn't an audio file. Pick a voice note or audio file."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('several files become several recordings', (tester) async {
+      fakes.audioFiles.next = const [
+        SharedFile('/f/a.opus'),
+        SharedFile('/f/b.wav'),
+      ];
+      await pumpApp(tester, 'AI');
+      await tapPlus(tester);
+      expect(container.read(recordingsProvider), hasLength(2));
+    });
+
+    testWidgets('photos still go through the same "+"', (tester) async {
+      fakes.store.saved = [ready('r1')];
+      await pumpApp(tester, 'AI');
+      await tapPlus(tester);
+      await tester.tap(find.text('Photos and screenshots'));
+      await tester.pumpAndSettle();
+      expect(fakes.picker.asked.single.name, 'photos');
+      expect(fakes.audioFiles.asks, 0);
+    });
+  });
+
+  testWidgets('History "+" adds a voice note and opens it', (tester) async {
+    fakes.store.saved = [ready('r1')];
+    fakes.audioFiles.next = const [SharedFile('/f/PTT-1.opus')];
+    await pumpApp(tester, 'History');
+    await tester.tap(find.byTooltip('Folders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a voice note from Files'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.store.copies.single.$2, '/imported/1.ogg');
+    expect(find.byType(RecordingDetailScreen), findsOneWidget);
+  });
+}

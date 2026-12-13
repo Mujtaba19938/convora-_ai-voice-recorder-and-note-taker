@@ -6,6 +6,7 @@ import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -204,7 +205,12 @@ class AudioImporter {
 
   final Ref _ref;
 
-  Future<ImportResult> import(SharedFile file) async {
+  /// Imports [file]; with [transcribe], starts the AI even when automatic
+  /// processing is off (the person picked it to have it transcribed).
+  Future<ImportResult> import(
+    SharedFile file, {
+    bool transcribe = false,
+  }) async {
     final ext = importExtension(file);
     if (ext == null) return const ImportUnsupported();
     final now = _ref.read(clockProvider)();
@@ -216,6 +222,7 @@ class AudioImporter {
       ext: ext,
       name: voiceNoteName(l, now),
       at: now,
+      transcribe: transcribe,
     );
   }
 
@@ -226,6 +233,7 @@ class AudioImporter {
     required String ext,
     required String name,
     required DateTime at,
+    bool transcribe = false,
   }) async {
     final store = _ref.read(recordingsStoreProvider);
     final String path;
@@ -245,7 +253,7 @@ class AudioImporter {
           filePath: path,
           at: at,
         );
-    if (_ref.read(settingsProvider).autoProcess) {
+    if (transcribe || _ref.read(settingsProvider).autoProcess) {
       unawaited(_ref.read(aiProcessorProvider.notifier).process(id));
     }
     return Imported(id);
@@ -253,3 +261,45 @@ class AudioImporter {
 }
 
 final audioImporterProvider = Provider<AudioImporter>(AudioImporter.new);
+
+/// The most audio files picked at once.
+const int maxPickedAudio = 5;
+
+/// Audio files the person picks from the phone's Files: saved WhatsApp
+/// voice notes, downloads, other apps' recordings.
+abstract interface class AudioFilePicker {
+  /// The files picked, empty when they backed out.
+  Future<List<SharedFile>> pick();
+}
+
+/// The system file browser. It shows every file: filtering by type hides
+/// WhatsApp's `.opus` voice notes on some phones, so [importExtension]
+/// checks each one afterwards.
+class PhoneAudioFilePicker implements AudioFilePicker {
+  const new();
+
+  @override
+  Future<List<SharedFile>> pick() async {
+    final picked = await FilePicker.pickFiles();
+    return [
+      for (final f in picked.take(maxPickedAudio))
+        if (f.path case final String path) SharedFile(path),
+    ];
+  }
+}
+
+/// Test double that hands back [next] and counts the asks.
+class FakeAudioFilePicker implements AudioFilePicker {
+  List<SharedFile> next = const [];
+  int asks = 0;
+
+  @override
+  Future<List<SharedFile>> pick() async {
+    asks++;
+    return next;
+  }
+}
+
+final audioFilePickerProvider = Provider<AudioFilePicker>(
+  (ref) => const PhoneAudioFilePicker(),
+);

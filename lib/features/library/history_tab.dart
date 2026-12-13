@@ -9,6 +9,7 @@ import 'package:convora/features/library/highlighted_text.dart';
 import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
+import 'package:convora/features/library/voice_note_import.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -85,8 +86,21 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   }
 
   Future<void> _foldersMenu() async {
-    final made = await showFoldersMenu(context, ref);
+    final made = await showFoldersMenu(
+      context,
+      ref,
+      addVoiceNote: _addVoiceNotes,
+    );
     if (made != null && mounted) _select(_Filter.folder, made);
+  }
+
+  /// Voice notes or audio files from Files; opens the recording when it's
+  /// just one.
+  Future<void> _addVoiceNotes() async {
+    final ids = await importVoiceNotes(context, ref);
+    if (ids.length == 1 && mounted) {
+      unawaited(context.push('/recording/${ids.single}'));
+    }
   }
 
   Future<void> _folderActions(String folder) async {

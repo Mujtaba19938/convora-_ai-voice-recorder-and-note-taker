@@ -16,12 +16,15 @@ import 'package:material_ui/material_ui.dart';
 /// Lets the user pick photos, a photo from the camera or documents and keeps
 /// them with a recording: [recordingId], or one they choose from [choices].
 ///
+/// With [source], skips the question of where to pick from.
+///
 /// Returns the recording and what was added, or null when nothing was.
 Future<({String recordingId, List<Attachment> added})?> addAttachments(
   BuildContext context,
   WidgetRef ref, {
   String? recordingId,
   List<Recording> choices = const [],
+  PickSource? source,
 }) async {
   final l = context.l10n;
   final toaster = Toaster.of(context);
@@ -46,32 +49,34 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
     unawaited(toaster.show(l.attachmentsFull(limit), kind: ToastKind.info));
     return null;
   }
-  final source = await showChoiceSheet<PickSource>(
-    context,
-    backgroundColor: background,
-    iconColor: AppTokens.of(context).brand,
-    choices: [
-      SheetChoice(
-        l.attachPhotos,
-        PickSource.photos,
-        icon: Icons.photo_library_outlined,
-      ),
-      SheetChoice(
-        l.attachCamera,
-        PickSource.camera,
-        icon: Icons.photo_camera_outlined,
-      ),
-      SheetChoice(
-        l.attachDocument,
-        PickSource.documents,
-        icon: Icons.description_outlined,
-      ),
-    ],
-  );
-  if (source == null) return null;
+  final from =
+      source ??
+      await showChoiceSheet<PickSource>(
+        context,
+        backgroundColor: background,
+        iconColor: AppTokens.of(context).brand,
+        choices: [
+          SheetChoice(
+            l.attachPhotos,
+            PickSource.photos,
+            icon: Icons.photo_library_outlined,
+          ),
+          SheetChoice(
+            l.attachCamera,
+            PickSource.camera,
+            icon: Icons.photo_camera_outlined,
+          ),
+          SheetChoice(
+            l.attachDocument,
+            PickSource.documents,
+            icon: Icons.description_outlined,
+          ),
+        ],
+      );
+  if (from == null) return null;
   final picked = await ref
       .read(attachmentPickerProvider)
-      .pick(source, limit: room);
+      .pick(from, limit: room);
   if (picked.isEmpty) return null;
   final result = await repo.attach(id, picked);
   final name = repo.byId(id)?.name ?? '';

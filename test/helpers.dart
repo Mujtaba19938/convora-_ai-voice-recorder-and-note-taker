@@ -32,7 +32,7 @@ export 'package:convora/features/background/background_work.dart'
     show FakeBackgroundPermissions, FakeBackgroundService;
 export 'package:convora/features/legal/legal_links.dart' show FakeLinkOpener;
 export 'package:convora/features/library/audio_import.dart'
-    show FakeAudioProbe, FakeShareInbox, SharedFile;
+    show FakeAudioFilePicker, FakeAudioProbe, FakeShareInbox, SharedFile;
 export 'package:convora/features/library/cloud_sync.dart' show FakeCloudSync;
 export 'package:convora/features/library/recordings_repository.dart'
     show InMemoryRecordingsStore;
@@ -89,6 +89,7 @@ class Fakes {
   final cloud = FakeCloudSync();
   final inbox = FakeShareInbox();
   final probe = FakeAudioProbe();
+  final audioFiles = FakeAudioFilePicker();
   final widgetInbox = FakeWidgetRecordingsInbox();
 
   /// Not offered unless a test turns it on.
@@ -143,6 +144,7 @@ class Fakes {
     cloudSyncProvider.overrideWithValue(cloud),
     shareInboxProvider.overrideWithValue(inbox),
     audioProbeProvider.overrideWithValue(probe),
+    audioFilePickerProvider.overrideWithValue(audioFiles),
     widgetRecordingsInboxProvider.overrideWithValue(widgetInbox),
     phoneAudioRecorderProvider.overrideWithValue(phoneAudio),
     callDetectorProvider.overrideWithValue(calls),

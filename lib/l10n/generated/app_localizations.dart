@@ -2908,7 +2908,7 @@ abstract class AppLocalizations {
   /// No description provided for @addFiles.
   ///
   /// In en, this message translates to:
-  /// **'Add photos or files'**
+  /// **'Add a voice note, photos or files'**
   String get addFiles;
 
   /// No description provided for @attachPhotos.
@@ -3570,6 +3570,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.'**
   String get callActiveBanner;
+
+  /// No description provided for @voiceNoteFromFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note or audio file'**
+  String get voiceNoteFromFiles;
+
+  /// No description provided for @addVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a voice note'**
+  String get addVoiceNote;
+
+  /// No description provided for @historyAddVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a voice note from Files'**
+  String get historyAddVoiceNote;
+
+  /// No description provided for @transcribingVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing {name}…'**
+  String transcribingVoiceNote(String name);
+
+  /// No description provided for @voiceNoteReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. Ask anything about this voice note.'**
+  String get voiceNoteReady;
+
+  /// No description provided for @voiceNoteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t transcribe the voice note. Open it in History to try again.'**
+  String get voiceNoteFailed;
+
+  /// No description provided for @pickedNotAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t an audio file. Pick a voice note or audio file.'**
+  String get pickedNotAudio;
+
+  /// No description provided for @chatNothingVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or add a voice note from your Files, such as one saved from WhatsApp.'**
+  String get chatNothingVoiceHint;
 }
 
 class _AppLocalizationsDelegate

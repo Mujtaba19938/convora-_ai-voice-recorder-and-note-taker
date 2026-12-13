@@ -359,30 +359,39 @@ Future<String?> showFolderActions(
 
 /// The History "+" menu: make a folder, or manage them. Returns a folder
 /// that was just made, so History can show it.
-Future<String?> showFoldersMenu(BuildContext context, WidgetRef ref) async {
+Future<String?> showFoldersMenu(
+  BuildContext context,
+  WidgetRef ref, {
+  Future<void> Function()? addVoiceNote,
+}) async {
   final l = context.l10n;
-  final action = await showModalBottomSheet<bool>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.create_new_folder_outlined),
-            title: Text(l.newFolder),
-            onTap: () => Navigator.pop(context, true),
-          ),
-          ListTile(
-            leading: const Icon(Icons.folder_copy_outlined),
-            title: Text(l.manageFolders),
-            onTap: () => Navigator.pop(context, false),
-          ),
-        ],
+  final choice = await showChoiceSheet<_MenuChoice>(
+    context,
+    choices: [
+      if (addVoiceNote != null)
+        SheetChoice(
+          l.historyAddVoiceNote,
+          _MenuChoice.voiceNote,
+          icon: Icons.graphic_eq_rounded,
+        ),
+      SheetChoice(
+        l.newFolder,
+        _MenuChoice.newFolder,
+        icon: Icons.create_new_folder_outlined,
       ),
-    ),
+      SheetChoice(
+        l.manageFolders,
+        _MenuChoice.manage,
+        icon: Icons.folder_copy_outlined,
+      ),
+    ],
   );
-  if (action == null || !context.mounted) return null;
+  if (choice == null || !context.mounted) return null;
+  if (choice == _MenuChoice.voiceNote) {
+    await addVoiceNote!();
+    return null;
+  }
+  final action = choice == _MenuChoice.newFolder;
   if (!action) {
     await showModalBottomSheet<void>(
       context: context,
@@ -480,3 +489,6 @@ class _ManageFolders extends ConsumerWidget {
 /// Runs [pickFolder] without waiting, for button callbacks.
 void pickFolderLater(BuildContext context, WidgetRef ref, Recording r) =>
     unawaited(pickFolder(context, ref, r));
+
+/// What History's "+" menu offers.
+enum _MenuChoice { voiceNote, newFolder, manage }

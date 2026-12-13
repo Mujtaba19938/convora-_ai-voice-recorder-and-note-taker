@@ -1612,7 +1612,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get answerShort => 'ج';
 
   @override
-  String get addFiles => 'أضف صورًا أو ملفات';
+  String get addFiles => 'أضف رسالة صوتية أو صورًا أو ملفات';
 
   @override
   String get attachPhotos => 'الصور ولقطات الشاشة';
@@ -2031,4 +2031,33 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get callActiveBanner =>
       'هناك مكالمة أو اجتماع جارٍ. لا يسمح Android للتطبيقات الأخرى بسماع المكالمات، لذا قد يسجّل Convora صمتًا حتى ينتهي. لحفظ اجتماع، استخدم تسجيل Zoom أو Meet الخاص وشارك الملف مع Convora.';
+
+  @override
+  String get voiceNoteFromFiles => 'رسالة صوتية أو ملف صوتي';
+
+  @override
+  String get addVoiceNote => 'أضف رسالة صوتية';
+
+  @override
+  String get historyAddVoiceNote => 'أضف رسالة صوتية من الملفات';
+
+  @override
+  String transcribingVoiceNote(String name) {
+    return 'جارٍ نسخ $name…';
+  }
+
+  @override
+  String get voiceNoteReady => 'جاهزة. اسأل أي شيء عن هذه الرسالة الصوتية.';
+
+  @override
+  String get voiceNoteFailed =>
+      'تعذّر نسخ الرسالة الصوتية. افتحها في السجل لإعادة المحاولة.';
+
+  @override
+  String get pickedNotAudio =>
+      'هذا ليس ملفًا صوتيًا. اختر رسالة صوتية أو ملفًا صوتيًا.';
+
+  @override
+  String get chatNothingVoiceHint =>
+      'أو أضف رسالة صوتية من ملفاتك، مثل رسالة محفوظة من WhatsApp.';
 }

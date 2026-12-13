@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
+import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_report.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/attachment_widgets.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/voice_note_import.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +34,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
   var _pending = <Attachment>[];
   String? _pendingFor;
 
+  /// A voice note picked from Files that's still being transcribed; the
+  /// chat turns to it once it's ready.
+  String? _awaiting;
+
   @override
   void dispose() {
     _input.dispose();
@@ -50,12 +57,51 @@ class _ChatViewState extends ConsumerState<ChatView> {
     setState(() => _pending = []);
   }
 
+  /// "+": a voice note or audio file from Files, or photos and documents
+  /// for a recording. With no recordings yet, only a voice note can go.
   Future<void> _add(List<Recording> recordings) async {
+    if (recordings.isEmpty) return await _addVoiceNotes();
+    final l = context.l10n;
+    final pick = await showChoiceSheet<_AddChoice>(
+      context,
+      iconColor: AppTokens.of(context).brand,
+      choices: [
+        SheetChoice(
+          l.voiceNoteFromFiles,
+          _AddChoice.voiceNote,
+          icon: Icons.graphic_eq_rounded,
+        ),
+        SheetChoice(
+          l.attachPhotos,
+          _AddChoice.photos,
+          icon: Icons.photo_library_outlined,
+        ),
+        SheetChoice(
+          l.attachCamera,
+          _AddChoice.camera,
+          icon: Icons.photo_camera_outlined,
+        ),
+        SheetChoice(
+          l.attachDocument,
+          _AddChoice.documents,
+          icon: Icons.description_outlined,
+        ),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    final source = switch (pick) {
+      _AddChoice.voiceNote => null,
+      _AddChoice.photos => PickSource.photos,
+      _AddChoice.camera => PickSource.camera,
+      _AddChoice.documents => PickSource.documents,
+    };
+    if (source == null) return await _addVoiceNotes();
     final result = await addAttachments(
       context,
       ref,
       recordingId: ref.read(chatProvider).scopeId,
       choices: recordings,
+      source: source,
     );
     if (result == null || !mounted) return;
     final chat = ref.read(chatProvider.notifier);
@@ -70,6 +116,37 @@ class _ChatViewState extends ConsumerState<ChatView> {
       ];
       _pendingFor = result.recordingId;
     });
+  }
+
+  Future<void> _addVoiceNotes() async {
+    final ids = await importVoiceNotes(context, ref);
+    if (ids.isEmpty || !mounted) return;
+    setState(() => _awaiting = ids.last);
+    // It may already be done.
+    _onRecordings(null, ref.read(recordingsProvider));
+  }
+
+  /// Turns the chat to the awaited voice note once it's transcribed.
+  void _onRecordings(List<Recording>? _, List<Recording> next) {
+    final id = _awaiting;
+    if (id == null) return;
+    Recording? r;
+    for (final x in next) {
+      if (x.id == id) r = x;
+    }
+    final l = context.l10n;
+    final toast = Toaster.of(context);
+    if (r == null || r.aiStatus == AiStatus.failed) {
+      setState(() => _awaiting = null);
+      if (r != null) {
+        unawaited(toast.show(l.voiceNoteFailed, kind: ToastKind.error));
+      }
+      return;
+    }
+    if (chatReadyRecordings([r]).isEmpty) return;
+    setState(() => _awaiting = null);
+    ref.read(chatProvider.notifier).focusOn(id);
+    unawaited(toast.show(l.voiceNoteReady));
   }
 
   void _removePending(Attachment a) {
@@ -95,8 +172,14 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(recordingsProvider, _onRecordings);
     final chat = ref.watch(chatProvider);
-    final recordings = chatReadyRecordings(ref.watch(recordingsProvider));
+    final all = ref.watch(recordingsProvider);
+    final recordings = chatReadyRecordings(all);
+    String? awaitingName;
+    for (final r in all) {
+      if (r.id == _awaiting) awaitingName = r.name;
+    }
     Recording? scope;
     for (final r in recordings) {
       if (r.id == chat.scopeId) scope = r;
@@ -131,6 +214,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   canAsk: canAsk,
                   focused: scope != null,
                   onSuggestion: _send,
+                  onAddVoiceNote: _awaiting == null
+                      ? () => unawaited(_addVoiceNotes())
+                      : null,
                 )
               : RepaintBoundary(
                   // Reversed, so the newest message stays in view while the
@@ -164,11 +250,17 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ),
         ),
+        if (awaitingName != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
+            child: _TranscribingRow(name: awaitingName),
+          ),
         Padding(
           padding: EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, bottom),
           child: _InputBar(
             controller: _input,
             enabled: canAsk,
+            canAdd: _awaiting == null,
             streaming: chat.streaming,
             onSend: _send,
             onStop: ref.read(chatProvider.notifier).stop,
@@ -292,11 +384,15 @@ class _EmptyChat extends StatelessWidget {
     required this.canAsk,
     required this.focused,
     required this.onSuggestion,
+    required this.onAddVoiceNote,
   });
 
   final bool canAsk;
   final bool focused;
   final ValueChanged<String> onSuggestion;
+
+  /// Null while a voice note is already being transcribed.
+  final VoidCallback? onAddVoiceNote;
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +430,20 @@ class _EmptyChat extends StatelessWidget {
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
           ),
+          if (!canAsk) ...[
+            const SizedBox(height: Space.md),
+            Text(
+              l.chatNothingVoiceHint,
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(color: tokens.inkMuted),
+            ),
+            const SizedBox(height: Space.lg),
+            FilledButton.tonalIcon(
+              onPressed: onAddVoiceNote,
+              icon: const Icon(Icons.graphic_eq_rounded),
+              label: Text(l.addVoiceNote),
+            ),
+          ],
           if (canAsk) ...[
             const SizedBox(height: Space.lg),
             Wrap(
@@ -621,6 +731,7 @@ class _InputBar extends StatelessWidget {
   const new({
     required this.controller,
     required this.enabled,
+    required this.canAdd,
     required this.streaming,
     required this.onSend,
     required this.onStop,
@@ -631,6 +742,10 @@ class _InputBar extends StatelessWidget {
 
   final TextEditingController controller;
   final bool enabled;
+
+  /// Whether "+" works: also with nothing to ask about yet, since a voice
+  /// note can be added from Files.
+  final bool canAdd;
   final bool streaming;
   final VoidCallback onSend;
   final VoidCallback onStop;
@@ -701,7 +816,7 @@ class _InputBar extends StatelessWidget {
             children: [
               IconButton.filledTonal(
                 tooltip: l.addFiles,
-                onPressed: enabled && !streaming ? onAdd : null,
+                onPressed: canAdd && !streaming ? onAdd : null,
                 style: IconButton.styleFrom(
                   backgroundColor: circle,
                   foregroundColor: tokens.ink,
@@ -758,6 +873,45 @@ class _InputBar extends StatelessWidget {
                 },
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What "+" in the chat adds.
+enum _AddChoice { voiceNote, photos, camera, documents }
+
+/// "Transcribing ‹name›…" while a voice note from Files is on its way.
+class _TranscribingRow extends StatelessWidget {
+  const new({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 14,
+            child: CircularProgressIndicator.adaptive(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation(tokens.brand),
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              context.l10n.transcribingVoiceNote(name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.inkMuted),
+            ),
           ),
         ],
       ),

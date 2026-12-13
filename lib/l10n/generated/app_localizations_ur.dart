@@ -1584,7 +1584,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get answerShort => 'ج';
 
   @override
-  String get addFiles => 'تصاویر یا فائلیں شامل کریں';
+  String get addFiles => 'وائس نوٹ، تصاویر یا فائلیں شامل کریں';
 
   @override
   String get attachPhotos => 'تصاویر اور اسکرین شاٹس';
@@ -2008,4 +2008,34 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get callActiveBanner =>
       'کال یا میٹنگ جاری ہے۔ Android دوسری ایپس کو کالز سننے نہیں دیتا، اس لیے اس کے ختم ہونے تک Convora خاموشی ریکارڈ کر سکتا ہے۔ میٹنگ محفوظ کرنے کے لیے Zoom یا Meet کی اپنی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
+
+  @override
+  String get voiceNoteFromFiles => 'وائس نوٹ یا آڈیو فائل';
+
+  @override
+  String get addVoiceNote => 'وائس نوٹ شامل کریں';
+
+  @override
+  String get historyAddVoiceNote => 'فائلز سے وائس نوٹ شامل کریں';
+
+  @override
+  String transcribingVoiceNote(String name) {
+    return '$name ٹرانسکرائب ہو رہا ہے…';
+  }
+
+  @override
+  String get voiceNoteReady =>
+      'تیار ہے۔ اس وائس نوٹ کے بارے میں کچھ بھی پوچھیں۔';
+
+  @override
+  String get voiceNoteFailed =>
+      'وائس نوٹ ٹرانسکرائب نہیں ہو سکا۔ دوبارہ کوشش کے لیے اسے ہسٹری میں کھولیں۔';
+
+  @override
+  String get pickedNotAudio =>
+      'یہ آڈیو فائل نہیں ہے۔ کوئی وائس نوٹ یا آڈیو فائل چنیں۔';
+
+  @override
+  String get chatNothingVoiceHint =>
+      'یا اپنی فائلز سے کوئی وائس نوٹ شامل کریں، جیسے WhatsApp سے محفوظ کیا ہوا۔';
 }

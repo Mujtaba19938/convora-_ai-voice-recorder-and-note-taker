@@ -184,12 +184,13 @@ void main() {
       await openChat(tester);
       expect(find.text('Asking about: All recordings'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Add photos or files'));
+      await tester.tap(find.byTooltip('Add a voice note, photos or files'));
+      await tester.pumpAndSettle();
+      // What to add first, then which recording it goes with.
+      await tester.tap(find.text('Photos and screenshots'));
       await tester.pumpAndSettle();
       expect(find.text('Add to which recording?'), findsOneWidget);
       await tester.tap(find.text('Lecture'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Photos and screenshots'));
       await tester.pumpAndSettle();
 
       expect(fakes.picker.asked, [PickSource.photos]);
@@ -219,7 +220,7 @@ void main() {
       await tester.tap(find.text('Standup'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Add photos or files'));
+      await tester.tap(find.byTooltip('Add a voice note, photos or files'));
       await tester.pumpAndSettle();
       // Already about one recording, so straight to where from.
       expect(find.text('Add to which recording?'), findsNothing);
@@ -235,11 +236,11 @@ void main() {
     ) async {
       fakes.picker.next = [file('page.pdf')];
       await openChat(tester);
-      await tester.tap(find.byTooltip('Add photos or files'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Standup'));
+      await tester.tap(find.byTooltip('Add a voice note, photos or files'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Standup'));
       await tester.pumpAndSettle();
       expect(find.byType(InputChip), findsOneWidget);
 
