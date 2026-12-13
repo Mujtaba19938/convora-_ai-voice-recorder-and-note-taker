@@ -99,13 +99,21 @@ Recording goes through `RecorderService`
   `android.permission.INTERNET` to the generated manifest. If you generate
   `android/` yourself, add both `<uses-permission>` lines to
   `android/app/src/main/AndroidManifest.xml`.
-- **iOS:** add `NSMicrophoneUsageDescription` to `ios/Runner/Info.plist`, and
-  enable `PERMISSION_MICROPHONE=1` for `permission_handler` in the Podfile.
+- **iOS:** after `flutter create` and `flutter build ios --config-only`, run
+  `python3 tool/ios_setup.py ios`. It adds the permission texts to
+  `Info.plist`, sets iOS 16 as the minimum, turns on `permission_handler`'s
+  microphone, notification, camera and photo switches in the Podfile, and
+  installs the app icon.
+- **iPhone preview:** `.github/workflows/ios-preview.yml` builds the app for
+  the iPhone simulator on a GitHub Mac runner. It walks through the screens
+  (`integration_test/ios_tour_test.dart`) and saves the screenshots and a
+  screen recording as the `iphone-preview` artifact. No Apple account is
+  needed.
 
 ## Getting started
 
 The native platform folders (`android/`, `ios/`) are not committed; CI
-generates `android/` on each build. To run locally, from the project root:
+generates them on each build. To run locally, from the project root:
 
 ```sh
 flutter create . --org com.convora --platforms android,ios

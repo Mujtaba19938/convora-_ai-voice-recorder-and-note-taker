@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
@@ -78,26 +79,12 @@ class _AddTodoSheetState extends ConsumerState<AddTodoSheet> {
 
   Future<void> _pickRepeat() async {
     final l = context.l10n;
-    final picked = await showModalBottomSheet<Repeat>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final r in Repeat.values)
-              ListTile(
-                leading: Icon(
-                  r == _repeat ? Icons.check_rounded : null,
-                  color: AppTokens.of(sheet).brand,
-                ),
-                title: Text(repeatLabel(l, r)),
-                selected: r == _repeat,
-                onTap: () => Navigator.pop(sheet, r),
-              ),
-          ],
-        ),
-      ),
+    final picked = await showChoiceSheet<Repeat>(
+      context,
+      choices: [
+        for (final r in Repeat.values)
+          SheetChoice(repeatLabel(l, r), r, selected: r == _repeat),
+      ],
     );
     if (picked != null && mounted) setState(() => _repeat = picked);
   }

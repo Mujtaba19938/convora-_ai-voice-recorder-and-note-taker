@@ -32,7 +32,10 @@ class AiStatusChip extends StatelessWidget {
       AiStatus.rewriting ||
       AiStatus.summarizing => SizedBox.square(
         dimension: 10,
-        child: CircularProgressIndicator(strokeWidth: 1.6, color: color),
+        child: CircularProgressIndicator.adaptive(
+          strokeWidth: 1.6,
+          valueColor: AlwaysStoppedAnimation(color),
+        ),
       ),
       AiStatus.done =>
         Icon(Icons.auto_awesome, size: 12, color: color) as Widget,

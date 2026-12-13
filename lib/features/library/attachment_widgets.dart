@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
@@ -45,11 +46,27 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
     unawaited(toaster.show(l.attachmentsFull(limit), kind: ToastKind.info));
     return null;
   }
-  final source = await showModalBottomSheet<PickSource>(
-    context: context,
-    showDragHandle: true,
+  final source = await showChoiceSheet<PickSource>(
+    context,
     backgroundColor: background,
-    builder: (context) => const _SourceSheet(),
+    iconColor: AppTokens.of(context).brand,
+    choices: [
+      SheetChoice(
+        l.attachPhotos,
+        PickSource.photos,
+        icon: Icons.photo_library_outlined,
+      ),
+      SheetChoice(
+        l.attachCamera,
+        PickSource.camera,
+        icon: Icons.photo_camera_outlined,
+      ),
+      SheetChoice(
+        l.attachDocument,
+        PickSource.documents,
+        icon: Icons.description_outlined,
+      ),
+    ],
   );
   if (source == null) return null;
   final picked = await ref
@@ -71,35 +88,6 @@ IconData attachmentIcon(AttachmentKind kind) => switch (kind) {
   AttachmentKind.pdf => Icons.picture_as_pdf_outlined,
   AttachmentKind.text => Icons.article_outlined,
 };
-
-class _SourceSheet extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(context);
-    final l = context.l10n;
-    Widget tile(PickSource source, IconData icon, String label) => ListTile(
-      leading: Icon(icon, color: tokens.brand),
-      title: Text(label),
-      onTap: () => Navigator.of(context).pop(source),
-    );
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          tile(PickSource.photos, Icons.photo_library_outlined, l.attachPhotos),
-          tile(PickSource.camera, Icons.photo_camera_outlined, l.attachCamera),
-          tile(
-            PickSource.documents,
-            Icons.description_outlined,
-            l.attachDocument,
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _RecordingSheet extends StatelessWidget {
   const new({required this.recordings});
@@ -230,21 +218,13 @@ class _AttachmentTile extends ConsumerWidget {
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
     final l = context.l10n;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(l.removeFileConfirm(item.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l.removeFile),
-          ),
-        ],
-      ),
+    final yes = await showAppDialog<bool>(
+      context,
+      message: l.removeFileConfirm(item.name),
+      choices: [
+        DialogChoice(l.cancel, false),
+        DialogChoice(l.removeFile, true),
+      ],
     );
     if (yes ?? false) {
       ref.read(recordingsProvider.notifier).detach(recordingId, item.id);

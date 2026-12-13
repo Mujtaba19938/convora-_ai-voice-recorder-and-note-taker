@@ -67,6 +67,8 @@ abstract interface class ReminderScheduler {
 bool get _onAndroid =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+bool get _onIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
 class PluginReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -95,6 +97,12 @@ class PluginReminderScheduler implements ReminderScheduler {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_convora'),
+        // Ask when the first reminder is set, not when the app opens.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (response) {
         final id = response.payload;
@@ -142,11 +150,16 @@ class PluginReminderScheduler implements ReminderScheduler {
           // Long titles and bodies wrap when the reminder is opened out.
           styleInformation: BigTextStyleInformation(body),
         ),
+        iOS: const DarwinNotificationDetails(),
       );
 
   @override
-  Future<bool> notificationsAllowed() async =>
-      await _android?.areNotificationsEnabled() ?? false;
+  Future<bool> notificationsAllowed() async {
+    if (_ios case final ios?) {
+      return (await ios.checkPermissions())?.isEnabled ?? false;
+    }
+    return await _android?.areNotificationsEnabled() ?? false;
+  }
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
@@ -158,6 +171,9 @@ class PluginReminderScheduler implements ReminderScheduler {
 
   @override
   Future<bool> requestPermission() async {
+    if (_ios case final ios?) {
+      return await ios.requestPermissions(alert: true, sound: true) ?? false;
+    }
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -172,9 +188,16 @@ class PluginReminderScheduler implements ReminderScheduler {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  IOSFlutterLocalNotificationsPlugin? get _ios => _plugin
+      .resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin
+      >();
+
+  /// iPhone delivers scheduled notifications on time; only Android batches.
   @override
   Future<bool> canBeExact() async =>
-      await _android?.canScheduleExactNotifications() ?? false;
+      _ios != null ||
+      (await _android?.canScheduleExactNotifications() ?? false);
 
   @override
   Future<void> askForExact() async {
@@ -290,7 +313,9 @@ class FakeReminderScheduler implements ReminderScheduler {
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>(
-  (ref) => _onAndroid ? PluginReminderScheduler() : const NoReminderScheduler(),
+  (ref) => _onAndroid || _onIos
+      ? PluginReminderScheduler()
+      : const NoReminderScheduler(),
 );
 
 /// The notification id for action item [index] of recording [recordingId]

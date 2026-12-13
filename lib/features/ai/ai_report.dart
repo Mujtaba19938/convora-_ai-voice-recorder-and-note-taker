@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -45,22 +46,11 @@ Future<void> reportAiContent(
   final l = context.l10n;
   final toast = Toaster.of(context);
   final cloud = ref.read(cloudSyncProvider);
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l.reportAiTitle),
-      content: Text(l.reportAiBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l.reportAi),
-        ),
-      ],
-    ),
+  final confirmed = await showAppDialog<bool>(
+    context,
+    title: l.reportAiTitle,
+    message: l.reportAiBody,
+    choices: [DialogChoice(l.cancel, false), DialogChoice(l.reportAi, true)],
   );
   if (confirmed != true) return;
   try {

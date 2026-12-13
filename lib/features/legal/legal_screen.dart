@@ -114,7 +114,9 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                       return Center(child: Text(l.somethingWentWrong));
                     }
                     if (blocks == null) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      );
                     }
                     final shown = [
                       for (final b in blocks)

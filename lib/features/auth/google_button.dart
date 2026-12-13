@@ -70,9 +70,9 @@ class _GoogleButtonState extends ConsumerState<GoogleSignInButton> {
               label: context.l10n.working(context.l10n.continueWithGoogle),
               child: SizedBox.square(
                 dimension: 22,
-                child: CircularProgressIndicator(
+                child: CircularProgressIndicator.adaptive(
                   strokeWidth: 2.4,
-                  color: tokens.ink,
+                  valueColor: AlwaysStoppedAnimation(tokens.ink),
                 ),
               ),
             )

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:convora/core/config.dart';
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -366,28 +367,18 @@ Future<void> showUpdateDialog(
   AppRelease release,
 ) async {
   final l = context.l10n;
-  final update = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l.updateAvailableTitle),
-      content: Text(
-        l.updateAvailableBody(
-          release.version,
-          release.build,
-          _megabytes(release.apkSize),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l.updateLater),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l.updateNow),
-        ),
-      ],
+  final update = await showAppDialog<bool>(
+    context,
+    title: l.updateAvailableTitle,
+    message: l.updateAvailableBody(
+      release.version,
+      release.build,
+      _megabytes(release.apkSize),
     ),
+    choices: [
+      DialogChoice(l.updateLater, false),
+      DialogChoice(l.updateNow, true, primary: true),
+    ],
   );
   if ((update ?? false) && context.mounted) await startUpdate(context, ref);
 }
@@ -400,22 +391,14 @@ Future<void> startUpdate(BuildContext context, WidgetRef ref) async {
   final l = context.l10n;
   switch (outcome) {
     case InstallOutcome.needsPermission:
-      final open = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l.updateAllowTitle),
-          content: Text(l.updateAllowBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l.openSettings),
-            ),
-          ],
-        ),
+      final open = await showAppDialog<bool>(
+        context,
+        title: l.updateAllowTitle,
+        message: l.updateAllowBody,
+        choices: [
+          DialogChoice(l.cancel, false),
+          DialogChoice(l.openSettings, true, primary: true),
+        ],
       );
       if (open ?? false) {
         await ref.read(apkInstallerProvider).openInstallSettings();

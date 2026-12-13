@@ -117,7 +117,7 @@ class _ReminderCheckState extends ConsumerState<ReminderCheckSheet> {
             if (status == null)
               const Padding(
                 padding: EdgeInsets.all(Space.lg),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: CircularProgressIndicator.adaptive()),
               )
             else ...[
               row(

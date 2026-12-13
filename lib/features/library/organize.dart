@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,16 +19,16 @@ Future<String?> askName(
   String initial = '',
   int maxLength = 40,
 }) async {
-  final name = await showDialog<String>(
-    context: context,
-    builder: (context) => _NameDialog(
-      title: title,
-      action: action,
-      label: label,
-      initial: initial,
-      maxLength: maxLength,
-    ),
+  Widget dialog(BuildContext _) => _NameDialog(
+    title: title,
+    action: action,
+    label: label,
+    initial: initial,
+    maxLength: maxLength,
   );
+  final name = isApple(context)
+      ? await showCupertinoDialog<String>(context: context, builder: dialog)
+      : await showDialog<String>(context: context, builder: dialog);
   final trimmed = name?.trim() ?? '';
   return trimmed.isEmpty ? null : trimmed;
 }
@@ -82,16 +84,32 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final field = AdaptiveTextField(
+      controller: _name,
+      label: widget.label,
+      maxLength: widget.maxLength,
+      onSubmitted: (_) => _submit(),
+    );
+    if (isApple(context)) {
+      return CupertinoAlertDialog(
+        title: Text(widget.title),
+        content: field,
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: _submit,
+            child: Text(widget.action),
+          ),
+        ],
+      );
+    }
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _name,
-        autofocus: true,
-        maxLength: widget.maxLength,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
-      ),
+      content: field,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -166,22 +184,11 @@ Future<bool> removeFolderFlow(
   String folder,
 ) async {
   final l = context.l10n;
-  final sure = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l.removeFolder),
-      content: Text(l.removeFolderBody(folder)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l.remove),
-        ),
-      ],
-    ),
+  final sure = await showAppDialog<bool>(
+    context,
+    title: l.removeFolder,
+    message: l.removeFolderBody(folder),
+    choices: [DialogChoice(l.cancel, false), DialogChoice(l.remove, true)],
   );
   if (sure != true || !context.mounted) return false;
   removeFolderEverywhere(ref, folder);
@@ -201,47 +208,27 @@ Future<FolderPick?> chooseFolder(
 }) async {
   final folders = ref.read(foldersProvider);
   final l = context.l10n;
-  final choice = await showModalBottomSheet<_FolderChoice>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
-            child: Semantics(
-              header: true,
-              child: Text(
-                title ?? l.moveToFolder,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-          ),
-          for (final f in folders)
-            ListTile(
-              leading: const Icon(Icons.folder_outlined),
-              title: Text(f),
-              trailing: current == f ? const Icon(Icons.check_rounded) : null,
-              selected: current == f,
-              onTap: () => Navigator.pop(context, (folder: f, create: false)),
-            ),
-          ListTile(
-            leading: const Icon(Icons.create_new_folder_outlined),
-            title: Text(l.newFolder),
-            onTap: () => Navigator.pop(context, (folder: null, create: true)),
-          ),
-          if (current != null)
-            ListTile(
-              leading: const Icon(Icons.folder_off_outlined),
-              title: Text(l.noFolder),
-              onTap: () =>
-                  Navigator.pop(context, (folder: null, create: false)),
-            ),
-        ],
-      ),
-    ),
+  final choice = await showChoiceSheet<_FolderChoice>(
+    context,
+    title: title ?? l.moveToFolder,
+    choices: [
+      for (final f in folders)
+        SheetChoice(
+          f,
+          (folder: f, create: false),
+          icon: Icons.folder_outlined,
+          selected: current == f,
+        ),
+      SheetChoice(l.newFolder, (
+        folder: null,
+        create: true,
+      ), icon: Icons.create_new_folder_outlined),
+      if (current != null)
+        SheetChoice(l.noFolder, (
+          folder: null,
+          create: false,
+        ), icon: Icons.folder_off_outlined),
+    ],
   );
   if (choice == null || !context.mounted) return null;
   if (!choice.create) return (folder: choice.folder);
@@ -298,36 +285,28 @@ Future<void> showRecordingActions(
 ) async {
   final l = context.l10n;
   final repo = ref.read(recordingsProvider.notifier);
-  final action = await showModalBottomSheet<_Action>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: Icon(
-              recording.starred
-                  ? Icons.star_rounded
-                  : Icons.star_outline_rounded,
-            ),
-            title: Text(recording.starred ? l.unstar : l.star),
-            onTap: () => Navigator.pop(context, _Action.star),
-          ),
-          ListTile(
-            leading: const Icon(Icons.drive_file_rename_outline_rounded),
-            title: Text(l.renameRecording),
-            onTap: () => Navigator.pop(context, _Action.rename),
-          ),
-          ListTile(
-            leading: const Icon(Icons.drive_file_move_outlined),
-            title: Text(l.moveToFolder),
-            subtitle: recording.folder == null ? null : Text(recording.folder!),
-            onTap: () => Navigator.pop(context, _Action.folder),
-          ),
-        ],
+  final action = await showChoiceSheet<_Action>(
+    context,
+    choices: [
+      SheetChoice(
+        recording.starred ? l.unstar : l.star,
+        _Action.star,
+        icon: recording.starred
+            ? Icons.star_rounded
+            : Icons.star_outline_rounded,
       ),
-    ),
+      SheetChoice(
+        l.renameRecording,
+        _Action.rename,
+        icon: Icons.drive_file_rename_outline_rounded,
+      ),
+      SheetChoice(
+        l.moveToFolder,
+        _Action.folder,
+        icon: Icons.drive_file_move_outlined,
+        subtitle: recording.folder,
+      ),
+    ],
   );
   if (!context.mounted) return;
   switch (action) {

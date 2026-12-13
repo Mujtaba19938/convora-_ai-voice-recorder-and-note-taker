@@ -421,7 +421,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           _SectionTitle(l.tabAi),
           _Card(
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.auto_awesome),
                 title: Text(l.autoProcess),
                 subtitle: Text(l.autoProcessBody),
@@ -450,7 +450,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           _SectionTitle(l.sectionReminders),
           _Card(
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.notifications_active_outlined),
                 title: Text(l.autoReminders),
                 subtitle: Text(l.autoRemindersDetail),
@@ -470,7 +470,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
               const _ExactRemindersTile(),
               const _Divider(),
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.wb_sunny_outlined),
                 title: Text(l.morningSummary),
                 subtitle: Text(
@@ -517,7 +517,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
             _SectionTitle(l.sectionSecurity),
             _Card(
               children: [
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   secondary: const Icon(Icons.lock_outline_rounded),
                   title: Text(l.appLock),
                   subtitle: Text(l.appLockDetail),
@@ -931,7 +931,7 @@ class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
     final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
     return Listener(
       onPointerDown: (e) => _touch = e.position,
-      child: SwitchListTile(
+      child: SwitchListTile.adaptive(
         secondary: Icon(
           dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
         ),

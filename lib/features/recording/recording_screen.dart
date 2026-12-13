@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
@@ -175,22 +176,15 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
       _controller.selectDevice(device);
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.switchMicTitle),
-        content: Text(context.l10n.switchMicBody(device.label)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.keepCurrent),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.switchAction),
-          ),
-        ],
-      ),
+    final l = context.l10n;
+    final ok = await showAppDialog<bool>(
+      context,
+      title: l.switchMicTitle,
+      message: l.switchMicBody(device.label),
+      choices: [
+        DialogChoice(l.keepCurrent, false),
+        DialogChoice(l.switchAction, true, primary: true),
+      ],
     );
     if ((ok ?? false) && mounted) {
       _controller
@@ -224,36 +218,32 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
         ),
         RecordSource.mic => (l.phoneAudioOffTitle, null, null),
       };
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (body != null) ...[
-                Text(body),
-                const SizedBox(height: Space.md),
-                Text(note!),
-              ],
-              if (startsOver) ...[
-                if (body != null) const SizedBox(height: Space.md),
-                Text(l.phoneAudioRestart),
-              ],
+      final ok = await showAppDialog<bool>(
+        context,
+        title: title,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (body != null) ...[
+              Text(body),
+              const SizedBox(height: Space.md),
+              Text(note!),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(source.isPhone ? l.phoneAudioTurnOn : l.switchAction),
-            ),
+            if (startsOver) ...[
+              if (body != null) const SizedBox(height: Space.md),
+              Text(l.phoneAudioRestart),
+            ],
           ],
         ),
+        choices: [
+          DialogChoice(l.cancel, false),
+          DialogChoice(
+            source.isPhone ? l.phoneAudioTurnOn : l.switchAction,
+            true,
+            primary: true,
+          ),
+        ],
       );
       if (!(ok ?? false) || !mounted) return;
     }
@@ -487,7 +477,9 @@ class _MicGate extends StatelessWidget {
     if (content == null) {
       return Semantics(
         label: l.waitingForMic,
-        child: CircularProgressIndicator(color: tokens.brand),
+        child: CircularProgressIndicator.adaptive(
+          valueColor: AlwaysStoppedAnimation(tokens.brand),
+        ),
       );
     }
     final (title, message, action, onAction) = content;

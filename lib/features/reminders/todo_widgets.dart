@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/background/background_work.dart';
@@ -195,16 +196,16 @@ Future<void> _manualActions(
   final l = context.l10n;
   final toast = Toaster.of(context);
   final actions = ref.read(todoActionsProvider);
-  final delete = await showModalBottomSheet<bool>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheet) => SafeArea(
-      child: ListTile(
-        leading: const Icon(Icons.delete_outline_rounded),
-        title: Text(l.deleteTodo),
-        onTap: () => Navigator.pop(sheet, true),
+  final delete = await showChoiceSheet<bool>(
+    context,
+    choices: [
+      SheetChoice(
+        l.deleteTodo,
+        true,
+        icon: Icons.delete_outline_rounded,
+        destructive: true,
       ),
-    ),
+    ],
   );
   if (delete != true) return;
   final gone = actions.remove(todo);
@@ -273,26 +274,21 @@ Future<void> editReminder(
     now: now,
   );
   if (current != null && current.isAfter(now)) {
-    final remove = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_calendar_outlined),
-              title: Text(l.changeReminder),
-              onTap: () => Navigator.pop(sheet, false),
-            ),
-            ListTile(
-              leading: const Icon(Icons.notifications_off_outlined),
-              title: Text(l.removeReminder),
-              onTap: () => Navigator.pop(sheet, true),
-            ),
-          ],
+    final remove = await showChoiceSheet<bool>(
+      context,
+      choices: [
+        SheetChoice(
+          l.changeReminder,
+          false,
+          icon: Icons.edit_calendar_outlined,
         ),
-      ),
+        SheetChoice(
+          l.removeReminder,
+          true,
+          icon: Icons.notifications_off_outlined,
+          destructive: true,
+        ),
+      ],
     );
     if (remove == null || !context.mounted) return;
     if (remove) {
@@ -375,23 +371,15 @@ Future<bool> ensureReminderWillArrive(
   if (await scheduler.canBeExact()) return true;
   if (!context.mounted) return true;
   settings.markExactAlarmAsked();
-  final allow = await showDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      icon: const Icon(Icons.alarm_rounded),
-      title: Text(l.exactAlarmTitle),
-      content: Text(l.exactAlarmBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog, false),
-          child: Text(l.notNow),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text(l.allowAction),
-        ),
-      ],
-    ),
+  final allow = await showAppDialog<bool>(
+    context,
+    icon: Icons.alarm_rounded,
+    title: l.exactAlarmTitle,
+    message: l.exactAlarmBody,
+    choices: [
+      DialogChoice(l.notNow, false),
+      DialogChoice(l.allowAction, true, primary: true),
+    ],
   );
   if (allow ?? false) await scheduler.askForExact();
   return true;

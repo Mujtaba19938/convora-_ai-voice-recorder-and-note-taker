@@ -103,6 +103,10 @@ class Fakes {
   final installer = FakeApkInstaller();
   final background = FakeBackgroundService();
   final backgroundPermissions = FakeBackgroundPermissions();
+
+  /// False for an iPhone, where Android's background permissions don't
+  /// exist.
+  bool android = true;
   final reminders = FakeReminderScheduler();
   final todos = InMemoryManualTodosStore();
   final share = FakeShareService();
@@ -147,7 +151,9 @@ class Fakes {
     updateSourceProvider.overrideWithValue(updates),
     apkInstallerProvider.overrideWithValue(installer),
     backgroundServiceProvider.overrideWithValue(background),
-    backgroundPermissionsProvider.overrideWithValue(backgroundPermissions),
+    backgroundPermissionsProvider.overrideWithValue(
+      android ? backgroundPermissions : const NoBackgroundPermissions(),
+    ),
     reminderSchedulerProvider.overrideWithValue(reminders),
     manualTodosStoreProvider.overrideWithValue(todos),
     shareServiceProvider.overrideWithValue(share),

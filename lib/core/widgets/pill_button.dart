@@ -41,9 +41,9 @@ class InkPillButton extends StatelessWidget {
               label: context.l10n.working(label),
               child: SizedBox.square(
                 dimension: 22,
-                child: CircularProgressIndicator(
+                child: CircularProgressIndicator.adaptive(
                   strokeWidth: 2.4,
-                  color: tokens.onInkButton,
+                  valueColor: AlwaysStoppedAnimation(tokens.onInkButton),
                 ),
               ),
             )

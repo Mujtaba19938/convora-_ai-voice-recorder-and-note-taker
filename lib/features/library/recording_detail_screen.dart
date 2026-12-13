@@ -377,9 +377,9 @@ class _HeaderState extends ConsumerState<_Header> {
               dimension: 48,
               child: Padding(
                 padding: const EdgeInsets.all(Space.md),
-                child: CircularProgressIndicator(
+                child: CircularProgressIndicator.adaptive(
                   strokeWidth: 2.5,
-                  color: tokens.brand,
+                  valueColor: AlwaysStoppedAnimation(tokens.brand),
                 ),
               ),
             ),
@@ -1273,7 +1273,9 @@ class _Progress extends ConsumerWidget {
       children: [
         const SizedBox(height: Space.md),
         if (busy)
-          CircularProgressIndicator(color: tokens.brand)
+          CircularProgressIndicator.adaptive(
+            valueColor: AlwaysStoppedAnimation(tokens.brand),
+          )
         else
           Icon(
             recording.aiStatus == AiStatus.failed

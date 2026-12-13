@@ -186,9 +186,9 @@ class _StyledNotesBodyState extends ConsumerState<StyledNotesBody> {
               children: [
                 SizedBox.square(
                   dimension: 20,
-                  child: CircularProgressIndicator(
+                  child: CircularProgressIndicator.adaptive(
                     strokeWidth: 2.5,
-                    color: tokens.brand,
+                    valueColor: AlwaysStoppedAnimation(tokens.brand),
                   ),
                 ),
                 const SizedBox(width: Space.md),

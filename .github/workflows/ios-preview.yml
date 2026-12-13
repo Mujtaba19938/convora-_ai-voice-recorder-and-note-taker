@@ -1,0 +1,109 @@
+name: iPhone preview
+
+# Builds Convora for the iPhone simulator on a Mac and walks through the app,
+# saving screenshots and a screen recording as an artifact. No Apple account
+# or signing is needed. Separate from the Android build, so it never holds up
+# an APK.
+
+on:
+  push:
+    branches: [main, chat]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      # The repo only holds the Dart code; generate the iOS host project here,
+      # with CocoaPods so permission_handler's switches can be set.
+      - name: Generate the iOS project
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter create . --org com.convora --project-name convora --platforms ios
+          rm -f test/widget_test.dart
+          flutter pub get
+          flutter build ios --simulator --debug --config-only
+          python3 tool/ios_setup.py ios
+          grep -q 'PERMISSION_MICROPHONE=1' ios/Podfile
+          plutil -extract NSMicrophoneUsageDescription raw ios/Runner/Info.plist
+
+      - name: Pick and boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, items in devices.items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m:
+                  continue
+              version = (int(m.group(1)), int(m.group(2)))
+              for d in items:
+                  name = d["name"]
+                  if not name.startswith("iPhone"):
+                      continue
+                  # The newest iOS, then a Pro (not Max), then the newest model.
+                  num = re.search(r"iPhone (\d+)", name)
+                  key = (version, "Pro" in name and "Max" not in name,
+                         int(num.group(1)) if num else 0)
+                  if best is None or key > best[0]:
+                      best = (key, d["udid"], name, runtime)
+          print(best[1])
+          print(best[2], best[3], file=sys.stderr)
+          ')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 \
+            --batteryState charged --batteryLevel 100 \
+            --cellularMode active --cellularBars 4 --wifiBars 3
+          xcrun simctl ui "$udid" appearance light
+
+      # The real app, with its real plugins: proves it starts on an iPhone.
+      - name: Build, install and launch the app
+        run: |
+          flutter build ios --simulator --debug
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" com.convora.convora
+          sleep 25
+          mkdir -p shots/ios
+          xcrun simctl io "$UDID" screenshot shots/ios/00_real_app_launch.png
+          xcrun simctl terminate "$UDID" com.convora.convora || true
+
+      - name: Walk through the app and record it
+        run: |
+          flutter build ios --simulator --debug -t integration_test/ios_tour_test.dart
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/ios/tour.mp4 &
+          video=$!
+          sleep 2
+          flutter drive \
+            --driver test_driver/integration_test.dart \
+            --target integration_test/ios_tour_test.dart \
+            --use-application-binary build/ios/iphonesimulator/Runner.app \
+            -d "$UDID"
+          kill -INT "$video"
+          wait "$video" || true
+          ls -la shots/ios
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-preview
+          path: shots/ios
+          if-no-files-found: warn

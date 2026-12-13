@@ -190,7 +190,9 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
                 icon: _busy
                     ? const SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator.adaptive(
+                          strokeWidth: 2,
+                        ),
                       )
                     : const Icon(Icons.ios_share_rounded),
                 label: Text(l.share),
