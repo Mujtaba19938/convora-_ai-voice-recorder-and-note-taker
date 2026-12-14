@@ -60,10 +60,10 @@ struct RootView: View {
 struct MainTabs: View {
     /// The tab to open on; `-startTab history` (a launch argument) for
     /// screenshots.
-    @State private var tab = UserDefaults.standard.string(forKey: "startTab") ?? "record"
+    @State private var router = AppRouter(tab: UserDefaults.standard.string(forKey: "startTab") ?? "record")
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: $router.tab) {
             Tab(tr("tabRecord"), systemImage: "record.circle", value: "record") {
                 HomeView()
             }
@@ -81,6 +81,18 @@ struct MainTabs: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(router)
+    }
+}
+
+/// Which tab is showing; other screens can switch it (the profile button
+/// opens Settings).
+@Observable
+final class AppRouter {
+    var tab: String
+
+    init(tab: String) {
+        self.tab = tab
     }
 }
 

@@ -4,12 +4,20 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AuthService.self) private var auth
     @Environment(RecordingStore.self) private var store
+    @Environment(AppRouter.self) private var router
     @State private var recording = false
+    @State private var showTodos = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    HomeHeader(
+                        name: auth.user?.name,
+                        openTodos: store.openTodoCount,
+                        onTodos: { showTodos = true },
+                        onProfile: { router.tab = "settings" }
+                    )
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Self.greeting(Date()))
                             .font(.outfit(17, relativeTo: .headline))
@@ -26,13 +34,9 @@ struct HomeView: View {
                 .padding(20)
             }
             .background(Brand.homeGradient.ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Label("Convora", systemImage: "waveform")
-                        .labelStyle(.titleAndIcon)
-                        .font(.outfit(20, .medium))
-                        .foregroundStyle(Brand.ink)
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showTodos) {
+                TodosView()
             }
             .fullScreenCover(isPresented: $recording) {
                 RecorderView()

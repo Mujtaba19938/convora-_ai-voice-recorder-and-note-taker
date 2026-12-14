@@ -78,6 +78,13 @@ final class RecordingStore {
 
     func byId(_ id: String) -> Recording? { recordings.first { $0.id == id } }
 
+    /// To-dos from summaries not ticked off yet, for the badge on Record.
+    var openTodoCount: Int {
+        recordings.reduce(0) { total, r in
+            total + (r.summary?.actionItems.filter { !$0.done }.count ?? 0)
+        }
+    }
+
     /// Where [recording]'s audio is on this phone.
     func audioURL(_ recording: Recording) -> URL? {
         guard let name = recording.filePath.map({ URL(fileURLWithPath: $0).lastPathComponent }) else {
