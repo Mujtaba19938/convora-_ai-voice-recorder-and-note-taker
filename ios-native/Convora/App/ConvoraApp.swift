@@ -6,6 +6,7 @@ struct ConvoraApp: App {
     @State private var settings: AppSettings
     @State private var store: RecordingStore
     @State private var chat: ChatStore
+    @State private var todos: TodoStore
     @State private var localizer = Localizer.shared
 
     /// `-demo` (UI tests, screenshots): sample recordings, no account, and
@@ -28,6 +29,13 @@ struct ConvoraApp: App {
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
         _chat = State(initialValue: ChatStore(store: store))
+        let todos = TodoStore(store: store, settings: settings, notifier: demo ? SilentNotifier() : SystemNotifier())
+        if demo {
+            // A to-do typed in, due today, for screenshots.
+            todos.add(text: "Call the printer about launch flyers", due: Calendar.current.date(bySettingHour: 16, minute: 30, second: 0, of: Date()), hasTime: true, repeats: .none)
+            todos.add(text: "Team standup", due: Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: Date()), hasTime: true, repeats: .weekdays)
+        }
+        _todos = State(initialValue: todos)
     }
 
     var body: some Scene {
@@ -37,6 +45,13 @@ struct ConvoraApp: App {
                 .environment(settings)
                 .environment(store)
                 .environment(chat)
+                .environment(todos)
+                .onChange(of: store.recordings) { todos.sync() }
+                .onChange(of: settings.autoReminders) { todos.sync() }
+                .onChange(of: settings.reminderLeadMinutes) { todos.sync() }
+                .onChange(of: settings.morningSummary) { todos.sync() }
+                .onChange(of: settings.morningSummaryMinutes) { todos.sync() }
+                .task { if !demo { todos.sync() } }
                 .environment(localizer)
                 .environment(\.layoutDirection, localizer.isRightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.locale, localizer.locale)
@@ -74,7 +89,7 @@ struct MainTabs: View {
                 HistoryView()
             }
             Tab(tr("tabCalendar"), systemImage: "calendar", value: "calendar") {
-                ComingSoonView(title: tr("tabCalendar"), systemImage: "calendar")
+                CalendarView()
             }
             Tab(tr("tabAi"), systemImage: "sparkles", value: "ai") {
                 AIView()

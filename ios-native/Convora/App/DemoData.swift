@@ -38,6 +38,7 @@ enum DemoData {
             actionItems: [
                 ActionItem(text: "Send the iPhone build to the beta group"),
                 ActionItem(text: "Update the pricing page", done: true),
+                ActionItem(text: "Prepare the launch announcement"),
             ]
         )
 
@@ -61,6 +62,10 @@ enum DemoData {
         )
         idea.aiStatus = .summarizing
 
+        let cal = Calendar.current
+        let tomorrow10 = cal.date(bySettingHour: 10, minute: 0, second: 0, of: cal.date(byAdding: .day, value: 1, to: now)!)!
+        sync.summary?.actionItems[0].setDue(tomorrow10, hasTime: true)
+        sync.summary?.actionItems[2].setDue(cal.date(byAdding: .day, value: 4, to: now), hasTime: false)
         sync.setNote(StyledNote(
             title: "Weekly team sync: minutes",
             sections: [

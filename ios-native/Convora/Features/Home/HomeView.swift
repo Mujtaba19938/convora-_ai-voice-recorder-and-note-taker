@@ -7,6 +7,7 @@ struct HomeView: View {
     @Environment(AuthService.self) private var auth
     @Environment(RecordingStore.self) private var store
     @Environment(AppRouter.self) private var router
+    @Environment(TodoStore.self) private var todos
     @State private var recording = false
     @State private var showTodos = false
 
@@ -17,7 +18,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HomeHeader(
                             name: auth.user?.name,
-                            openTodos: store.openTodoCount,
+                            openTodos: todos.openCount,
                             onTodos: { showTodos = true },
                             onProfile: { router.tab = "settings" }
                         )

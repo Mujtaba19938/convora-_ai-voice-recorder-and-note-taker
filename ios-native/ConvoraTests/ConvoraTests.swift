@@ -339,3 +339,122 @@ struct Stage2Tests {
         #expect(chat.messages.last?.text == "Ship on Friday.")
     }
 }
+
+/// Notifications the test can read.
+private final class FakeNotifier: Notifier {
+    var planned: [TodoStore.Planned] = []
+    func requestPermission() async -> Bool { true }
+    func replaceAll(with planned: [TodoStore.Planned]) { self.planned = planned }
+}
+
+struct Stage3Tests {
+    private let cal = Calendar.current
+
+    private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+    }
+
+    private func item(due: Date?, hasTime: Bool, repeats: RepeatRule = .none) -> ActionItem {
+        var a = ActionItem(text: "Call Sara")
+        a.setDue(due, hasTime: hasTime)
+        a.repeats = repeats
+        return a
+    }
+
+    @Test func dueDatesUseAndroidsFormat() {
+        let a = item(due: date(2026, 12, 9, 15, 5), hasTime: true)
+        #expect(a.due == "2026-12-09T15:05")
+        #expect(a.dueHasTime)
+        #expect(item(due: date(2026, 12, 9), hasTime: false).due == "2026-12-09")
+        #expect(ActionItem.parseDue("2026-12-09")?.date == date(2026, 12, 9))
+    }
+
+    @Test func remindersFollowAndroidsRules() {
+        let now = date(2026, 12, 9, 8)
+        let lead: TimeInterval = 30 * 60
+        // Timed: half an hour before.
+        #expect(TodoRules.reminderTime(item(due: date(2026, 12, 9, 15), hasTime: true), lead: lead, auto: true, now: now) == date(2026, 12, 9, 14, 30))
+        // Day only: 9 AM.
+        #expect(TodoRules.reminderTime(item(due: date(2026, 12, 10), hasTime: false), lead: lead, auto: true, now: now) == date(2026, 12, 10, 9))
+        // Due sooner than the lead: when it's due.
+        #expect(TodoRules.reminderTime(item(due: date(2026, 12, 9, 8, 10), hasTime: true), lead: lead, auto: true, now: now) == date(2026, 12, 9, 8, 10))
+        // Automatic reminders off: none, unless a time was picked.
+        var picked = item(due: date(2026, 12, 9, 15), hasTime: true)
+        #expect(TodoRules.reminderTime(picked, lead: lead, auto: false, now: now) == nil)
+        picked.remindAt = date(2026, 12, 9, 12)
+        #expect(TodoRules.reminderTime(picked, lead: lead, auto: false, now: now) == date(2026, 12, 9, 12))
+        // Done: none.
+        var done = item(due: date(2026, 12, 9, 15), hasTime: true)
+        done.done = true
+        #expect(TodoRules.reminderTime(done, lead: lead, auto: true, now: now) == nil)
+    }
+
+    @Test func weekdayRepeatsSkipTheWeekend() {
+        // Friday 2026-12-11 → Monday 2026-12-14.
+        let friday = item(due: date(2026, 12, 11, 9, 30), hasTime: true, repeats: .weekdays)
+        #expect(TodoRules.advance(friday).dueDate == date(2026, 12, 14, 9, 30))
+        // Seen on Sunday, the current occurrence is Monday's.
+        #expect(TodoRules.current(friday, now: date(2026, 12, 13, 12)).dueDate == date(2026, 12, 14, 9, 30))
+        #expect(TodoRules.falls(friday, on: date(2026, 12, 15), now: date(2026, 12, 11, 8)))
+        #expect(!TodoRules.falls(friday, on: date(2026, 12, 12), now: date(2026, 12, 11, 8)))
+    }
+
+    private func makeTodos() throws -> (TodoStore, RecordingStore, FakeNotifier) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.autoProcess = false
+        let store = RecordingStore(folder: folder, ai: FakeAI(), settings: settings)
+        let notifier = FakeNotifier()
+        return (TodoStore(store: store, settings: settings, notifier: notifier), store, notifier)
+    }
+
+    @Test func todosComeFromRecordingsAndByHand() throws {
+        let (todos, store, notifier) = try makeTodos()
+        var r = Recording(id: "r", name: "Sync", durationMs: 1000, createdAt: Date())
+        r.summary = AiSummary(title: "Sync", overview: "", actionItems: [ActionItem(text: "Send the build")])
+        store.restore([r])
+        let tomorrow = Date().addingTimeInterval(86_400)
+        todos.add(text: "  Call the printer ", due: tomorrow, hasTime: true, repeats: .none)
+        let entries = todos.entries()
+        #expect(entries.map(\.item.text) == ["Send the build", "Call the printer"])
+        #expect(entries[0].recordingName == "Sync")
+        #expect(todos.openCount == 2)
+        #expect(notifier.planned.map(\.title) == ["Call the printer"])
+
+        todos.toggle(entries[0])
+        #expect(store.byId("r")?.summary?.actionItems[0].done == true)
+        #expect(todos.openCount == 1)
+        todos.delete(todos.entries()[1])
+        #expect(todos.manual.isEmpty)
+        #expect(notifier.planned.isEmpty)
+    }
+
+    @Test func tickingARepeatingToDoMovesItOn() throws {
+        let (todos, _, _) = try makeTodos()
+        let due = Calendar.current.date(byAdding: .day, value: 1, to: Date())!
+        todos.add(text: "Standup", due: due, hasTime: true, repeats: .daily)
+        let before = try #require(todos.entries().first?.item.dueDate)
+        todos.toggle(todos.entries()[0])
+        let after = try #require(todos.entries().first)
+        #expect(!after.item.done)
+        #expect(after.item.dueDate == Calendar.current.date(byAdding: .day, value: 1, to: before))
+    }
+
+    @Test func theMorningSummaryListsTheDaysToDos() {
+        let now = date(2026, 12, 9, 6)
+        var a = ActionItem(text: "Standup")
+        a.setDue(date(2026, 12, 9, 9, 30), hasTime: true)
+        var b = ActionItem(text: "Buy milk")
+        b.setDue(date(2026, 12, 9), hasTime: false)
+        let entries = [
+            TodoEntry(source: .manual(id: "a"), item: a, recordingName: nil),
+            TodoEntry(source: .manual(id: "b"), item: b, recordingName: nil),
+        ]
+        let plan = TodoStore.plan(entries, now: now, lead: 1800, auto: true, morning: 8 * 60)
+        let morning = try? #require(plan.first { $0.id.hasPrefix("morning~") })
+        #expect(morning?.at == date(2026, 12, 9, 8))
+        #expect(morning?.body.hasSuffix("Buy milk") == true)
+        #expect(plan.filter { $0.id.hasPrefix("morning~") }.count == 1, "only days with something on")
+        #expect(plan.map(\.at) == plan.map(\.at).sorted())
+    }
+}

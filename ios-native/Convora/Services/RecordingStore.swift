@@ -16,6 +16,13 @@ final class AppSettings {
     var transcriptScript: String? { didSet { defaults.set(transcriptScript, forKey: "transcriptScript") } }
     var consentShown: Bool { didSet { defaults.set(consentShown, forKey: "consentShown") } }
     var onboardingDone: Bool { didSet { defaults.set(onboardingDone, forKey: "onboardingDone") } }
+    /// Dated to-dos remind before they're due, or at 9 AM on the day.
+    var autoReminders: Bool { didSet { defaults.set(autoReminders, forKey: "autoReminders") } }
+    /// 15, 30 or 60.
+    var reminderLeadMinutes: Int { didSet { defaults.set(reminderLeadMinutes, forKey: "reminderLeadMinutes") } }
+    var morningSummary: Bool { didSet { defaults.set(morningSummary, forKey: "morningSummary") } }
+    /// Minutes past midnight.
+    var morningSummaryMinutes: Int { didSet { defaults.set(morningSummaryMinutes, forKey: "morningSummaryMinutes") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -25,6 +32,11 @@ final class AppSettings {
         transcriptScript = defaults.string(forKey: "transcriptScript")
         consentShown = defaults.bool(forKey: "consentShown")
         onboardingDone = defaults.bool(forKey: "onboardingDone")
+        autoReminders = defaults.object(forKey: "autoReminders") as? Bool ?? true
+        let lead = defaults.integer(forKey: "reminderLeadMinutes")
+        reminderLeadMinutes = [15, 30, 60].contains(lead) ? lead : 30
+        morningSummary = defaults.bool(forKey: "morningSummary")
+        morningSummaryMinutes = defaults.object(forKey: "morningSummaryMinutes") as? Int ?? 8 * 60
     }
 
     static let summaryStyles = ["balanced", "brief", "detailed", "actionFocused"]

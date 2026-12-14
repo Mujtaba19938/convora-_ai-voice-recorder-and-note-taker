@@ -48,6 +48,38 @@ struct SettingsView: View {
                     Text(tr("privacyTitle"))
                 }
 
+                Section {
+                    Toggle(isOn: $settings.autoReminders) {
+                        VStack(alignment: .leading) {
+                            Text(tr("autoReminders"))
+                            Text(tr("autoRemindersDetail")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                        }
+                    }
+                    if settings.autoReminders {
+                        Picker(tr("reminderLead"), selection: $settings.reminderLeadMinutes) {
+                            Text(tr("leadMinutes", ["minutes": 15])).tag(15)
+                            Text(tr("leadMinutes", ["minutes": 30])).tag(30)
+                            Text(tr("leadHour")).tag(60)
+                        }
+                    }
+                    Toggle(isOn: $settings.morningSummary) {
+                        VStack(alignment: .leading) {
+                            Text(tr("morningSummary"))
+                            Text(tr("morningSummaryDetail", ["time": morningTime.formatted(date: .omitted, time: .shortened)]))
+                                .font(.footnote)
+                                .foregroundStyle(Brand.inkMuted)
+                        }
+                    }
+                    if settings.morningSummary {
+                        DatePicker(tr("morningSummaryTime"), selection: morningBinding, displayedComponents: .hourAndMinute)
+                    }
+                } header: {
+                    Text(tr("sectionReminders"))
+                }
+                .onChange(of: settings.autoReminders || settings.morningSummary) { _, on in
+                    if on { Task { _ = await SystemNotifier().requestPermission() } }
+                }
+
                 Section(tr("sectionLanguage")) {
                     Picker(tr("appLanguage"), selection: $localizer.choice) {
                         Text(tr("phoneLanguage")).tag(String?.none)
@@ -111,6 +143,21 @@ struct SettingsView: View {
                 Text(tr("deleteAccountSubtitle"))
             }
         }
+    }
+
+    /// The morning summary's time today, for the picker.
+    private var morningTime: Date {
+        Calendar.current.date(byAdding: .minute, value: settings.morningSummaryMinutes, to: Calendar.current.startOfDay(for: Date()))!
+    }
+
+    private var morningBinding: Binding<Date> {
+        Binding(
+            get: { morningTime },
+            set: { date in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                settings.morningSummaryMinutes = (c.hour ?? 8) * 60 + (c.minute ?? 0)
+            }
+        )
     }
 
     private func deleteAccount() async {
