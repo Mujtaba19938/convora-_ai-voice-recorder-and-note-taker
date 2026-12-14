@@ -108,6 +108,142 @@ struct ConvoraAPI {
         _ = try await send(r)
     }
 
+    /// [transcript] rewritten for [target]: "roman_urdu", "urdu" or "english".
+    func rewrite(transcript: String, target: String) async throws -> String {
+        var r = await request("rewrite", timeout: 150)
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try JSONSerialization.data(withJSONObject: ["transcript": transcript, "target": target])
+        let text = (try await send(r)["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw APIError.server(tr("errAiFailed")) }
+        return text
+    }
+
+    /// Notes in [style] from [transcript].
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+        var r = await request("notes")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var payload: [String: Any] = [
+            "transcript": transcript,
+            "style": style.rawValue,
+            "recordedAt": Self.chatDate(recordedAt),
+        ]
+        if let name { payload["name"] = name }
+        r.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        let data = try JSONSerialization.data(withJSONObject: try await send(r))
+        let note = try JSONDecoder().decode(StyledNote.self, from: data)
+        guard !note.sections.isEmpty || !note.flashcards.isEmpty else {
+            throw APIError.server(tr("errAiFailed"))
+        }
+        return note
+    }
+
+    /// Reports AI-made [text] ("chat", "summary" or "notes") for review.
+    func report(kind: String, text: String, recordingId: String?) async throws {
+        var r = await request("report", timeout: 30)
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var payload: [String: Any] = ["kind": kind, "text": String(text.prefix(4000))]
+        if let recordingId { payload["recordingId"] = recordingId }
+        r.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        _ = try await send(r)
+    }
+
+    /// The answer to the last message in [messages], piece by piece as the
+    /// server writes it. [focused]: the chat is about one recording.
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var r = await request("chat", timeout: 90)
+                    r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    let payload: [String: Any] = [
+                        // Date only, so the server's cached context lasts all day.
+                        "today": String(Self.chatDate(Date()).prefix(14)),
+                        "scope": focused ? "one" : "all",
+                        "messages": messages.map { ["role": $0.role.rawValue, "content": $0.text] },
+                        "recordings": Self.chatRecordings(recordings),
+                    ]
+                    r.httpBody = try JSONSerialization.data(withJSONObject: payload)
+                    let (bytes, response): (URLSession.AsyncBytes, URLResponse)
+                    do {
+                        (bytes, response) = try await session.bytes(for: r)
+                    } catch {
+                        throw APIError.network
+                    }
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    guard (200..<300).contains(status) else {
+                        var data = Data()
+                        for try await byte in bytes { data.append(byte) }
+                        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+                        throw Self.failure(json?["error"] as? [String: Any])
+                    }
+                    for try await line in bytes.lines {
+                        switch try Self.chatEvent(line) {
+                        case .piece(let text): continuation.yield(text)
+                        case .done:
+                            continuation.finish()
+                            return
+                        case nil: continue
+                        }
+                    }
+                    // The connection closed before the answer finished.
+                    throw APIError.network
+                } catch let error as APIError {
+                    continuation.finish(throwing: error)
+                } catch is CancellationError {
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: APIError.network)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    enum ChatEvent: Equatable {
+        case piece(String)
+        case done
+    }
+
+    /// One line of the chat stream: `{"t": "…"}`, `{"done": true}` or
+    /// `{"error": {…}}`.
+    static func chatEvent(_ line: String) throws -> ChatEvent? {
+        guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        guard let json = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any] else {
+            throw APIError.server(tr("errAiFailed"))
+        }
+        if let error = json["error"] as? [String: Any] { throw failure(error) }
+        if let piece = json["t"] as? String { return .piece(piece) }
+        if json["done"] as? Bool == true { return .done }
+        return nil
+    }
+
+    /// The most recording text sent with one question.
+    static let chatBudget = 300_000
+
+    /// [recordings], newest first, as the chat route takes them: transcripts
+    /// while they fit in [budget] characters, then summaries only.
+    static func chatRecordings(_ recordings: [Recording], budget: Int = chatBudget) -> [[String: Any]] {
+        var used = 0
+        var out: [[String: Any]] = []
+        for r in recordings {
+            let summary = r.summary?.plainText
+            let transcript = r.transcript?.trimmingCharacters(in: .whitespacesAndNewlines)
+            used += (summary?.count ?? 0) + r.name.count
+            let withTranscript = transcript.map { !$0.isEmpty && used + $0.count <= budget } ?? false
+            if withTranscript, let transcript { used += transcript.count }
+            if used > budget { break }
+            var item: [String: Any] = [
+                "name": r.name,
+                "date": chatDate(r.createdAt),
+                "durationMin": (r.duration / 60 * 10).rounded() / 10,
+            ]
+            if let summary { item["summary"] = summary }
+            if withTranscript, let transcript { item["transcript"] = transcript }
+            out.append(item)
+        }
+        return out
+    }
+
     /// A local date and time the model reads easily, e.g. "Tue 2026-12-09 18:40".
     static func chatDate(_ date: Date) -> String {
         let f = DateFormatter()
@@ -130,13 +266,17 @@ struct ConvoraAPI {
             guard let json else { throw APIError.server(tr("errAiFailed")) }
             return json
         }
-        let error = json?["error"] as? [String: Any]
+        throw Self.failure(json?["error"] as? [String: Any])
+    }
+
+    /// The server's `{"code", "message"}` error as an `APIError`.
+    static func failure(_ error: [String: Any]?) -> APIError {
         let message = error?["message"] as? String
         switch error?["code"] as? String {
-        case "signed_out": throw APIError.signedOut
-        case "plan_limit": throw APIError.planLimit
-        case "too_large": throw APIError.tooLarge(message)
-        default: throw APIError.server(message ?? tr("errAiFailed"))
+        case "signed_out": return .signedOut
+        case "plan_limit": return .planLimit
+        case "too_large": return .tooLarge(message)
+        default: return .server(message ?? tr("errAiFailed"))
         }
     }
 }

@@ -5,6 +5,7 @@ struct ConvoraApp: App {
     @State private var auth: AuthService
     @State private var settings: AppSettings
     @State private var store: RecordingStore
+    @State private var chat: ChatStore
     @State private var localizer = Localizer.shared
 
     /// `-demo` (UI tests, screenshots): sample recordings, no account, and
@@ -26,6 +27,7 @@ struct ConvoraApp: App {
         _auth = State(initialValue: auth)
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
+        _chat = State(initialValue: ChatStore(store: store))
     }
 
     var body: some Scene {
@@ -34,6 +36,7 @@ struct ConvoraApp: App {
                 .environment(auth)
                 .environment(settings)
                 .environment(store)
+                .environment(chat)
                 .environment(localizer)
                 .environment(\.layoutDirection, localizer.isRightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.locale, localizer.locale)
@@ -74,7 +77,7 @@ struct MainTabs: View {
                 ComingSoonView(title: tr("tabCalendar"), systemImage: "calendar")
             }
             Tab(tr("tabAi"), systemImage: "sparkles", value: "ai") {
-                ComingSoonView(title: tr("tabAi"), systemImage: "sparkles")
+                AIView()
             }
             Tab(tr("tabSettings"), systemImage: "gearshape", value: "settings") {
                 SettingsView()

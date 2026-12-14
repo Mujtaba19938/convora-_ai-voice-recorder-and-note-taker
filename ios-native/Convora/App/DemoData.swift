@@ -76,4 +76,34 @@ struct DemoAI: AIProcessing {
         try await Task.sleep(for: .seconds(1))
         return AiSummary(title: "Demo recording", overview: "A short demo summary.")
     }
+
+    func rewrite(transcript: String, target: String) async throws -> String { transcript }
+
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+        try await Task.sleep(for: .seconds(1))
+        return StyledNote(
+            title: "Weekly team sync: minutes",
+            sections: [
+                NoteSection(heading: "Decisions", bullets: ["Start iPhone beta testing this week", "Launch stays on Friday"]),
+                NoteSection(heading: "Next steps", bullets: ["Send the build to the beta group", "Update the pricing page"]),
+            ],
+            flashcards: style == .study ? [Flashcard(question: "When is the launch?", answer: "Friday")] : []
+        )
+    }
+
+    func report(kind: String, text: String, recordingId: String?) async throws {}
+
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+        let answer = "Here are the key notes:\n\n• The iPhone build is ready for beta testing\n• The pricing page needs the new plans\n• The launch stays on **Friday**"
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                for word in answer.split(separator: " ", omittingEmptySubsequences: false) {
+                    try? await Task.sleep(for: .milliseconds(40))
+                    continuation.yield(String(word) + " ")
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
 }

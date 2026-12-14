@@ -2,11 +2,13 @@ import SwiftUI
 
 /// One recording: the player, then its summary or transcript.
 struct RecordingDetailView: View {
-    enum Page: Hashable { case summary, transcript }
+    enum Page: Hashable { case summary, transcript, notes }
 
     let id: String
     @Environment(RecordingStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(ChatStore.self) private var chat
+    @Environment(AppRouter.self) private var router
     @State private var player = Player()
     @State private var page = Page.summary
     @State private var renaming = false
@@ -49,15 +51,33 @@ struct RecordingDetailView: View {
                 if r.summary != nil || r.hasTranscript {
                     Picker("", selection: $page) {
                         Text(tr("summary")).tag(Page.summary)
+                        Text(tr("notesTab")).tag(Page.notes)
                         Text(tr("transcript")).tag(Page.transcript)
                     }
                     .pickerStyle(.segmented)
-                    if page == .summary, let summary = r.summary {
-                        SummaryCard(summary: summary) { index in
-                            store.update(r.id) { $0.summary?.actionItems[index].done.toggle() }
+                    switch page {
+                    case .summary:
+                        if let summary = r.summary {
+                            SummaryCard(summary: summary, recordingId: r.id) { index in
+                                store.update(r.id) { $0.summary?.actionItems[index].done.toggle() }
+                            }
+                        } else {
+                            TranscriptCard(recording: r, player: player)
                         }
-                    } else if page == .transcript || r.summary == nil {
+                    case .notes:
+                        NotesPanel(recording: r)
+                    case .transcript:
                         TranscriptCard(recording: r, player: player)
+                    }
+                    if r.hasTranscript || r.summary != nil {
+                        Button(tr("askAboutRecording"), systemImage: "bubble.left.and.text.bubble.right") {
+                            player.pause()
+                            chat.focus(on: r.id)
+                            router.tab = "ai"
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
                     }
                 }
             }
@@ -97,7 +117,7 @@ struct RecordingDetailView: View {
         case .transcribing, .rewriting, .summarizing:
             HStack(spacing: 10) {
                 ProgressView()
-                Text(tr(r.aiStatus == .summarizing ? "writingSummary" : "transcribingRecording"))
+                Text(tr(r.aiStatus == .summarizing ? "writingSummary" : r.aiStatus == .rewriting ? "rewritingTranscript" : "transcribingRecording"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
@@ -187,6 +207,7 @@ struct PlayerBar: View {
 /// Overview, key points and the to-dos, which can be ticked off.
 struct SummaryCard: View {
     let summary: AiSummary
+    var recordingId: String?
     var toggle: (Int) -> Void
 
     var body: some View {
@@ -227,9 +248,13 @@ struct SummaryCard: View {
                     .accessibilityValue(tr(item.done ? "markNotDone" : "markDone"))
                 }
             }
-            Label(tr("aiLabel"), systemImage: "sparkles")
-                .font(.outfit(12, relativeTo: .caption))
-                .foregroundStyle(Brand.inkMuted)
+            HStack {
+                Label(tr("aiLabel"), systemImage: "sparkles")
+                    .font(.outfit(12, relativeTo: .caption))
+                    .foregroundStyle(Brand.inkMuted)
+                Spacer()
+                ReportButton(kind: "summary", text: summary.plainText, recordingId: recordingId)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -243,7 +268,9 @@ struct TranscriptCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if recording.segments.isEmpty {
+            // A converted transcript is shown as text: the timed lines are
+            // the original's.
+            if recording.segments.isEmpty || recording.wasRewritten {
                 Text(recording.transcript ?? "").font(.outfit(16, relativeTo: .body))
             } else {
                 ForEach(recording.segments, id: \.self) { s in

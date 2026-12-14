@@ -116,6 +116,37 @@ private final class FakeAI: AIProcessing {
         calls.append("summarize \(style)")
         return AiSummary(title: "Friday ship", overview: transcript)
     }
+
+    func rewrite(transcript: String, target: String) async throws -> String {
+        calls.append("rewrite \(target)")
+        return "Hum Friday ko ship karenge."
+    }
+
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+        calls.append("notes \(style.rawValue)")
+        return StyledNote(title: "Minutes", sections: [NoteSection(heading: "Decisions", bullets: ["Ship Friday"])])
+    }
+
+    func report(kind: String, text: String, recordingId: String?) async throws {
+        calls.append("report \(kind)")
+    }
+
+    var answer = ["Ship ", "on ", "Friday."]
+    var chatFocused: Bool?
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+        calls.append("chat \(recordings.count)")
+        chatFocused = focused
+        let pieces = answer
+        let fail = fail
+        return AsyncThrowingStream { continuation in
+            if fail {
+                continuation.finish(throwing: APIError.network)
+                return
+            }
+            for p in pieces { continuation.yield(p) }
+            continuation.finish()
+        }
+    }
 }
 
 struct RecordingStoreTests {
@@ -205,5 +236,106 @@ struct APITests {
     @Test func firebaseErrorsReadInTheAppsWords() {
         #expect(AuthService.message(for: "EMAIL_EXISTS") == tr("authEmailInUse"))
         #expect(AuthService.message(for: "WEAK_PASSWORD : Password should be at least 6 characters") == tr("authWeakPassword"))
+    }
+}
+
+struct Stage2Tests {
+    private func makeStore(_ ai: FakeAI, script: String? = nil) throws -> (RecordingStore, URL, AppSettings) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.transcriptScript = script
+        let store = RecordingStore(folder: folder, ai: ai, settings: settings)
+        let audio = store.newAudioURL()
+        try Data("audio".utf8).write(to: audio)
+        return (store, audio, settings)
+    }
+
+    private func waitUntilDone(_ store: RecordingStore, _ id: String) async {
+        for _ in 0..<100 where store.byId(id)?.aiStatus.isProcessing == true {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    @Test func readsTheChatStream() throws {
+        #expect(try ConvoraAPI.chatEvent(#"{"t":"Hello"}"#) == .piece("Hello"))
+        #expect(try ConvoraAPI.chatEvent(#"{"done":true}"#) == .done)
+        #expect(try ConvoraAPI.chatEvent("   ") == nil)
+        #expect(throws: APIError.planLimit) {
+            try ConvoraAPI.chatEvent(#"{"error":{"code":"plan_limit"}}"#)
+        }
+    }
+
+    @Test func chatContextKeepsTranscriptsWhileTheyFit() {
+        var a = Recording(id: "a", name: "A", durationMs: 90_000, createdAt: Date())
+        a.transcript = String(repeating: "x", count: 50)
+        var b = Recording(id: "b", name: "B", durationMs: 60_000, createdAt: Date())
+        b.transcript = String(repeating: "y", count: 50)
+        b.summary = AiSummary(title: "T", overview: "O")
+        let out = ConvoraAPI.chatRecordings([a, b], budget: 80)
+        #expect(out.count == 2)
+        #expect(out[0]["transcript"] != nil)
+        #expect(out[1]["transcript"] == nil, "no room left: summary only")
+        #expect(out[0]["durationMin"] as? Double == 1.5)
+    }
+
+    @Test func notesAreSavedOnTheRecordingAsAndroidSavesThem() async throws {
+        let ai = FakeAI()
+        let (store, _, _) = try makeStore(ai)
+        var r = Recording(id: "r", name: "Sync", durationMs: 1000, createdAt: Date())
+        r.transcript = "We ship Friday."
+        store.restore([r])
+        try await store.makeNotes("r", style: .minutes)
+        let saved = try #require(store.byId("r"))
+        #expect(saved.note(.minutes)?.sections.first?.bullets == ["Ship Friday"])
+        #expect(saved.note(.study) == nil)
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any]
+        let notes = json?["notes"] as? [String: Any]
+        #expect((notes?["minutes"] as? [String: Any])?["title"] as? String == "Minutes")
+    }
+
+    @Test func aChosenScriptConvertsTheTranscriptOnce() async throws {
+        let ai = FakeAI()
+        let (store, audio, _) = try makeStore(ai, script: "roman_urdu")
+        let r = store.add(audio: audio, duration: 5, marks: [])
+        await waitUntilDone(store, r.id)
+        let saved = try #require(store.byId(r.id))
+        #expect(saved.transcript == "Hum Friday ko ship karenge.")
+        #expect(saved.originalTranscript == "We ship on Friday.")
+        #expect(saved.wasRewritten)
+        #expect(ai.calls == ["transcribe auto", "rewrite roman_urdu", "summarize balanced"])
+    }
+
+    @Test func theChatStreamsAnAnswerAboutOneRecording() async throws {
+        let ai = FakeAI()
+        let (store, _, _) = try makeStore(ai)
+        var r = Recording(id: "r", name: "Sync", durationMs: 1000, createdAt: Date())
+        r.transcript = "We ship Friday."
+        store.restore([r])
+        let chat = ChatStore(store: store)
+        chat.focus(on: "r")
+        chat.send("When do we ship?")
+        for _ in 0..<50 where chat.streaming { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(chat.messages.map(\.text) == ["When do we ship?", "Ship on Friday."])
+        #expect(ai.chatFocused == true)
+        #expect(ai.calls == ["chat 1"])
+    }
+
+    @Test func aFailedAnswerCanBeAskedAgain() async throws {
+        let ai = FakeAI()
+        ai.fail = true
+        let (store, _, _) = try makeStore(ai)
+        var r = Recording(id: "r", name: "Sync", durationMs: 1000, createdAt: Date())
+        r.transcript = "We ship Friday."
+        store.restore([r])
+        let chat = ChatStore(store: store)
+        chat.send("Hi")
+        for _ in 0..<50 where chat.streaming { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(chat.error != nil)
+        #expect(chat.messages.count == 1)
+        ai.fail = false
+        chat.retry()
+        for _ in 0..<50 where chat.streaming { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(chat.error == nil)
+        #expect(chat.messages.last?.text == "Ship on Friday.")
     }
 }

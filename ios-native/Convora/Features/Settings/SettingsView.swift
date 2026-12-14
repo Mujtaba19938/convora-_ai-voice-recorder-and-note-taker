@@ -55,6 +55,16 @@ struct SettingsView: View {
                         Text("اردو").tag(String?.some("ur"))
                         Text("العربية").tag(String?.some("ar"))
                     }
+                    Picker(selection: $settings.transcriptScript) {
+                        ForEach(AppSettings.transcriptScripts, id: \.key) { option in
+                            Text(tr(option.key)).tag(option.target)
+                        }
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(tr("transcriptScript"))
+                            Text(tr("transcriptScriptDetail")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                        }
+                    }
                     Picker(tr("spokenLanguage"), selection: $settings.spokenLanguage) {
                         Text(tr("detectAutomatically")).tag(String?.none)
                         ForEach(AppSettings.spokenLanguages, id: \.code) { lang in

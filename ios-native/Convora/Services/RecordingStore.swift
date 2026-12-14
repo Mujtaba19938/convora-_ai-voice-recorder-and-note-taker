@@ -11,6 +11,9 @@ final class AppSettings {
     var summaryStyle: String { didSet { defaults.set(summaryStyle, forKey: "summaryStyle") } }
     /// An ISO 639-1 code, or nil to detect the language of each recording.
     var spokenLanguage: String? { didSet { defaults.set(spokenLanguage, forKey: "spokenLanguage") } }
+    /// How transcripts are written: nil as spoken, or the server's rewrite
+    /// target, "roman_urdu", "urdu" or "english".
+    var transcriptScript: String? { didSet { defaults.set(transcriptScript, forKey: "transcriptScript") } }
     var consentShown: Bool { didSet { defaults.set(consentShown, forKey: "consentShown") } }
     var onboardingDone: Bool { didSet { defaults.set(onboardingDone, forKey: "onboardingDone") } }
 
@@ -19,11 +22,18 @@ final class AppSettings {
         autoProcess = defaults.object(forKey: "autoProcess") as? Bool ?? true
         summaryStyle = defaults.string(forKey: "summaryStyle") ?? "balanced"
         spokenLanguage = defaults.string(forKey: "spokenLanguage")
+        transcriptScript = defaults.string(forKey: "transcriptScript")
         consentShown = defaults.bool(forKey: "consentShown")
         onboardingDone = defaults.bool(forKey: "onboardingDone")
     }
 
     static let summaryStyles = ["balanced", "brief", "detailed", "actionFocused"]
+
+    /// The ways transcripts can be written: rewrite target and text key.
+    static let transcriptScripts: [(target: String?, key: String)] = [
+        (nil, "scriptAsSpoken"), ("roman_urdu", "scriptRomanUrdu"),
+        ("urdu", "scriptUrdu"), ("english", "scriptEnglish"),
+    ]
 
     /// The languages people can speak in recordings: code and own name.
     static let spokenLanguages: [(code: String, name: String)] = [
@@ -38,6 +48,10 @@ final class AppSettings {
 protocol AIProcessing {
     func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment])
     func summarize(transcript: String, name: String?, recordedAt: Date, style: String) async throws -> AiSummary
+    func rewrite(transcript: String, target: String) async throws -> String
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote
+    func report(kind: String, text: String, recordingId: String?) async throws
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error>
 }
 
 extension ConvoraAPI: AIProcessing {}
@@ -52,7 +66,7 @@ final class RecordingStore {
     private(set) var lastDeleted: Recording?
 
     let folder: URL
-    private let ai: AIProcessing
+    let ai: AIProcessing
     private let settings: AppSettings
 
     init(folder: URL? = nil, ai: AIProcessing, settings: AppSettings) {
@@ -195,6 +209,18 @@ final class RecordingStore {
                         $0.segments = result.segments
                     }
                 }
+                // Converted once, keeping what was heard (Roman Urdu, Urdu
+                // script or English, per Settings).
+                if let target = settings.transcriptScript, !transcript.isEmpty,
+                   byId(id)?.originalTranscript == nil {
+                    update(id) { $0.aiStatus = .rewriting }
+                    let rewritten = try await ai.rewrite(transcript: transcript, target: target)
+                    update(id) {
+                        $0.originalTranscript = transcript
+                        $0.transcript = rewritten
+                    }
+                    transcript = rewritten
+                }
                 guard !transcript.isEmpty else {
                     update(id) {
                         $0.aiStatus = .failed
@@ -221,6 +247,33 @@ final class RecordingStore {
                 }
             }
         }
+    }
+
+    /// Ids of recordings whose notes are being written, with the style.
+    private(set) var makingNotes: Set<String> = []
+
+    /// Writes [style] notes for [id] and saves them on the recording.
+    func makeNotes(_ id: String, style: NoteStyle) async throws {
+        guard let r = byId(id), let transcript = r.transcript, !transcript.isEmpty else { return }
+        let key = "\(id)/\(style.rawValue)"
+        makingNotes.insert(key)
+        defer { makingNotes.remove(key) }
+        let note = try await ai.makeNotes(
+            transcript: transcript,
+            style: style,
+            name: r.named ? r.name : nil,
+            recordedAt: r.createdAt
+        )
+        update(id) { $0.setNote(note, for: style) }
+    }
+
+    func isMakingNotes(_ id: String, _ style: NoteStyle) -> Bool {
+        makingNotes.contains("\(id)/\(style.rawValue)")
+    }
+
+    /// Recordings the chat can read: transcribed or summarized, newest first.
+    var chatReady: [Recording] {
+        sorted.filter { !$0.aiStatus.isProcessing && ($0.hasTranscript || $0.summary != nil) }
     }
 
     /// Recordings whose name, summary or transcript has every word of [query].
