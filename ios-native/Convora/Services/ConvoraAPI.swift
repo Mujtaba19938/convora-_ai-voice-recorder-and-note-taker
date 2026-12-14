@@ -252,6 +252,89 @@ struct ConvoraAPI {
         return f.string(from: date)
     }
 
+    // MARK: Cloud backup (the `sync-*` routes, as the Android app's
+    // `HttpCloudSync` in lib/features/library/cloud_sync.dart).
+
+    private func postJSON(_ route: String, _ body: [String: Any], timeout: TimeInterval = 30) async throws -> [String: Any] {
+        var r = await request(route, timeout: timeout)
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try JSONSerialization.data(withJSONObject: body)
+        return try await send(r)
+    }
+
+    /// What the cloud backup keeps on the person's plan: "none", "text" or
+    /// "all".
+    func backupLevel() async throws -> String {
+        let json = try await postJSON("plan", [:], timeout: 20)
+        if let level = (json["limits"] as? [String: Any])?["backup"] as? String,
+           ["none", "text", "all"].contains(level) {
+            return level
+        }
+        switch json["plan"] as? String {
+        case "ultra": return "all"
+        case "pro": return "text"
+        default: return "none"
+        }
+    }
+
+    func list() async throws -> [CloudItem] {
+        let json = try await postJSON("sync-list", [:])
+        guard let items = json["recordings"] as? [[String: Any]] else {
+            throw APIError.server(tr("backupFailed"))
+        }
+        return items.compactMap { item in
+            guard let id = item["id"] as? String,
+                  let data = item["data"] as? [String: Any],
+                  let json = try? JSONSerialization.data(withJSONObject: data) else { return nil }
+            return CloudItem(id: id, json: json, hasAudio: item["hasAudio"] as? Bool == true)
+        }
+    }
+
+    func put(id: String, json: Data, audio: URL?) async throws {
+        var r = await request("sync-put", timeout: audio == nil ? 30 : 300)
+        let boundary = "convora-\(UUID().uuidString)"
+        r.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        var body = Data()
+        func field(_ name: String, _ value: String) {
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n")
+        }
+        field("id", id)
+        field("data", String(decoding: json, as: UTF8.self))
+        if let audio {
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"\(audio.lastPathComponent)\"\r\nContent-Type: audio/mp4\r\n\r\n")
+            body.append(try Data(contentsOf: audio))
+            body.append("\r\n")
+        }
+        body.append("--\(boundary)--\r\n")
+        r.httpBody = body
+        _ = try await send(r)
+    }
+
+    func downloadAudio(id: String, to file: URL) async throws {
+        guard let link = (try await postJSON("sync-audio", ["id": id]))["url"] as? String,
+              let url = URL(string: link) else {
+            throw APIError.server(tr("audioDownloadFailed"))
+        }
+        let (temp, response): (URL, URLResponse)
+        do {
+            (temp, response) = try await session.download(for: URLRequest(url: url, timeoutInterval: 300))
+        } catch {
+            throw APIError.network
+        }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw APIError.server(tr("audioDownloadFailed"))
+        }
+        try? FileManager.default.removeItem(at: file)
+        try FileManager.default.moveItem(at: temp, to: file)
+    }
+
+    func delete(ids: [String]) async throws {
+        // The server takes at most 1000 at a time.
+        for start in stride(from: 0, to: ids.count, by: 1000) {
+            _ = try await postJSON("sync-delete", ["ids": Array(ids[start..<min(start + 1000, ids.count)])])
+        }
+    }
+
     private func send(_ request: URLRequest) async throws -> [String: Any] {
         let data: Data
         let response: URLResponse
@@ -266,6 +349,8 @@ struct ConvoraAPI {
             guard let json else { throw APIError.server(tr("errAiFailed")) }
             return json
         }
+        // 402: the plan doesn't include this (backup, or more AI).
+        if status == 402 { throw APIError.planLimit }
         throw Self.failure(json?["error"] as? [String: Any])
     }
 

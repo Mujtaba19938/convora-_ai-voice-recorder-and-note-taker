@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AVFoundation
 
 /// The person's settings that stage 1 uses.
 @Observable
@@ -23,6 +24,8 @@ final class AppSettings {
     var morningSummary: Bool { didSet { defaults.set(morningSummary, forKey: "morningSummary") } }
     /// Minutes past midnight.
     var morningSummaryMinutes: Int { didSet { defaults.set(morningSummaryMinutes, forKey: "morningSummaryMinutes") } }
+    /// Ask for Face ID or the passcode when Convora opens.
+    var appLock: Bool { didSet { defaults.set(appLock, forKey: "appLock") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -37,6 +40,7 @@ final class AppSettings {
         reminderLeadMinutes = [15, 30, 60].contains(lead) ? lead : 30
         morningSummary = defaults.bool(forKey: "morningSummary")
         morningSummaryMinutes = defaults.object(forKey: "morningSummaryMinutes") as? Int ?? 8 * 60
+        appLock = defaults.bool(forKey: "appLock")
     }
 
     static let summaryStyles = ["balanced", "brief", "detailed", "actionFocused"]
@@ -140,6 +144,39 @@ final class RecordingStore {
         recordings.append(r)
         save()
         if settings.autoProcess { process(r.id) }
+        return r
+    }
+
+    /// Adds an audio file from Files or another app as a voice note, then
+    /// transcribes and summarizes it.
+    @discardableResult
+    func importAudio(from source: URL, at date: Date = Date()) async throws -> Recording {
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        let ext = source.pathExtension.isEmpty ? "m4a" : source.pathExtension.lowercased()
+        let target = audioFolder.appending(path: "\(UUID().uuidString).\(ext)")
+        try FileManager.default.copyItem(at: source, to: target)
+        let duration: TimeInterval
+        do {
+            duration = try await AVURLAsset(url: target).load(.duration).seconds
+        } catch {
+            try? FileManager.default.removeItem(at: target)
+            throw error
+        }
+        guard duration.isFinite, duration > 0 else {
+            try? FileManager.default.removeItem(at: target)
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let r = Recording(
+            id: UUID().uuidString,
+            name: tr("voiceNoteName", ["date": Self.nameDate(date)]),
+            durationMs: Int(duration * 1000),
+            createdAt: date,
+            filePath: target.lastPathComponent
+        )
+        recordings.append(r)
+        save()
+        process(r.id)
         return r
     }
 

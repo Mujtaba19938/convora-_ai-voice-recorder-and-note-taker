@@ -458,3 +458,259 @@ struct Stage3Tests {
         #expect(plan.map(\.at) == plan.map(\.at).sorted())
     }
 }
+
+// MARK: Stage 4: export, backup, app lock, import
+
+/// An in-memory backup, like the Android app's `FakeCloudSync`.
+private final class FakeCloud: CloudBackup {
+    var level = "all"
+    var items: [String: CloudItem] = [:]
+    var uploadedAudio: [String] = []
+    var deleted: [String] = []
+    var offline = false
+
+    func backupLevel() async throws -> String { level }
+
+    func list() async throws -> [CloudItem] {
+        if offline { throw APIError.network }
+        return Array(items.values)
+    }
+
+    func put(id: String, json: Data, audio: URL?) async throws {
+        if offline { throw APIError.network }
+        if level == "none" { throw APIError.planLimit }
+        if let audio { uploadedAudio.append(audio.lastPathComponent) }
+        items[id] = CloudItem(id: id, json: json, hasAudio: audio != nil || items[id]?.hasAudio == true)
+    }
+
+    func downloadAudio(id: String, to file: URL) async throws {
+        try Data("restored".utf8).write(to: file)
+    }
+
+    func delete(ids: [String]) async throws {
+        deleted += ids
+        for id in ids { items.removeValue(forKey: id) }
+    }
+}
+
+/// A clock tests move by hand.
+private final class TestClock {
+    var now = Date(timeIntervalSince1970: 1_800_000_000)
+}
+
+private struct ScriptedAuth: DeviceAuth {
+    var result: AuthResult
+    func authenticate(reason: String) async -> AuthResult { result }
+}
+
+struct Stage4Tests {
+    private func makeStore() throws -> (RecordingStore, AppSettings) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.autoProcess = false
+        return (RecordingStore(folder: folder, ai: FakeAI(), settings: settings), settings)
+    }
+
+    private func summarized(_ store: RecordingStore) throws -> Recording {
+        let audio = store.newAudioURL()
+        try Data("audio".utf8).write(to: audio)
+        let r = store.add(audio: audio, duration: 61, marks: [], at: Date(timeIntervalSince1970: 1_765_230_000))
+        store.update(r.id) {
+            $0.transcript = "Ship the beta on Friday.\nThen the launch post."
+            $0.summary = AiSummary(
+                title: "Beta launch", overview: "Ship Friday.", keyPoints: ["Beta ships Friday"],
+                actionItems: [ActionItem(text: "Write release notes", due: nil, done: true)]
+            )
+        }
+        return try #require(store.byId(r.id))
+    }
+
+    @Test func exportsLayOutLikeAndroid() throws {
+        let (store, _) = try makeStore()
+        let r = try summarized(store)
+        let doc = ExportDocument(r, content: .both, subtitle: "Dec 8 · 01:01")
+        #expect(doc.title == "Beta launch")
+        #expect(doc.blocks == [
+            .heading("Summary"), .paragraph("Ship Friday."),
+            .heading("Key points"), .bullet("Beta ships Friday"),
+            .heading("To-dos"), .todo("Write release notes", done: true),
+            .heading("Transcript"), .paragraph("Ship the beta on Friday."), .paragraph("Then the launch post."),
+        ])
+        #expect(ExportDocument(r, content: .summary, subtitle: "").blocks.first == .paragraph("Ship Friday."))
+        #expect(Exporter.text(doc).contains("KEY POINTS\n• Beta ships Friday\n"))
+        #expect(Exporter.text(doc).contains("☑ Write release notes"))
+    }
+
+    @Test func exportFilesAreValid() throws {
+        let doc = ExportDocument(title: "سبق: Notes", subtitle: "today", blocks: [.paragraph("آج کی میٹنگ"), .bullet("one")])
+        let docx = Exporter.docx(doc)
+        #expect(docx.prefix(4) == Data([0x50, 0x4B, 0x03, 0x04]))
+        #expect(String(decoding: docx, as: UTF8.self).contains("<w:bidi/>"))
+        let pdf = Exporter.pdf(doc)
+        #expect(String(decoding: pdf.prefix(5), as: UTF8.self) == "%PDF-")
+        #expect(Zip.crc32(Data("hello".utf8)) == 0x3610A686)
+        #expect(Exporter.isRightToLeft("  2026 آج"))
+        #expect(!Exporter.isRightToLeft("Meeting آج"))
+        #expect(Exporter.fileName("a/b: c?   d", .word) == "a b c d.docx")
+        #expect(Exporter.fileName("  ", .pdf) == "Convora.pdf")
+    }
+
+    @Test func backupSendsChangesAndAudioOnce() async throws {
+        let (store, _) = try makeStore()
+        let cloud = FakeCloud()
+        let backup = BackupStore(store: store, cloud: cloud)
+        let r = try summarized(store)
+        await backup.signedIn(as: "u1")
+        #expect(backup.status == .synced)
+        #expect(cloud.items[r.id] != nil)
+        #expect(cloud.uploadedAudio.count == 1)
+        #expect(store.byId(r.id)?.audioInCloud == true)
+        // The backup has no phone-only fields.
+        let json = try #require(JSONSerialization.jsonObject(with: cloud.items[r.id]!.json) as? [String: Any])
+        #expect(json["filePath"] == nil && json["id"] == nil && json["audioInCloud"] == nil)
+        #expect(json["name"] as? String == r.name)
+        // A rename goes up again, without the audio.
+        store.rename(r.id, to: "Launch")
+        await backup.sync()
+        #expect(cloud.uploadedAudio.count == 1)
+        let renamed = try #require(BackupStore.recording(from: cloud.items[r.id]!))
+        #expect(renamed.name == "Launch")
+        // Nothing changed: nothing is sent.
+        cloud.items.removeAll()
+        await backup.sync()
+        #expect(cloud.items.isEmpty)
+    }
+
+    @Test func deletingHereDeletesFromTheBackup() async throws {
+        let (store, _) = try makeStore()
+        let cloud = FakeCloud()
+        let backup = BackupStore(store: store, cloud: cloud)
+        let a = try summarized(store)
+        let b = try summarized(store)
+        await backup.signedIn(as: "u1")
+        store.delete(a.id)
+        await backup.sync()
+        // Undo can still bring it back.
+        #expect(cloud.deleted.isEmpty)
+        store.delete(b.id)
+        await backup.sync()
+        #expect(cloud.deleted == [a.id])
+        #expect(cloud.items.keys.sorted() == [b.id])
+    }
+
+    @Test func aNewPhoneRestoresTheBackup() async throws {
+        let (first, _) = try makeStore()
+        let cloud = FakeCloud()
+        let r = try summarized(first)
+        await BackupStore(store: first, cloud: cloud).signedIn(as: "u1")
+
+        let (second, _) = try makeStore()
+        let backup = BackupStore(store: second, cloud: cloud)
+        await backup.signedIn(as: "u1")
+        let restored = try #require(second.byId(r.id))
+        #expect(restored.summary?.title == "Beta launch")
+        #expect(restored.audioInCloud)
+        #expect(second.audioURL(restored) == nil)
+        // The audio comes down when it's played.
+        let url = try #require(try await backup.ensureAudio(r.id))
+        #expect(try String(contentsOf: url, encoding: .utf8) == "restored")
+        // Restored, it isn't sent back.
+        #expect(cloud.uploadedAudio.count == 1)
+    }
+
+    @Test func anotherAccountsRecordingsLeaveThePhone() async throws {
+        let (store, _) = try makeStore()
+        let backup = BackupStore(store: store, cloud: FakeCloud())
+        _ = try summarized(store)
+        await backup.signedIn(as: "u1")
+        await backup.signedIn(as: "u2")
+        #expect(store.recordings.isEmpty)
+    }
+
+    @Test func aPlanWithoutBackupSaysSo() async throws {
+        let (store, _) = try makeStore()
+        let cloud = FakeCloud()
+        cloud.level = "none"
+        let backup = BackupStore(store: store, cloud: cloud)
+        _ = try summarized(store)
+        await backup.signedIn(as: "u1")
+        #expect(backup.status == .notInPlan)
+        #expect(cloud.items.isEmpty)
+
+        cloud.level = "text"
+        let (other, _) = try makeStore()
+        let textOnly = BackupStore(store: other, cloud: cloud)
+        _ = try summarized(other)
+        await textOnly.signedIn(as: "u1")
+        #expect(textOnly.status == .synced)
+        #expect(cloud.uploadedAudio.isEmpty)
+    }
+
+    @Test func theLockComesBackAfterThirtySeconds() async throws {
+        let (_, settings) = try makeStore()
+        settings.appLock = true
+        let clock = TestClock()
+        let lock = AppLock(settings: settings, auth: ScriptedAuth(result: .success), now: { clock.now })
+        #expect(lock.locked)
+        await lock.unlock()
+        #expect(!lock.locked)
+        lock.left()
+        clock.now += 10
+        lock.returned(recording: false)
+        #expect(!lock.locked)
+        lock.left()
+        clock.now += 31
+        lock.returned(recording: true)
+        #expect(!lock.locked)
+        lock.left()
+        clock.now += 31
+        lock.returned(recording: false)
+        #expect(lock.locked)
+    }
+
+    @Test func theLockTurnsOnOnlyWhenThePhoneCanAsk() async throws {
+        let (_, settings) = try makeStore()
+        await AppLock(settings: settings, auth: ScriptedAuth(result: .unavailable)).setEnabled(true)
+        #expect(!settings.appLock)
+        await AppLock(settings: settings, auth: ScriptedAuth(result: .success)).setEnabled(true)
+        #expect(settings.appLock)
+        // With no passcode left, a locked app still opens.
+        let lock = AppLock(settings: settings, auth: ScriptedAuth(result: .unavailable))
+        await lock.unlock()
+        #expect(!lock.locked)
+    }
+
+    @Test func anAudioFileBecomesAVoiceNote() async throws {
+        let (store, _) = try makeStore()
+        // Half a second of silence as a WAV file.
+        let samples = 8000
+        var wav = Data()
+        func le32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+        func le16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+        wav.append(Data("RIFF".utf8)); le32(UInt32(36 + samples * 2)); wav.append(Data("WAVEfmt ".utf8))
+        le32(16); le16(1); le16(1); le32(16000); le32(32000); le16(2); le16(16)
+        wav.append(Data("data".utf8)); le32(UInt32(samples * 2)); wav.append(Data(count: samples * 2))
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        try wav.write(to: file)
+        let r = try await store.importAudio(from: file)
+        #expect(abs(r.duration - 0.5) < 0.05)
+        #expect(r.filePath?.hasSuffix(".wav") == true)
+        #expect(store.audioURL(r) != nil)
+        #expect(r.name.hasPrefix("Voice note"))
+
+        let bad = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).m4a")
+        try Data("not audio".utf8).write(to: bad)
+        await #expect(throws: (any Error).self) { try await store.importAudio(from: bad) }
+        #expect(store.recordings.count == 1)
+    }
+
+    @Test func theWidgetListsDatedToDosFirst() throws {
+        let soon = TodoEntry(source: .manual(id: "a"), item: ActionItem(text: "Soon", due: "2026-12-15", done: false), recordingName: nil)
+        let undated = TodoEntry(source: .manual(id: "b"), item: ActionItem(text: "Whenever", due: nil, done: false), recordingName: nil)
+        let done = TodoEntry(source: .manual(id: "c"), item: ActionItem(text: "Done", due: nil, done: true), recordingName: nil)
+        let snapshot = TodoStore.widgetSnapshot([undated, done, soon])
+        #expect(snapshot.next == ["Soon", "Whenever"])
+        #expect(snapshot.openTodos == 2)
+        #expect(snapshot.countText == "2 open to-dos")
+    }
+}

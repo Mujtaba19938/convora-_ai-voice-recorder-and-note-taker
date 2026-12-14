@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 import Observation
 import UserNotifications
 
@@ -129,6 +130,30 @@ final class TodoStore {
             morning: settings.morningSummary ? settings.morningSummaryMinutes : nil
         )
         notifier.replaceAll(with: planned)
+        // The home-screen widget shows the open to-dos too.
+        if SharedFolder.write(Self.widgetSnapshot(entries(now: now))) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    /// What the widget shows: the open to-dos, dated ones soonest first.
+    static func widgetSnapshot(_ entries: [TodoEntry]) -> WidgetSnapshot {
+        let open = entries.filter { !$0.item.done }.sorted { a, b in
+            switch (a.item.dueDate, b.item.dueDate) {
+            case let (x?, y?): x < y
+            case (_?, nil): true
+            default: false
+            }
+        }
+        return WidgetSnapshot(
+            openTodos: open.count,
+            next: open.prefix(3).map(\.item.text),
+            recordLabel: tr("tabRecord"),
+            todosTitle: tr("todosTitle"),
+            countText: tr("todosOpenCount", ["count": open.count]),
+            emptyText: tr("todosEmpty").components(separatedBy: "\n").first ?? "",
+            rightToLeft: Localizer.shared.isRightToLeft
+        )
     }
 
     /// A notification to show at a time.

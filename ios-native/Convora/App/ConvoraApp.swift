@@ -7,6 +7,8 @@ struct ConvoraApp: App {
     @State private var store: RecordingStore
     @State private var chat: ChatStore
     @State private var todos: TodoStore
+    @State private var backup: BackupStore
+    @State private var lock: AppLock
     @State private var localizer = Localizer.shared
 
     /// `-demo` (UI tests, screenshots): sample recordings, no account, and
@@ -36,22 +38,42 @@ struct ConvoraApp: App {
             todos.add(text: "Team standup", due: Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: Date()), hasTime: true, repeats: .weekdays)
         }
         _todos = State(initialValue: todos)
+        _backup = State(initialValue: BackupStore(store: store, cloud: demo ? nil : api))
+        // `-startLocked YES` shows the lock screen, for screenshots.
+        let startLocked = demo && UserDefaults.standard.bool(forKey: "startLocked")
+        _lock = State(initialValue: startLocked
+            ? AppLock(settings: settings, auth: NeverUnlocks(), locked: true)
+            : AppLock(settings: settings))
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(demo: demo)
+            LockGate {
+                RootView(demo: demo)
+            }
+                .environment(lock)
+                .environment(backup)
                 .environment(auth)
                 .environment(settings)
                 .environment(store)
                 .environment(chat)
                 .environment(todos)
-                .onChange(of: store.recordings) { todos.sync() }
+                .onChange(of: store.recordings) {
+                    todos.sync()
+                    backup.changed()
+                }
+                .onChange(of: localizer.choice) { todos.sync() }
+                .onChange(of: auth.user?.id) { _, id in Task { await backup.signedIn(as: id) } }
                 .onChange(of: settings.autoReminders) { todos.sync() }
                 .onChange(of: settings.reminderLeadMinutes) { todos.sync() }
                 .onChange(of: settings.morningSummary) { todos.sync() }
                 .onChange(of: settings.morningSummaryMinutes) { todos.sync() }
-                .task { if !demo { todos.sync() } }
+                .task {
+                    if !demo {
+                        todos.sync()
+                        await backup.signedIn(as: auth.user?.id)
+                    }
+                }
                 .environment(localizer)
                 .environment(\.layoutDirection, localizer.isRightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.locale, localizer.locale)
@@ -100,6 +122,48 @@ struct MainTabs: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .environment(router)
+        .onOpenURL { open($0) }
+        .onReceive(NotificationCenter.default.publisher(for: IntentInbox.notification)) { _ in
+            if let url = IntentInbox.take() { open(url) }
+        }
+        .onAppear {
+            if let url = IntentInbox.take() { open(url) }
+        }
+        .alert(tr("importFailed"), isPresented: $importFailed) {
+            Button(tr("close")) {}
+        }
+    }
+
+    @Environment(RecordingStore.self) private var store
+    @State private var importFailed = false
+
+    /// Links from the widget and Control Center, and audio files shared
+    /// from other apps.
+    private func open(_ url: URL) {
+        if url.isFileURL {
+            router.tab = "history"
+            Task {
+                do {
+                    try await store.importAudio(from: url)
+                } catch {
+                    importFailed = true
+                }
+                // Files handed over by other apps are copies in our Inbox.
+                if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+            }
+            return
+        }
+        guard url.scheme == "convora" else { return }
+        switch url.host {
+        case "record":
+            router.tab = "record"
+            if !Recorder.isRecordingNow { router.recording = true }
+        case "todos":
+            router.tab = "record"
+            router.showTodos = true
+        default:
+            break
+        }
     }
 }
 
@@ -108,6 +172,10 @@ struct MainTabs: View {
 @Observable
 final class AppRouter {
     var tab: String
+    /// The recorder is open.
+    var recording = false
+    /// The to-dos sheet is open.
+    var showTodos = false
 
     init(tab: String) {
         self.tab = tab

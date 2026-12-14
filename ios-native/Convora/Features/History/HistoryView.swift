@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Every recording, newest first: search, filters, star, folders, and
 /// swipe to delete with Undo.
@@ -16,6 +17,8 @@ struct HistoryView: View {
     @State private var renaming: Recording?
     @State private var newName = ""
     @State private var showUndo = false
+    @State private var importing = false
+    @State private var importFailed = false
 
     private var items: [Recording] {
         store.search(query).filter { r in
@@ -65,6 +68,20 @@ struct HistoryView: View {
             }
             .navigationTitle(tr("tabHistory"))
             .searchable(text: $query, prompt: tr("searchHint"))
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(tr("historyAddVoiceNote"), systemImage: "plus") { importing = true }
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
+                guard case .success(let url) = result else { return }
+                Task {
+                    do { try await store.importAudio(from: url) } catch { importFailed = true }
+                }
+            }
+            .alert(tr("importFailed"), isPresented: $importFailed) {
+                Button(tr("close")) {}
+            }
             .navigationDestination(for: String.self) { id in
                 RecordingDetailView(id: id)
             }

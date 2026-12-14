@@ -8,7 +8,13 @@ import Observation
 final class Recorder: NSObject, AVAudioRecorderDelegate {
     enum State: Equatable { case idle, recording, paused }
 
-    private(set) var state: State = .idle
+    private(set) var state: State = .idle {
+        didSet { Self.isRecordingNow = state != .idle }
+    }
+
+    /// Whether any recorder is running, so the app lock leaves it be.
+    static var isRecordingNow = false
+
     private(set) var elapsed: TimeInterval = 0
     /// 0…1, for the level meter.
     private(set) var level: Double = 0

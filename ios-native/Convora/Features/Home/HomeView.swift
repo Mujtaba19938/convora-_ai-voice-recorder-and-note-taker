@@ -8,10 +8,10 @@ struct HomeView: View {
     @Environment(RecordingStore.self) private var store
     @Environment(AppRouter.self) private var router
     @Environment(TodoStore.self) private var todos
-    @State private var recording = false
-    @State private var showTodos = false
-
     var body: some View {
+        // The recorder and to-dos open from the router, so links from the
+        // widget and Control Center can open them too.
+        @Bindable var router = router
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
@@ -19,7 +19,7 @@ struct HomeView: View {
                         HomeHeader(
                             name: auth.user?.name,
                             openTodos: todos.openCount,
-                            onTodos: { showTodos = true },
+                            onTodos: { router.showTodos = true },
                             onProfile: { router.tab = "settings" }
                         )
                         .padding(.top, 8)
@@ -33,7 +33,7 @@ struct HomeView: View {
                         }
                         .padding(.top, 28)
                         Spacer(minLength: 32)
-                        RecordCall { recording = true }
+                        RecordCall { router.recording = true }
                         Spacer(minLength: 32)
                         WeeklyActivity(recordings: store.recordings)
                             .padding(.bottom, 8)
@@ -47,18 +47,18 @@ struct HomeView: View {
             }
             .background(Brand.homeGradient.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showTodos) {
+            .sheet(isPresented: $router.showTodos) {
                 // Sheets don't inherit the app's direction: set it again.
                 TodosView().environment(\.layoutDirection, Localizer.shared.layoutDirection)
             }
-            .fullScreenCover(isPresented: $recording) {
+            .fullScreenCover(isPresented: $router.recording) {
                 RecorderView().environment(\.layoutDirection, Localizer.shared.layoutDirection)
             }
             .task {
                 // `-startRecorder YES` opens the recorder, for screenshots.
-                if UserDefaults.standard.bool(forKey: "startRecorder") { recording = true }
+                if UserDefaults.standard.bool(forKey: "startRecorder") { router.recording = true }
                 // `-startTodos YES` opens the to-dos, for screenshots.
-                if UserDefaults.standard.bool(forKey: "startTodos") { showTodos = true }
+                if UserDefaults.standard.bool(forKey: "startTodos") { router.showTodos = true }
             }
         }
     }

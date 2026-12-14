@@ -17,6 +17,10 @@ struct RecordingDetailView: View {
     default: .summary
     }
     @State private var renaming = false
+    @State private var exporting = false
+    @State private var downloading = false
+    @State private var downloadFailed = false
+    @Environment(BackupStore.self) private var backup
     @State private var newName = ""
 
     var body: some View {
@@ -52,6 +56,16 @@ struct RecordingDetailView: View {
                     .font(.outfit(14, relativeTo: .footnote))
                     .foregroundStyle(Brand.inkMuted)
                 PlayerBar(player: player, marks: r.marksMs.map { Double($0) / 1000 })
+                if downloading {
+                    Label(tr("downloadingAudio"), systemImage: "icloud.and.arrow.down")
+                        .font(.footnote)
+                        .foregroundStyle(Brand.inkMuted)
+                } else if downloadFailed {
+                    Button(tr("audioDownloadFailed"), systemImage: "exclamationmark.icloud") {
+                        Task { await loadAudio(r) }
+                    }
+                    .font(.footnote)
+                }
                 aiState(r)
                 if r.summary != nil || r.hasTranscript {
                     Picker("", selection: $page) {
@@ -94,8 +108,9 @@ struct RecordingDetailView: View {
                 Button(tr(r.starred ? "unstar" : "star"), systemImage: r.starred ? "star.fill" : "star") {
                     store.toggleStar(r.id)
                 }
-                ShareLink(item: shareText(r)) {
-                    Label(tr("share"), systemImage: "square.and.arrow.up")
+                Button(tr("exportShare"), systemImage: "square.and.arrow.up") {
+                    player.pause()
+                    exporting = true
                 }
                 Menu(tr("recordingActions"), systemImage: "ellipsis") {
                     Button(tr("deleteRecording"), systemImage: "trash", role: .destructive) {
@@ -111,9 +126,11 @@ struct RecordingDetailView: View {
             Button(tr("cancel"), role: .cancel) {}
             Button(tr("rename")) { store.rename(r.id, to: newName) }
         }
-        .onAppear {
-            if let url = store.audioURL(r) { player.load(url) }
+        .sheet(isPresented: $exporting) {
+            ExportSheet(recording: r, audio: store.audioURL(r))
+                .environment(\.layoutDirection, Localizer.shared.layoutDirection)
         }
+        .task(id: r.id) { await loadAudio(r) }
     }
 
     @ViewBuilder
@@ -143,16 +160,22 @@ struct RecordingDetailView: View {
         }
     }
 
-    private func shareText(_ r: Recording) -> String {
-        guard let s = r.summary else { return r.transcript ?? r.displayName }
-        var lines = [s.title, "", s.overview]
-        if !s.keyPoints.isEmpty {
-            lines += ["", tr("keyPoints")] + s.keyPoints.map { "• \($0)" }
+    /// Loads the audio into the player, first downloading it from the
+    /// cloud backup when only the backup has it.
+    private func loadAudio(_ r: Recording) async {
+        if let url = store.audioURL(r) {
+            player.load(url)
+            return
         }
-        if !s.actionItems.isEmpty {
-            lines += ["", tr("actionItems")] + s.actionItems.map { "☐ \($0.text)" }
+        guard r.audioInCloud else { return }
+        downloading = true
+        downloadFailed = false
+        defer { downloading = false }
+        do {
+            if let url = try await backup.ensureAudio(r.id) { player.load(url) }
+        } catch {
+            downloadFailed = true
         }
-        return lines.joined(separator: "\n")
     }
 }
 

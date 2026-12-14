@@ -7,6 +7,8 @@ struct SettingsView: View {
     @Environment(RecordingStore.self) private var store
     @Environment(Localizer.self) private var localizer
     @Environment(TodoStore.self) private var todos
+    @Environment(BackupStore.self) private var backup
+    @Environment(AppLock.self) private var lock
     @State private var editingName = false
     @State private var name = ""
     @State private var confirmSignOut = false
@@ -81,6 +83,36 @@ struct SettingsView: View {
                     if on { Task { await todos.requestPermission() } }
                 }
 
+                if auth.isSignedIn {
+                    Section {
+                        Button {
+                            if backup.status == .failed { Task { await backup.sync(pull: true) } }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: backupIcon)
+                                    .foregroundStyle(backup.status == .failed ? Brand.recordDot : Brand.brand)
+                                    .frame(width: 24)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(tr("cloudBackup")).foregroundStyle(Brand.ink)
+                                    Text(backupText).font(.footnote).foregroundStyle(Brand.inkMuted)
+                                }
+                                Spacer()
+                                if backup.status == .syncing { ProgressView() }
+                            }
+                        }
+                        .disabled(backup.status != .failed)
+                    }
+                }
+
+                Section(tr("sectionSecurity")) {
+                    Toggle(isOn: Binding(get: { settings.appLock }, set: { on in Task { await lock.setEnabled(on) } })) {
+                        VStack(alignment: .leading) {
+                            Text(tr("appLock"))
+                            Text(tr("appLockDetail")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                        }
+                    }
+                }
+
                 Section(tr("sectionLanguage")) {
                     Picker(tr("appLanguage"), selection: $localizer.choice) {
                         Text(tr("phoneLanguage")).tag(String?.none)
@@ -146,6 +178,24 @@ struct SettingsView: View {
         }
     }
 
+    private var backupIcon: String {
+        switch backup.status {
+        case .failed, .notInPlan, .off: "icloud.slash"
+        case .syncing: "icloud.and.arrow.up"
+        case .synced: "checkmark.icloud"
+        }
+    }
+
+    private var backupText: String {
+        switch backup.status {
+        case .off: tr("backupOff")
+        case .syncing: tr("backupSyncing")
+        case .synced: tr(backup.level == "text" ? "backupTextOnly" : "backupSynced")
+        case .failed: tr("backupFailed")
+        case .notInPlan: tr("limitBackup")
+        }
+    }
+
     /// The morning summary's time today, for the picker.
     private var morningTime: Date {
         Calendar.current.date(byAdding: .minute, value: settings.morningSummaryMinutes, to: Calendar.current.startOfDay(for: Date()))!
@@ -168,6 +218,7 @@ struct SettingsView: View {
             try await api.deleteAccount()
             try await auth.deleteAccount()
             store.deleteAll()
+            backup.reset()
         } catch {
             deleteError = (error as? APIError)?.message ?? (error as? AuthError)?.message ?? tr("somethingWentWrong")
         }
