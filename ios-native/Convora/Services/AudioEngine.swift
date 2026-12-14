@@ -3,6 +3,7 @@ import Observation
 
 /// Records the microphone to AAC (.m4a), with pause, a live level and
 /// marked moments.
+@MainActor
 @Observable
 final class Recorder: NSObject, AVAudioRecorderDelegate {
     enum State: Equatable { case idle, recording, paused }
@@ -115,6 +116,7 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
 }
 
 /// Plays a recording, with its position for the transcript and marks.
+@MainActor
 @Observable
 final class Player: NSObject, AVAudioPlayerDelegate {
     private(set) var isPlaying = false

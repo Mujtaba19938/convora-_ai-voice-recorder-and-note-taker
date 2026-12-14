@@ -13,7 +13,7 @@ enum APIError: Error, Equatable {
     /// The server answered with an error.
     case server(String)
 
-    var message: String {
+    @MainActor var message: String {
         switch self {
         case .signedOut: tr("authUnknown", ["detail": ""])
         case .planLimit: tr("limitTranscriptions")

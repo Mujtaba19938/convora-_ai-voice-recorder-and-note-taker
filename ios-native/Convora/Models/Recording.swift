@@ -48,9 +48,11 @@ struct ActionItem: Codable, Hashable, Sendable {
             return
         }
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        text = try c.decode(String.self, forKey: .text)
-        due = try c.decodeIfPresent(String.self, forKey: .due)
-        done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        self.init(
+            text: try c.decode(String.self, forKey: .text),
+            due: try c.decodeIfPresent(String.self, forKey: .due),
+            done: try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        )
         remindAtMs = try c.decodeIfPresent(Int.self, forKey: .remindAtMs)
         reminderOff = try c.decodeIfPresent(Bool.self, forKey: .reminderOff) ?? false
         repeatRule = try c.decodeIfPresent(String.self, forKey: .repeatRule)
