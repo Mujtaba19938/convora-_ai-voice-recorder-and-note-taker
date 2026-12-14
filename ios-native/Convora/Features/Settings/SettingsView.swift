@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// Account, AI, language and legal settings.
+struct SettingsView: View {
+    @Environment(AuthService.self) private var auth
+    @Environment(AppSettings.self) private var settings
+    @Environment(RecordingStore.self) private var store
+    @Environment(Localizer.self) private var localizer
+    @State private var editingName = false
+    @State private var name = ""
+    @State private var confirmSignOut = false
+    @State private var confirmDelete = false
+    @State private var deleteError: String?
+
+    var body: some View {
+        @Bindable var settings = settings
+        @Bindable var localizer = localizer
+        NavigationStack {
+            Form {
+                Section(tr("profile")) {
+                    if let user = auth.user {
+                        LabeledContent(tr("signedInAs"), value: user.email)
+                    }
+                    Button {
+                        name = auth.user?.name ?? ""
+                        editingName = true
+                    } label: {
+                        LabeledContent(tr("yourName"), value: auth.user?.name ?? tr("notSet"))
+                    }
+                    .foregroundStyle(Brand.ink)
+                }
+
+                Section {
+                    Toggle(isOn: $settings.autoProcess) {
+                        VStack(alignment: .leading) {
+                            Text(tr("autoProcess"))
+                            Text(tr("autoProcessBody")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                        }
+                    }
+                    Picker(tr("summaryStyle"), selection: $settings.summaryStyle) {
+                        ForEach(AppSettings.summaryStyles, id: \.self) { style in
+                            Text(tr("style" + style.prefix(1).uppercased() + style.dropFirst())).tag(style)
+                        }
+                    }
+                } header: {
+                    Text("AI")
+                } footer: {
+                    Text(tr("privacyTitle"))
+                }
+
+                Section(tr("sectionLanguage")) {
+                    Picker(tr("appLanguage"), selection: $localizer.choice) {
+                        Text(tr("phoneLanguage")).tag(String?.none)
+                        Text("English").tag(String?.some("en"))
+                        Text("اردو").tag(String?.some("ur"))
+                        Text("العربية").tag(String?.some("ar"))
+                    }
+                    Picker(tr("spokenLanguage"), selection: $settings.spokenLanguage) {
+                        Text(tr("detectAutomatically")).tag(String?.none)
+                        ForEach(AppSettings.spokenLanguages, id: \.code) { lang in
+                            Text(lang.name).tag(String?.some(lang.code))
+                        }
+                    }
+                }
+
+                Section(tr("sectionAbout")) {
+                    Link(tr("privacyPolicy"), destination: LegalLine.privacy)
+                    Link(tr("termsOfUse"), destination: LegalLine.terms)
+                    LabeledContent(tr("version", ["version": Bundle.main.appVersion]), value: "")
+                }
+
+                if auth.isSignedIn {
+                    Section {
+                        Button(tr("signOut")) { confirmSignOut = true }
+                        Button(tr("deleteAccount"), role: .destructive) { confirmDelete = true }
+                    } footer: {
+                        if let deleteError { Text(deleteError).foregroundStyle(Brand.recordDot) }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Brand.homeGradient.ignoresSafeArea())
+            .navigationTitle(tr("tabSettings"))
+            .alert(tr("yourName"), isPresented: $editingName) {
+                TextField(tr("nameField"), text: $name)
+                Button(tr("cancel"), role: .cancel) {}
+                Button(tr("save")) { Task { try? await auth.setName(name) } }
+            } message: {
+                Text(tr("nameHint"))
+            }
+            .alert(tr("signOutTitle"), isPresented: $confirmSignOut) {
+                Button(tr("cancel"), role: .cancel) {}
+                Button(tr("signOut")) { auth.signOut() }
+            } message: {
+                Text(tr("signOutBody"))
+            }
+            .alert(tr("deleteAccountTitle"), isPresented: $confirmDelete) {
+                Button(tr("cancel"), role: .cancel) {}
+                Button(tr("deleteAccount"), role: .destructive) { Task { await deleteAccount() } }
+            } message: {
+                Text(tr("deleteAccountSubtitle"))
+            }
+        }
+    }
+
+    private func deleteAccount() async {
+        deleteError = nil
+        do {
+            let api = ConvoraAPI(token: { await auth.token() })
+            try await api.deleteAccount()
+            try await auth.deleteAccount()
+            store.deleteAll()
+        } catch {
+            deleteError = (error as? APIError)?.message ?? (error as? AuthError)?.message ?? tr("somethingWentWrong")
+        }
+    }
+}
+
+extension Bundle {
+    var appVersion: String {
+        infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    }
+}

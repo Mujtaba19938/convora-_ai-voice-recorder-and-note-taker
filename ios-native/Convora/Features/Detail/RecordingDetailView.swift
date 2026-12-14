@@ -1,0 +1,276 @@
+import SwiftUI
+
+/// One recording: the player, then its summary or transcript.
+struct RecordingDetailView: View {
+    enum Page: Hashable { case summary, transcript }
+
+    let id: String
+    @Environment(RecordingStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var player = Player()
+    @State private var page = Page.summary
+    @State private var renaming = false
+    @State private var newName = ""
+
+    var body: some View {
+        Group {
+            if let r = store.byId(id) {
+                content(r)
+            } else {
+                ContentUnavailableView(tr("recordingDeleted"), systemImage: "trash")
+            }
+        }
+        .background(Brand.homeGradient.ignoresSafeArea())
+        .onDisappear { player.stop() }
+    }
+
+    private func content(_ r: Recording) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Button {
+                    newName = r.displayName
+                    renaming = true
+                } label: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(r.displayName)
+                            .font(.outfit(28, relativeTo: .title))
+                            .foregroundStyle(Brand.headline)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "pencil").foregroundStyle(Brand.inkMuted)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(tr("renameRecording"))
+                Text("\(r.createdAt.formatted(date: .complete, time: .shortened)) · \(clockText(r.duration))")
+                    .font(.outfit(14, relativeTo: .footnote))
+                    .foregroundStyle(Brand.inkMuted)
+                PlayerBar(player: player, marks: r.marksMs.map { Double($0) / 1000 })
+                aiState(r)
+                if r.summary != nil || r.hasTranscript {
+                    Picker("", selection: $page) {
+                        Text(tr("summary")).tag(Page.summary)
+                        Text(tr("transcript")).tag(Page.transcript)
+                    }
+                    .pickerStyle(.segmented)
+                    if page == .summary, let summary = r.summary {
+                        SummaryCard(summary: summary) { index in
+                            store.update(r.id) { $0.summary?.actionItems[index].done.toggle() }
+                        }
+                    } else if page == .transcript || r.summary == nil {
+                        TranscriptCard(recording: r, player: player)
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button(tr(r.starred ? "unstar" : "star"), systemImage: r.starred ? "star.fill" : "star") {
+                    store.toggleStar(r.id)
+                }
+                ShareLink(item: shareText(r)) {
+                    Label(tr("share"), systemImage: "square.and.arrow.up")
+                }
+                Menu(tr("recordingActions"), systemImage: "ellipsis") {
+                    Button(tr("deleteRecording"), systemImage: "trash", role: .destructive) {
+                        player.stop()
+                        store.delete(r.id)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .alert(tr("renameRecording"), isPresented: $renaming) {
+            TextField(tr("recordingName"), text: $newName)
+            Button(tr("cancel"), role: .cancel) {}
+            Button(tr("rename")) { store.rename(r.id, to: newName) }
+        }
+        .onAppear {
+            if let url = store.audioURL(r) { player.load(url) }
+        }
+    }
+
+    @ViewBuilder
+    private func aiState(_ r: Recording) -> some View {
+        switch r.aiStatus {
+        case .transcribing, .rewriting, .summarizing:
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(tr(r.aiStatus == .summarizing ? "writingSummary" : "transcribingRecording"))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        case .failed:
+            VStack(alignment: .leading, spacing: 10) {
+                Text(r.aiError ?? tr("errAiFailed")).foregroundStyle(Brand.recordDot)
+                Button(tr("transcribeAgain")) { store.process(r.id) }
+                    .buttonStyle(.glassProminent)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        case .none where r.summary == nil:
+            Button(tr("transcribeAndSummarize"), systemImage: "sparkles") { store.process(r.id) }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func shareText(_ r: Recording) -> String {
+        guard let s = r.summary else { return r.transcript ?? r.displayName }
+        var lines = [s.title, "", s.overview]
+        if !s.keyPoints.isEmpty {
+            lines += ["", tr("keyPoints")] + s.keyPoints.map { "• \($0)" }
+        }
+        if !s.actionItems.isEmpty {
+            lines += ["", tr("actionItems")] + s.actionItems.map { "☐ \($0.text)" }
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Play/pause, the position, and the marked moments.
+struct PlayerBar: View {
+    let player: Player
+    let marks: [TimeInterval]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Button {
+                    player.toggle()
+                } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title2)
+                        .frame(width: 52, height: 52)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(tr(player.isPlaying ? "pause" : "play"))
+                VStack(spacing: 4) {
+                    Slider(
+                        value: Binding(get: { player.position }, set: { player.seek(to: $0) }),
+                        in: 0...max(player.duration, 0.1)
+                    )
+                    HStack {
+                        Text(clockText(player.position))
+                        Spacer()
+                        Text(clockText(player.duration))
+                    }
+                    .font(.outfit(12, relativeTo: .caption).monospacedDigit())
+                    .foregroundStyle(Brand.inkMuted)
+                }
+            }
+            if !marks.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(marks, id: \.self) { mark in
+                            Button {
+                                player.play(from: mark)
+                            } label: {
+                                Label(clockText(mark), systemImage: "flag.fill")
+                                    .font(.outfit(13, .medium, relativeTo: .caption))
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel(tr("playFromMark", ["time": clockText(mark)]))
+                        }
+                    }
+                }
+            }
+        }
+        .card()
+    }
+}
+
+/// Overview, key points and the to-dos, which can be ticked off.
+struct SummaryCard: View {
+    let summary: AiSummary
+    var toggle: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(summary.overview).font(.outfit(17, relativeTo: .body))
+            if !summary.keyPoints.isEmpty {
+                Text(tr("keyPoints")).font(.outfit(17, .semibold, relativeTo: .headline))
+                ForEach(summary.keyPoints, id: \.self) { point in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•")
+                        Text(point)
+                    }
+                    .font(.outfit(16, relativeTo: .body))
+                }
+            }
+            if !summary.actionItems.isEmpty {
+                Text(tr("actionItems")).font(.outfit(17, .semibold, relativeTo: .headline))
+                ForEach(Array(summary.actionItems.enumerated()), id: \.offset) { index, item in
+                    Button {
+                        toggle(index)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(Brand.brand)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.text)
+                                    .strikethrough(item.done)
+                                    .foregroundStyle(item.done ? Brand.inkMuted : Brand.ink)
+                                if let due = item.due {
+                                    Text(due).font(.caption).foregroundStyle(Brand.inkMuted)
+                                }
+                            }
+                        }
+                        .font(.outfit(16, relativeTo: .body))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.text)
+                    .accessibilityValue(tr(item.done ? "markNotDone" : "markDone"))
+                }
+            }
+            Label(tr("aiLabel"), systemImage: "sparkles")
+                .font(.outfit(12, relativeTo: .caption))
+                .foregroundStyle(Brand.inkMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+}
+
+/// The transcript; with timed segments, tap a line to play from there.
+struct TranscriptCard: View {
+    let recording: Recording
+    let player: Player
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if recording.segments.isEmpty {
+                Text(recording.transcript ?? "").font(.outfit(16, relativeTo: .body))
+            } else {
+                ForEach(recording.segments, id: \.self) { s in
+                    let start = Double(s.startMs) / 1000
+                    let end = Double(s.endMs) / 1000
+                    let current = player.isPlaying && player.position >= start && player.position < end
+                    Button {
+                        player.play(from: start)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(clockText(start))
+                                .font(.outfit(12, relativeTo: .caption).monospacedDigit())
+                                .foregroundStyle(Brand.inkMuted)
+                            Text(s.text)
+                                .font(.outfit(16, relativeTo: .body))
+                                .foregroundStyle(Brand.ink)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .padding(6)
+                        .background(current ? Brand.brandTint : .clear, in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
+        .card()
+    }
+}

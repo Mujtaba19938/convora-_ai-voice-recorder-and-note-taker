@@ -1,0 +1,98 @@
+import SwiftUI
+
+@main
+struct ConvoraApp: App {
+    @State private var auth: AuthService
+    @State private var settings: AppSettings
+    @State private var store: RecordingStore
+    @State private var localizer = Localizer.shared
+
+    /// `-demo` (UI tests, screenshots): sample recordings, no account, and
+    /// AI answers made up on the phone instead of the server's.
+    private let demo = ProcessInfo.processInfo.arguments.contains("-demo")
+
+    init() {
+        AppFonts.register()
+        let demo = ProcessInfo.processInfo.arguments.contains("-demo")
+        let auth = AuthService()
+        let settings = AppSettings(defaults: demo ? UserDefaults(suiteName: "demo") ?? .standard : .standard)
+        let api = ConvoraAPI(token: { await auth.token() })
+        let store = RecordingStore(
+            folder: demo ? DemoData.folder() : nil,
+            ai: demo ? DemoAI() : api,
+            settings: settings
+        )
+        if demo { DemoData.seed(store) }
+        _auth = State(initialValue: auth)
+        _settings = State(initialValue: settings)
+        _store = State(initialValue: store)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView(demo: demo)
+                .environment(auth)
+                .environment(settings)
+                .environment(store)
+                .environment(localizer)
+                .environment(\.layoutDirection, localizer.isRightToLeft ? .rightToLeft : .leftToRight)
+                .environment(\.locale, localizer.locale)
+                .tint(Brand.brand)
+        }
+    }
+}
+
+/// Sign-in first, then the app.
+struct RootView: View {
+    @Environment(AuthService.self) private var auth
+    let demo: Bool
+
+    var body: some View {
+        if auth.isSignedIn || demo {
+            MainTabs()
+        } else {
+            WelcomeView()
+        }
+    }
+}
+
+/// The five sections, in the system tab bar: Liquid Glass on iOS 26.
+struct MainTabs: View {
+    var body: some View {
+        TabView {
+            Tab(tr("tabRecord"), systemImage: "record.circle") {
+                HomeView()
+            }
+            Tab(tr("tabHistory"), systemImage: "clock.arrow.circlepath") {
+                HistoryView()
+            }
+            Tab(tr("tabCalendar"), systemImage: "calendar") {
+                ComingSoonView(title: tr("tabCalendar"), systemImage: "calendar")
+            }
+            Tab(tr("tabAi"), systemImage: "sparkles") {
+                ComingSoonView(title: tr("tabAi"), systemImage: "sparkles")
+            }
+            Tab(tr("tabSettings"), systemImage: "gearshape") {
+                SettingsView()
+            }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+    }
+}
+
+/// A section the native app doesn't have yet (stage 2 and 3).
+struct ComingSoonView: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        NavigationStack {
+            ContentUnavailableView {
+                Label(title, systemImage: systemImage)
+            } description: {
+                Text("Coming in the next stage of the native iPhone app.")
+            }
+            .navigationTitle(title)
+        }
+    }
+}

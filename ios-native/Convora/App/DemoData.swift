@@ -1,0 +1,79 @@
+import Foundation
+
+/// Sample recordings for screenshots and UI tests (`-demo`). Nothing here
+/// reaches the server.
+enum DemoData {
+    /// A fresh folder each launch, so every demo run looks the same.
+    static func folder() -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "ConvoraDemo")
+        try? FileManager.default.removeItem(at: url)
+        return url
+    }
+
+    static func seed(_ store: RecordingStore) {
+        let now = Date()
+        var sync = Recording(
+            id: "sync", name: "Weekly team sync", durationMs: 1_934_000,
+            createdAt: now.addingTimeInterval(-3 * 3600)
+        )
+        sync.starred = true
+        sync.folder = "Work"
+        sync.aiStatus = .done
+        sync.marksMs = [125_000, 860_000]
+        sync.transcript = "Let's start with the launch. The iPhone build is ready for testing. I'll send it to the beta group tomorrow. The pricing page needs the new plans before Friday."
+        sync.segments = [
+            TranscriptSegment(startMs: 0, endMs: 6_000, text: "Let's start with the launch."),
+            TranscriptSegment(startMs: 6_000, endMs: 12_000, text: "The iPhone build is ready for testing."),
+            TranscriptSegment(startMs: 12_000, endMs: 18_000, text: "I'll send it to the beta group tomorrow."),
+            TranscriptSegment(startMs: 18_000, endMs: 26_000, text: "The pricing page needs the new plans before Friday."),
+        ]
+        sync.summary = AiSummary(
+            title: "Weekly team sync",
+            overview: "The team agreed to start iPhone beta testing this week and to update the pricing page before Friday's launch.",
+            keyPoints: [
+                "The iPhone build is ready for beta testing",
+                "The pricing page needs the new plans",
+                "Launch stays on Friday",
+            ],
+            actionItems: [
+                ActionItem(text: "Send the iPhone build to the beta group"),
+                ActionItem(text: "Update the pricing page", done: true),
+            ]
+        )
+
+        var lecture = Recording(
+            id: "lecture", name: "Biology lecture: cell division", durationMs: 2_882_000,
+            createdAt: now.addingTimeInterval(-26 * 3600)
+        )
+        lecture.folder = "Study"
+        lecture.aiStatus = .done
+        lecture.transcript = "Today we look at mitosis and meiosis, and why cells divide in two different ways."
+        lecture.summary = AiSummary(
+            title: "Cell division: mitosis and meiosis",
+            overview: "Mitosis makes two identical cells for growth and repair; meiosis makes four different cells for reproduction.",
+            keyPoints: ["Mitosis: one division, two identical cells", "Meiosis: two divisions, four varied cells"],
+            actionItems: [ActionItem(text: "Read chapter 12 before Thursday")]
+        )
+
+        var idea = Recording(
+            id: "idea", name: "Voice note: app ideas", durationMs: 160_000,
+            createdAt: now.addingTimeInterval(-3 * 24 * 3600)
+        )
+        idea.aiStatus = .summarizing
+
+        store.restore([sync, lecture, idea])
+    }
+}
+
+/// Answers made up on the phone, for the demo.
+struct DemoAI: AIProcessing {
+    func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment]) {
+        try await Task.sleep(for: .seconds(1))
+        return ("This is a demo transcript.", [])
+    }
+
+    func summarize(transcript: String, name: String?, recordedAt: Date, style: String) async throws -> AiSummary {
+        try await Task.sleep(for: .seconds(1))
+        return AiSummary(title: "Demo recording", overview: "A short demo summary.")
+    }
+}
