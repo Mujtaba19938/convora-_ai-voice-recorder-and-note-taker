@@ -37,6 +37,10 @@ struct HomeView: View {
             .fullScreenCover(isPresented: $recording) {
                 RecorderView()
             }
+            .task {
+                // `-startRecorder YES` opens the recorder, for screenshots.
+                if UserDefaults.standard.bool(forKey: "startRecorder") { recording = true }
+            }
         }
     }
 

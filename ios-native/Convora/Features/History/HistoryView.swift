@@ -10,6 +10,8 @@ struct HistoryView: View {
 
     @Environment(RecordingStore.self) private var store
     @State private var query = ""
+    /// `-startDetail <id>` opens a recording, for screenshots.
+    @State private var path: [String] = UserDefaults.standard.string(forKey: "startDetail").map { [$0] } ?? []
     @State private var filter = Filter.all
     @State private var renaming: Recording?
     @State private var newName = ""
@@ -26,7 +28,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if !store.recordings.isEmpty {
                     filters
@@ -168,7 +170,7 @@ struct RecordingRow: View {
                         Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
                     }
                 }
-                Text("\(recording.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(clockText(recording.duration))")
+                Text("\(recording.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Localizer.shared.locale))) · \(clockText(recording.duration))")
                     .font(.outfit(13, relativeTo: .caption))
                     .foregroundStyle(Brand.inkMuted)
                 AiStatusLabel(recording: recording)

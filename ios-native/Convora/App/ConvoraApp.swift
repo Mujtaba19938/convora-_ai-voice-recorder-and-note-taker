@@ -58,21 +58,25 @@ struct RootView: View {
 
 /// The five sections, in the system tab bar: Liquid Glass on iOS 26.
 struct MainTabs: View {
+    /// The tab to open on; `-startTab history` (a launch argument) for
+    /// screenshots.
+    @State private var tab = UserDefaults.standard.string(forKey: "startTab") ?? "record"
+
     var body: some View {
-        TabView {
-            Tab(tr("tabRecord"), systemImage: "record.circle") {
+        TabView(selection: $tab) {
+            Tab(tr("tabRecord"), systemImage: "record.circle", value: "record") {
                 HomeView()
             }
-            Tab(tr("tabHistory"), systemImage: "clock.arrow.circlepath") {
+            Tab(tr("tabHistory"), systemImage: "clock.arrow.circlepath", value: "history") {
                 HistoryView()
             }
-            Tab(tr("tabCalendar"), systemImage: "calendar") {
+            Tab(tr("tabCalendar"), systemImage: "calendar", value: "calendar") {
                 ComingSoonView(title: tr("tabCalendar"), systemImage: "calendar")
             }
-            Tab(tr("tabAi"), systemImage: "sparkles") {
+            Tab(tr("tabAi"), systemImage: "sparkles", value: "ai") {
                 ComingSoonView(title: tr("tabAi"), systemImage: "sparkles")
             }
-            Tab(tr("tabSettings"), systemImage: "gearshape") {
+            Tab(tr("tabSettings"), systemImage: "gearshape", value: "settings") {
                 SettingsView()
             }
         }

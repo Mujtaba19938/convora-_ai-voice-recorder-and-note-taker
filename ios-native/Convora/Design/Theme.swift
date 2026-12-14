@@ -4,7 +4,7 @@ import UIKit
 
 extension UIColor {
     /// A colour from 0xRRGGBB.
-    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+    nonisolated convenience init(hex: UInt32, alpha: CGFloat = 1) {
         self.init(
             red: CGFloat((hex >> 16) & 0xFF) / 255,
             green: CGFloat((hex >> 8) & 0xFF) / 255,
@@ -15,9 +15,10 @@ extension UIColor {
 }
 
 extension Color {
-    /// One colour in light mode and another in dark mode.
-    static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(UIColor { traits in
+    /// One colour in light mode and another in dark mode. SwiftUI may
+    /// resolve it off the main thread, so nothing here is tied to it.
+    nonisolated static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { @Sendable traits in
             UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
         })
     }

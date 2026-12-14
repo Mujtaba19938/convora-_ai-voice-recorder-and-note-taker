@@ -41,7 +41,7 @@ struct RecordingDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(tr("renameRecording"))
-                Text("\(r.createdAt.formatted(date: .complete, time: .shortened)) · \(clockText(r.duration))")
+                Text("\(r.createdAt.formatted(Date.FormatStyle(date: .complete, time: .shortened).locale(Localizer.shared.locale))) · \(clockText(r.duration))")
                     .font(.outfit(14, relativeTo: .footnote))
                     .foregroundStyle(Brand.inkMuted)
                 PlayerBar(player: player, marks: r.marksMs.map { Double($0) / 1000 })
