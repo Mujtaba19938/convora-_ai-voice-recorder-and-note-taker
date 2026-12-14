@@ -130,7 +130,15 @@ struct RecordingDetailView: View {
             ExportSheet(recording: r, audio: store.audioURL(r))
                 .environment(\.layoutDirection, Localizer.shared.layoutDirection)
         }
-        .task(id: r.id) { await loadAudio(r) }
+        .task(id: r.id) {
+            // `-startExport YES` opens Export, for screenshots.
+            if UserDefaults.standard.bool(forKey: "startExport") {
+                // After the push has settled, or the sheet gets stuck.
+                try? await Task.sleep(for: .seconds(1))
+                exporting = true
+            }
+            await loadAudio(r)
+        }
     }
 
     @ViewBuilder
@@ -264,8 +272,10 @@ struct SummaryCard: View {
                                 Text(item.text)
                                     .strikethrough(item.done)
                                     .foregroundStyle(item.done ? Brand.inkMuted : Brand.ink)
-                                if let due = item.due {
-                                    Text(due).font(.caption).foregroundStyle(Brand.inkMuted)
+                                if let due = item.dueDate {
+                                    Label(TodoRow.dueText(due, hasTime: item.dueHasTime), systemImage: "calendar")
+                                        .font(.caption)
+                                        .foregroundStyle(Brand.inkMuted)
                                 }
                             }
                         }

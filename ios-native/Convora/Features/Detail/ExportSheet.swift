@@ -70,7 +70,7 @@ struct ExportSheet: View {
                     .ignoresSafeArea()
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 
     private func export() {

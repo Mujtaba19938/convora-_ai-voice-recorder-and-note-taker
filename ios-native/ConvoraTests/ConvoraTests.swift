@@ -553,6 +553,17 @@ struct Stage4Tests {
         #expect(!Exporter.isRightToLeft("Meeting آج"))
         #expect(Exporter.fileName("a/b: c?   d", .word) == "a b c d.docx")
         #expect(Exporter.fileName("  ", .pdf) == "Convora.pdf")
+        // Samples to look at, in the simulator's temporary folder.
+        do {
+            let folder = FileManager.default.temporaryDirectory.appending(path: "convora-export-samples").path
+            try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+            let (store, _) = try makeStore()
+            var sample = ExportDocument(try summarized(store), content: .both, subtitle: "December 8, 2025 at 3:40 PM · 01:01")
+            sample.blocks += [.heading("اردو"), .paragraph("ہم جمعہ کو بیٹا جاری کریں گے، پھر لانچ کی پوسٹ۔"), .todo("ریلیز نوٹس لکھیں", done: false)]
+            for format in ExportFormat.allCases {
+                try Exporter.data(sample, format).write(to: URL(fileURLWithPath: folder).appending(path: "sample.\(format.fileExtension)"))
+            }
+        }
     }
 
     @Test func backupSendsChangesAndAudioOnce() async throws {
@@ -620,9 +631,12 @@ struct Stage4Tests {
 
     @Test func anotherAccountsRecordingsLeaveThePhone() async throws {
         let (store, _) = try makeStore()
-        let backup = BackupStore(store: store, cloud: FakeCloud())
+        let cloud = FakeCloud()
+        let backup = BackupStore(store: store, cloud: cloud)
         _ = try summarized(store)
         await backup.signedIn(as: "u1")
+        // The second account's backup is its own, and empty.
+        cloud.items = [:]
         await backup.signedIn(as: "u2")
         #expect(store.recordings.isEmpty)
     }

@@ -13,8 +13,13 @@ From Terminal:
 
 ```sh
 xcodebuild -project Convora.xcodeproj -scheme Convora \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= test
 ```
+
+The signing settings sign the simulator build ad hoc, so the App Group the
+widget reads from works without a developer account. On a real iPhone,
+Xcode signs with your team instead (stage 5).
 
 Launch with the `-demo` argument for sample recordings, no account, and
 made-up AI answers (for screenshots).
@@ -30,15 +35,20 @@ made-up AI answers (for screenshots).
   Firebase email accounts through its REST API), the library
   (`RecordingStore`), and the recorder and player.
 - `Convora/Features`: the screens.
+- `ConvoraWidget`: the home-screen, Lock Screen and Control Center widgets.
+- `Shared`: code in both the app and the widget: the widget's data, which
+  the app writes into the `group.com.convora.convora` App Group, and the
+  "start recording" intent.
+- `Support`: the Info.plist additions (the `convora://` links, opening audio
+  files from other apps) and the App Group entitlements.
 - `Convora/Resources/Strings`: copies of `lib/l10n/app_*.arb`. After changing
   the app's texts, copy them again:
   `for l in en ur ar; do cp lib/l10n/app_$l.arb ios-native/Convora/Resources/Strings/strings_$l.json; done`
 
 ## Stages
 
-1. Sign-in, recorder, transcripts and summaries, History, details, Settings
-   (this stage).
+1. Sign-in, recorder, transcripts and summaries, History, details, Settings.
 2. AI chat and note styles.
 3. To-dos, reminders and the calendar.
-4. Widget, sharing audio in, export, Face ID lock, backup.
+4. Widget, sharing audio in, export, Face ID lock, backup (done).
 5. App Store (needs an Apple Developer account).
