@@ -60,6 +60,10 @@ struct StyledNote: Codable, Hashable, Sendable {
     var sections: [NoteSection] = []
     var flashcards: [Flashcard] = []
 
+    enum CodingKeys: String, CodingKey {
+        case title, sections, flashcards
+    }
+
     init(title: String, sections: [NoteSection] = [], flashcards: [Flashcard] = []) {
         self.title = title
         self.sections = sections

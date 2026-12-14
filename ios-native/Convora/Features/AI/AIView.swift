@@ -16,6 +16,7 @@ struct AIView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        if canAsk { scopeMenu }
                         if chat.messages.isEmpty {
                             EmptyChat(canAsk: canAsk, focused: scope != nil) { chat.send($0) }
                         }
@@ -48,8 +49,13 @@ struct AIView: View {
             .background(Brand.homeGradient.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { inputBar }
             .navigationTitle(tr("tabAi"))
+            .task {
+                // `-startQuestion "…"` asks it straight away, for screenshots.
+                if chat.messages.isEmpty, let q = UserDefaults.standard.string(forKey: "startQuestion") {
+                    chat.send(q)
+                }
+            }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { scopeMenu }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(tr("newChat"), systemImage: "square.and.pencil") { chat.newChat() }
                         .disabled(chat.messages.isEmpty)
@@ -67,10 +73,17 @@ struct AIView: View {
                 Button(r.displayName) { chat.focus(on: r.id) }
             }
         } label: {
-            Label(scope?.displayName ?? tr("allRecordings"), systemImage: scope == nil ? "tray.full" : "waveform")
-                .labelStyle(.titleAndIcon)
-                .lineLimit(1)
-                .frame(maxWidth: 220)
+            HStack(spacing: 6) {
+                Image(systemName: scope == nil ? "tray.full" : "waveform")
+                Text("\(tr("askAbout")): \(scope?.displayName ?? tr("allRecordings"))")
+                    .lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption)
+            }
+            .font(.outfit(14, .medium, relativeTo: .subheadline))
+            .foregroundStyle(scope == nil ? Brand.ink : .white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(scope == nil ? Brand.surfaceCard : Brand.brand, in: .capsule)
         }
         .accessibilityLabel(tr("chooseScope"))
         .disabled(!canAsk)

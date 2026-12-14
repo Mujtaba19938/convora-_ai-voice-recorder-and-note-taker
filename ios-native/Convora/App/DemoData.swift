@@ -61,6 +61,21 @@ enum DemoData {
         )
         idea.aiStatus = .summarizing
 
+        sync.setNote(StyledNote(
+            title: "Weekly team sync: minutes",
+            sections: [
+                NoteSection(heading: "Attendees", text: "Sara, Ali, Maya"),
+                NoteSection(heading: "Decisions", bullets: [
+                    "Start iPhone beta testing this week",
+                    "Launch stays on Friday",
+                ]),
+                NoteSection(heading: "Action items", bullets: [
+                    "Ali: send the build to the beta group (tomorrow)",
+                    "Sara: update the pricing page (before Friday)",
+                ]),
+            ]
+        ), for: .minutes)
+
         store.restore([sync, lecture, idea])
     }
 }

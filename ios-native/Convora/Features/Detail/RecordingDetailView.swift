@@ -10,7 +10,12 @@ struct RecordingDetailView: View {
     @Environment(ChatStore.self) private var chat
     @Environment(AppRouter.self) private var router
     @State private var player = Player()
-    @State private var page = Page.summary
+    /// `-startPage notes` opens on Notes, for screenshots.
+    @State private var page: Page = switch UserDefaults.standard.string(forKey: "startPage") {
+    case "notes": .notes
+    case "transcript": .transcript
+    default: .summary
+    }
     @State private var renaming = false
     @State private var newName = ""
 
