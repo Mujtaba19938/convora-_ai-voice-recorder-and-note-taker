@@ -48,14 +48,17 @@ struct HomeView: View {
             .background(Brand.homeGradient.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showTodos) {
-                TodosView()
+                // Sheets don't inherit the app's direction: set it again.
+                TodosView().environment(\.layoutDirection, Localizer.shared.layoutDirection)
             }
             .fullScreenCover(isPresented: $recording) {
-                RecorderView()
+                RecorderView().environment(\.layoutDirection, Localizer.shared.layoutDirection)
             }
             .task {
                 // `-startRecorder YES` opens the recorder, for screenshots.
                 if UserDefaults.standard.bool(forKey: "startRecorder") { recording = true }
+                // `-startTodos YES` opens the to-dos, for screenshots.
+                if UserDefaults.standard.bool(forKey: "startTodos") { showTodos = true }
             }
         }
     }

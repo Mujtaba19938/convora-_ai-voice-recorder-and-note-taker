@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(RecordingStore.self) private var store
     @Environment(Localizer.self) private var localizer
+    @Environment(TodoStore.self) private var todos
     @State private var editingName = false
     @State private var name = ""
     @State private var confirmSignOut = false
@@ -77,7 +78,7 @@ struct SettingsView: View {
                     Text(tr("sectionReminders"))
                 }
                 .onChange(of: settings.autoReminders || settings.morningSummary) { _, on in
-                    if on { Task { _ = await SystemNotifier().requestPermission() } }
+                    if on { Task { await todos.requestPermission() } }
                 }
 
                 Section(tr("sectionLanguage")) {

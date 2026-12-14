@@ -37,6 +37,13 @@ final class TodoStore {
 
     var openCount: Int { entries().filter { !$0.item.done }.count }
 
+    /// Asks to show notifications (once; iOS remembers the answer), then
+    /// sets the reminders.
+    func requestPermission() async {
+        _ = await notifier.requestPermission()
+        sync()
+    }
+
     @discardableResult
     func add(text: String, due: Date?, hasTime: Bool, repeats: RepeatRule) -> ManualTodo {
         var item = ActionItem(text: text.trimmingCharacters(in: .whitespacesAndNewlines))

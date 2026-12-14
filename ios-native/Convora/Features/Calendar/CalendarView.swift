@@ -45,7 +45,9 @@ struct CalendarView: View {
                     Button(tr("addTodo"), systemImage: "plus") { adding = true }
                 }
             }
-            .sheet(isPresented: $adding) { AddTodoSheet(day: selected) }
+            .sheet(isPresented: $adding) {
+                AddTodoSheet(day: selected).environment(\.layoutDirection, Localizer.shared.layoutDirection)
+            }
         }
     }
 
@@ -80,11 +82,13 @@ struct MonthGrid: View {
             .foregroundStyle(Brand.ink)
             let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
             LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(weekdaySymbols, id: \.self) { symbol in
-                    Text(symbol).font(.caption).foregroundStyle(Brand.inkMuted)
+                // Indices as ids: the letters repeat (T, S) and so do the
+                // empty cells before the 1st.
+                ForEach(weekdaySymbols.indices, id: \.self) { i in
+                    Text(weekdaySymbols[i]).font(.caption).foregroundStyle(Brand.inkMuted)
                 }
-                ForEach(days, id: \.self) { day in
-                    if let day {
+                ForEach(days.indices, id: \.self) { i in
+                    if let day = days[i] {
                         dayCell(day)
                     } else {
                         Color.clear.frame(height: 40)

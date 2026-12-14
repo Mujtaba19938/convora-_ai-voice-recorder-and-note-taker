@@ -60,6 +60,8 @@ final class Localizer {
 
     var isRightToLeft: Bool { language == "ur" || language == "ar" }
 
+    var layoutDirection: LayoutDirection { isRightToLeft ? .rightToLeft : .leftToRight }
+
     var locale: Locale { Locale(identifier: language) }
 
     /// The text for [key] in the current language (English when missing),

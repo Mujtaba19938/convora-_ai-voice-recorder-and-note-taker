@@ -41,14 +41,16 @@ struct TodosView: View {
                     Button(tr("addTodo"), systemImage: "plus") { adding = true }
                 }
             }
-            .sheet(isPresented: $adding) { AddTodoSheet() }
+            .sheet(isPresented: $adding) {
+                AddTodoSheet().environment(\.layoutDirection, Localizer.shared.layoutDirection)
+            }
             .task { await askForNotificationsIfDated(groups.open.flatMap(\.entries)) }
         }
     }
 
     private func askForNotificationsIfDated(_ open: [TodoEntry]) async {
         if open.contains(where: { $0.item.dueDate != nil || $0.item.remindAt != nil }) {
-            _ = await SystemNotifier().requestPermission()
+            await todos.requestPermission()
             todos.sync()
         }
     }
@@ -100,7 +102,7 @@ struct TodoRow: View {
                 Text(item.text)
                     .strikethrough(item.done)
                     .foregroundStyle(item.done ? Brand.inkMuted : Brand.ink)
-                HStack(spacing: 6) {
+                FlowLayout(spacing: 6) {
                     if let due = item.dueDate {
                         chip(Self.dueText(due, hasTime: item.dueHasTime), icon: "calendar", late: due < Date() && !item.done)
                     }
@@ -108,7 +110,7 @@ struct TodoRow: View {
                         chip(tr(item.repeats.titleKey), icon: "repeat")
                     }
                     if let at = TodoRules.reminderTime(item, lead: TimeInterval(settings.reminderLeadMinutes * 60), auto: settings.autoReminders, now: Date()), at > Date() {
-                        chip(at.formatted(date: .abbreviated, time: .shortened), icon: "bell")
+                        chip(Self.dueText(at, hasTime: true), icon: "bell")
                     }
                 }
                 if let name = entry.recordingName {
@@ -138,14 +140,20 @@ struct TodoRow: View {
         .sheet(isPresented: $pickingReminder) {
             ReminderPicker(initial: item.remindAt ?? item.dueDate ?? Date().addingTimeInterval(3600)) { date in
                 todos.setReminder(entry, at: date)
-                Task { _ = await SystemNotifier().requestPermission(); todos.sync() }
+                Task { await todos.requestPermission() }
             }
+            .environment(\.layoutDirection, Localizer.shared.layoutDirection)
         }
     }
 
     private func chip(_ text: String, icon: String, late: Bool = false) -> some View {
-        Label(text, systemImage: icon)
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+            Text(text)
+        }
             .font(.caption)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .foregroundStyle(late ? Brand.recordDot : Brand.brand)
@@ -159,7 +167,8 @@ struct TodoRow: View {
             : cal.isDateInTomorrow(date) ? tr("dueTomorrow")
             : date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Localizer.shared.locale))
         guard hasTime else { return day }
-        return "\(day), \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Localizer.shared.locale)))"
+        let comma = Localizer.shared.isRightToLeft ? "،" : ","
+        return "\(day)\(comma) \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Localizer.shared.locale)))"
     }
 }
 
@@ -230,7 +239,7 @@ struct AddTodoSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(tr("save")) {
                         todos.add(text: text, due: date, hasTime: hasTime, repeats: repeats)
-                        Task { _ = await SystemNotifier().requestPermission(); todos.sync() }
+                        Task { await todos.requestPermission() }
                         dismiss()
                     }
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
