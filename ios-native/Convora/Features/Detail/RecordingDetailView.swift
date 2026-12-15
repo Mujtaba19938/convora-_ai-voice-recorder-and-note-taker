@@ -66,6 +66,11 @@ struct RecordingDetailView: View {
                     }
                     .font(.footnote)
                 }
+                if !r.frames.isEmpty {
+                    VideoFramesStrip(frames: r.frames, folder: store.framesFolder) { at in
+                        player.play(from: at)
+                    }
+                }
                 aiState(r)
                 if r.summary != nil || r.hasTranscript {
                     Picker("", selection: $page) {

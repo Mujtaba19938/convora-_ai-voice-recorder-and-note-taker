@@ -1,5 +1,8 @@
+import AVFoundation
+import CoreVideo
 import Foundation
 import Testing
+import UIKit
 @testable import Convora
 
 /// A recording exactly as the Android app's `Recording.toJson` writes it.
@@ -112,8 +115,12 @@ private final class FakeAI: AIProcessing {
         return (transcript, [TranscriptSegment(startMs: 0, endMs: 1000, text: transcript)])
     }
 
-    func summarize(transcript: String, name: String?, recordedAt: Date, style: String) async throws -> AiSummary {
+    /// The stills each summarize, notes and chat call was given.
+    var framesSent: [[VideoStill]] = []
+
+    func summarize(transcript: String, name: String?, recordedAt: Date, style: String, frames: [VideoStill]) async throws -> AiSummary {
         calls.append("summarize \(style)")
+        framesSent.append(frames)
         return AiSummary(title: "Friday ship", overview: transcript)
     }
 
@@ -122,8 +129,9 @@ private final class FakeAI: AIProcessing {
         return "Hum Friday ko ship karenge."
     }
 
-    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill]) async throws -> StyledNote {
         calls.append("notes \(style.rawValue)")
+        framesSent.append(frames)
         return StyledNote(title: "Minutes", sections: [NoteSection(heading: "Decisions", bullets: ["Ship Friday"])])
     }
 
@@ -133,8 +141,9 @@ private final class FakeAI: AIProcessing {
 
     var answer = ["Ship ", "on ", "Friday."]
     var chatFocused: Bool?
-    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool, frames: [VideoStill]) -> AsyncThrowingStream<String, Error> {
         calls.append("chat \(recordings.count)")
+        framesSent.append(frames)
         chatFocused = focused
         let pieces = answer
         let fail = fail
@@ -726,5 +735,218 @@ struct Stage4Tests {
         #expect(snapshot.next == ["Soon", "Whenever"])
         #expect(snapshot.openTodos == 2)
         #expect(snapshot.countText == "2 open to-dos")
+    }
+}
+
+// MARK: Videos
+
+
+private final class FakeVideo: VideoReading {
+    var result: VideoProbe? = VideoProbe(duration: 300, hasVideo: true, hasAudio: true)
+    var audioFails = false
+    var audioOuts: [URL] = []
+
+    func probe(_ url: URL) async -> VideoProbe? { result }
+
+    func audio(from url: URL, to out: URL) async throws {
+        audioOuts.append(out)
+        if audioFails { throw CocoaError(.fileReadCorruptFile) }
+        try Data("sound".utf8).write(to: out)
+    }
+
+    func stills(from url: URL, at times: [TimeInterval]) async -> [VideoStill] {
+        times.map { VideoStill(at: $0, jpeg: Data([0xFF, 0xD8, UInt8(Int($0) % 256)])) }
+    }
+}
+
+struct VideoTests {
+    private func makeStore(_ video: VideoReading, ai: FakeAI = FakeAI()) throws -> RecordingStore {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.autoProcess = false
+        return RecordingStore(folder: folder, ai: ai, settings: settings, video: video)
+    }
+
+    private func waitUntilDone(_ store: RecordingStore, _ id: String) async {
+        for _ in 0..<100 where store.byId(id)?.aiStatus != .done && store.byId(id)?.aiStatus != .failed {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    private func file(_ ext: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).\(ext)")
+        try Data("video".utf8).write(to: url)
+        return url
+    }
+
+    @Test func stillsFollowAndroidsRule() {
+        #expect(videoFrameTimes(0).isEmpty)
+        #expect(videoFrameTimes(40) == [5, 15, 25, 35])
+        #expect(videoFrameTimes(9 * 60).count == 9)
+        let hour = videoFrameTimes(3600)
+        #expect(hour.count == 12)
+        #expect(hour.first == 150)
+        #expect(RecordingStore.maybeVideo(URL(fileURLWithPath: "/a/b.MOV")))
+        #expect(RecordingStore.maybeVideo(URL(fileURLWithPath: "/a/b.mp4")))
+        #expect(!RecordingStore.maybeVideo(URL(fileURLWithPath: "/a/b.m4a")))
+    }
+
+    @Test func aVideoKeepsItsSoundAndStillsAndTheAISeesThem() async throws {
+        let ai = FakeAI()
+        let video = FakeVideo()
+        let store = try makeStore(video, ai: ai)
+        let r = try await store.importAudio(from: try file("mov"))
+        await waitUntilDone(store, r.id)
+        let saved = try #require(store.byId(r.id))
+        #expect(saved.video)
+        #expect(saved.name.hasPrefix("Video"))
+        #expect(saved.duration == 300)
+        #expect(saved.frames.map(\.at) == videoFrameTimes(300))
+        #expect(store.audioURL(saved)?.lastPathComponent == video.audioOuts.first?.lastPathComponent)
+        #expect(ai.calls == ["transcribe auto", "summarize balanced"])
+        #expect(ai.framesSent.first?.map(\.at) == videoFrameTimes(300))
+        #expect(saved.aiStatus == .done)
+
+        // Notes and a chat about it get the stills too.
+        try await store.makeNotes(r.id, style: .lecture)
+        #expect(ai.framesSent.last?.count == 5)
+        let chat = ChatStore(store: store)
+        chat.focus(on: r.id)
+        chat.send("What was on the slides?")
+        for _ in 0..<50 where chat.streaming { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(ai.framesSent.last?.count == 5)
+
+        // They stay on this phone: the backup leaves them out.
+        let cloud = try #require(JSONSerialization.jsonObject(with: BackupStore.cloudJSON(saved)) as? [String: Any])
+        #expect(cloud["frames"] == nil)
+        #expect(cloud["video"] as? Bool == true)
+        // Saved and read back.
+        let again = try JSONDecoder().decode(Recording.self, from: JSONEncoder().encode(saved))
+        #expect(again.frames == saved.frames)
+
+        // Deleting it (past Undo) deletes the stills.
+        let jpeg = store.framesFolder.appending(path: saved.frames[0].file)
+        #expect(FileManager.default.fileExists(atPath: jpeg.path))
+        store.delete(r.id)
+        let other = try await store.importAudio(from: try file("mov"))
+        store.delete(other.id)
+        #expect(!FileManager.default.fileExists(atPath: jpeg.path))
+    }
+
+    @Test func aSilentVideoIsSummarizedFromItsStills() async throws {
+        let ai = FakeAI()
+        let video = FakeVideo()
+        video.result = VideoProbe(duration: 30, hasVideo: true, hasAudio: false)
+        let store = try makeStore(video, ai: ai)
+        let r = try await store.importAudio(from: try file("mp4"))
+        await waitUntilDone(store, r.id)
+        let saved = try #require(store.byId(r.id))
+        #expect(saved.filePath == nil)
+        #expect(video.audioOuts.isEmpty)
+        #expect(ai.calls == ["summarize balanced"])
+        #expect(ai.framesSent.first?.count == 4)
+        #expect(saved.aiStatus == .done)
+    }
+
+    @Test func anMP4WithoutPictureIsAudio() async throws {
+        let video = FakeVideo()
+        video.result = VideoProbe(duration: 1, hasVideo: false, hasAudio: true)
+        let store = try makeStore(video)
+        // Not real audio, so the import fails as an audio file does, and
+        // never goes down the video path.
+        await #expect(throws: (any Error).self) { try await store.importAudio(from: try file("mp4")) }
+        #expect(video.audioOuts.isEmpty)
+    }
+
+    @Test func whenTheSoundCantBeTakenNothingIsAdded() async throws {
+        let video = FakeVideo()
+        video.audioFails = true
+        let store = try makeStore(video)
+        await #expect(throws: (any Error).self) { try await store.importAudio(from: try file("mov")) }
+        #expect(store.recordings.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: store.audioFolder.path).isEmpty)
+    }
+
+    @Test func stillsAreSentAsTheServerExpects() throws {
+        let json = ConvoraAPI.framesJSON([VideoStill(at: 65.5, jpeg: Data("jpg".utf8))])
+        #expect(json.count == 1)
+        #expect(json[0]["atSec"] as? Double == 65.5)
+        #expect(json[0]["data"] as? String == Data("jpg".utf8).base64EncodedString())
+    }
+
+    // The real decoders, on files made here.
+
+    @Test func realStillsComeFromARealVideo() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        try await Self.writeVideo(to: url, seconds: 3)
+        let reader = AVVideoReader()
+        let probe = try #require(await reader.probe(url))
+        #expect(probe.hasVideo)
+        #expect(!probe.hasAudio)
+        #expect(abs(probe.duration - 3) < 0.2)
+        let stills = await reader.stills(from: url, at: [0.5, 2.5])
+        #expect(stills.count == 2)
+        #expect(stills.allSatisfy { UIImage(data: $0.jpeg) != nil })
+    }
+
+    @Test func realSoundBecomesASmallMonoM4A() async throws {
+        // Two seconds of a stereo tone as a WAV file.
+        let rate = 44_100, seconds = 2
+        var wav = Data()
+        func le32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+        func le16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+        let samples = rate * seconds
+        wav.append(Data("RIFF".utf8)); le32(UInt32(36 + samples * 4)); wav.append(Data("WAVEfmt ".utf8))
+        le32(16); le16(1); le16(2); le32(UInt32(rate)); le32(UInt32(rate * 4)); le16(4); le16(16)
+        wav.append(Data("data".utf8)); le32(UInt32(samples * 4))
+        for n in 0..<samples {
+            let v = Int16(sin(Double(n) * 2 * .pi * 440 / Double(rate)) * 8000)
+            le16(UInt16(bitPattern: v)); le16(UInt16(bitPattern: v))
+        }
+        let source = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        try wav.write(to: source)
+        let out = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).m4a")
+        try await AVVideoReader().audio(from: source, to: out)
+        let asset = AVURLAsset(url: out)
+        let duration = try await asset.load(.duration).seconds
+        #expect(abs(duration - Double(seconds)) < 0.2)
+        let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+        let format = try #require(try await track.load(.formatDescriptions).first)
+        let basic = try #require(CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee)
+        #expect(basic.mChannelsPerFrame == 1)
+        #expect(basic.mFormatID == kAudioFormatMPEG4AAC)
+        // 48 kbps: two seconds is about 12 KB, far under the WAV's 350 KB.
+        let size = try FileManager.default.attributesOfItem(atPath: out.path)[.size] as? Int ?? 0
+        #expect(size > 0 && size < 40_000)
+    }
+
+    /// A short H.264 movie, a different grey each second, with no sound.
+    static func writeVideo(to url: URL, seconds: Int) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: 64, kCVPixelBufferHeightKey as String: 64,
+        ])
+        writer.add(input)
+        #expect(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        let fps = 10
+        for frame in 0..<(seconds * fps) {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var buffer: CVPixelBuffer?
+            CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
+            let pixels = try #require(buffer)
+            CVPixelBufferLockBaseAddress(pixels, [])
+            memset(CVPixelBufferGetBaseAddress(pixels), Int32(40 + 60 * (frame / fps)), CVPixelBufferGetDataSize(pixels))
+            CVPixelBufferUnlockBaseAddress(pixels, [])
+            adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(fps)))
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(seconds), timescale: 1))
+        await writer.finishWriting()
+        #expect(writer.status == .completed)
     }
 }

@@ -135,6 +135,15 @@ enum JSONValue: Codable, Hashable, Sendable {
     }
 }
 
+/// A still taken from an imported video, as the Android app saves it: the
+/// time into the video and the JPEG's name in the frames folder.
+struct VideoFrame: Codable, Hashable, Sendable {
+    var atMs: Int
+    var file: String
+
+    var at: TimeInterval { Double(atMs) / 1000 }
+}
+
 /// One recording, saved as the Android app's `Recording.toJson` writes it,
 /// so cloud backups move between the two apps.
 ///
@@ -159,12 +168,17 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
     var marksMs: [Int] = []
     var notes: [String: JSONValue]?
     var attachments: [JSONValue]?
+    /// Made from a video: its audio is the video's sound.
+    var video: Bool = false
+    /// Stills from the video, in time order; the AI sees them with the
+    /// transcript. Kept on this phone only.
+    var frames: [VideoFrame] = []
 
     enum CodingKeys: String, CodingKey {
         case id, name, durationMs, createdAtMs, filePath, transcript, originalTranscript
         case summary, aiStatus, aiError, audioInCloud, starred, named, folder, segments
         case marksMs = "marks"
-        case notes, attachments
+        case notes, attachments, video, frames
     }
 
     init(id: String, name: String, durationMs: Int, createdAt: Date, filePath: String? = nil) {
@@ -199,6 +213,10 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
             .sorted()
         notes = try c.decodeIfPresent([String: JSONValue].self, forKey: .notes)
         attachments = try c.decodeIfPresent([JSONValue].self, forKey: .attachments)
+        video = (try? c.decodeIfPresent(Bool.self, forKey: .video)) ?? false
+        frames = ((try? c.decodeIfPresent([VideoFrame].self, forKey: .frames)) ?? [])
+            .filter { $0.atMs >= 0 && !$0.file.isEmpty }
+            .sorted { $0.atMs < $1.atMs }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -221,6 +239,8 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
         if !marksMs.isEmpty { try c.encode(marksMs, forKey: .marksMs) }
         if let notes, !notes.isEmpty { try c.encode(notes, forKey: .notes) }
         if let attachments, !attachments.isEmpty { try c.encode(attachments, forKey: .attachments) }
+        if video { try c.encode(true, forKey: .video) }
+        if !frames.isEmpty { try c.encode(frames, forKey: .frames) }
     }
 
     var createdAt: Date { Date(timeIntervalSince1970: Double(createdAtMs) / 1000) }

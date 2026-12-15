@@ -83,7 +83,8 @@ struct ConvoraAPI {
         transcript: String,
         name: String?,
         recordedAt: Date,
-        style: String
+        style: String,
+        frames: [VideoStill] = []
     ) async throws -> AiSummary {
         var r = await request("summarize")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -94,6 +95,7 @@ struct ConvoraAPI {
             "useCases": [String](),
         ]
         if let name { payload["name"] = name }
+        if !frames.isEmpty { payload["frames"] = Self.framesJSON(frames) }
         r.httpBody = try JSONSerialization.data(withJSONObject: payload)
         let json = try await send(r)
         let data = try JSONSerialization.data(withJSONObject: json)
@@ -119,7 +121,7 @@ struct ConvoraAPI {
     }
 
     /// Notes in [style] from [transcript].
-    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill] = []) async throws -> StyledNote {
         var r = await request("notes")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var payload: [String: Any] = [
@@ -128,6 +130,7 @@ struct ConvoraAPI {
             "recordedAt": Self.chatDate(recordedAt),
         ]
         if let name { payload["name"] = name }
+        if !frames.isEmpty { payload["frames"] = Self.framesJSON(frames) }
         r.httpBody = try JSONSerialization.data(withJSONObject: payload)
         let data = try JSONSerialization.data(withJSONObject: try await send(r))
         let note = try JSONDecoder().decode(StyledNote.self, from: data)
@@ -149,19 +152,20 @@ struct ConvoraAPI {
 
     /// The answer to the last message in [messages], piece by piece as the
     /// server writes it. [focused]: the chat is about one recording.
-    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool, frames: [VideoStill] = []) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     var r = await request("chat", timeout: 90)
                     r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    let payload: [String: Any] = [
+                    var payload: [String: Any] = [
                         // Date only, so the server's cached context lasts all day.
                         "today": String(Self.chatDate(Date()).prefix(14)),
                         "scope": focused ? "one" : "all",
                         "messages": messages.map { ["role": $0.role.rawValue, "content": $0.text] },
                         "recordings": Self.chatRecordings(recordings),
                     ]
+                    if focused, !frames.isEmpty { payload["frames"] = Self.framesJSON(frames) }
                     r.httpBody = try JSONSerialization.data(withJSONObject: payload)
                     let (bytes, response): (URLSession.AsyncBytes, URLResponse)
                     do {
@@ -245,6 +249,12 @@ struct ConvoraAPI {
     }
 
     /// A local date and time the model reads easily, e.g. "Tue 2026-12-09 18:40".
+    /// Video stills as the server takes them: the second each was taken
+    /// at, and the JPEG.
+    static func framesJSON(_ frames: [VideoStill]) -> [[String: Any]] {
+        frames.prefix(maxVideoFrames).map { ["atSec": $0.at, "data": $0.jpeg.base64EncodedString()] }
+    }
+
     static func chatDate(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

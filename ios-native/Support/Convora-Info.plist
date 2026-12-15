@@ -14,12 +14,12 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Audio files from other apps' share sheets and Files open in Convora as voice notes. -->
+	<!-- Audio files and videos from other apps' share sheets and Files open in Convora. -->
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Audio</string>
+			<string>Audio and video</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -32,6 +32,9 @@
 				<string>public.mp3</string>
 				<string>com.microsoft.waveform-audio</string>
 				<string>org.xiph.ogg-audio</string>
+				<string>public.movie</string>
+				<string>public.mpeg-4</string>
+				<string>com.apple.quicktime-movie</string>
 			</array>
 		</dict>
 	</array>

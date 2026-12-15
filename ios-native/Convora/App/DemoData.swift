@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Sample recordings for screenshots and UI tests (`-demo`). Nothing here
 /// reaches the server.
@@ -81,7 +81,47 @@ enum DemoData {
             ]
         ), for: .minutes)
 
-        store.restore([sync, lecture, idea])
+        // A screen recording of a product demo: stills drawn here, as the
+        // demo has no real video.
+        var demo = Recording(
+            id: "video", name: "Video · product walkthrough", durationMs: 252_000,
+            createdAt: now.addingTimeInterval(-50 * 60)
+        )
+        demo.video = true
+        demo.aiStatus = .done
+        let slides: [(String, String, Color)] = [
+            ("Convora 2.0", "Product walkthrough", Color(red: 0.18, green: 0.36, blue: 0.31)),
+            ("Record anything", "Meetings · lectures · videos", Color(red: 0.13, green: 0.29, blue: 0.24)),
+            ("AI notes", "Summary · minutes · flashcards", Color(red: 0.36, green: 0.45, blue: 0.62)),
+            ("Launch: Friday", "Beta first, then the App Store", Color(red: 0.62, green: 0.33, blue: 0.24)),
+        ]
+        for (i, slide) in slides.enumerated() {
+            let view = VStack(spacing: 10) {
+                Text(slide.0).font(.system(size: 40, weight: .bold))
+                Text(slide.1).font(.system(size: 22))
+            }
+            .foregroundStyle(.white)
+            .frame(width: 640, height: 360)
+            .background(slide.2)
+            let renderer = ImageRenderer(content: view)
+            guard let jpeg = renderer.uiImage?.jpegData(compressionQuality: 0.8) else { continue }
+            let name = "demo-\(i).jpg"
+            try? jpeg.write(to: store.framesFolder.appending(path: name))
+            demo.frames.append(VideoFrame(atMs: Int((Double(i) + 0.5) * 63_000), file: name))
+        }
+        demo.transcript = "Welcome to the Convora walkthrough. You can record meetings and lectures, or share a video. The AI writes a summary, meeting minutes and flashcards. We launch the beta on Friday."
+        demo.summary = AiSummary(
+            title: "Convora 2.0 walkthrough",
+            overview: "A screen-recorded walkthrough of Convora 2.0: recording, sharing videos, and AI notes, with the beta launching Friday.",
+            keyPoints: [
+                "Records meetings, lectures and shared videos",
+                "The slides list summary, minutes and flashcards as the AI notes",
+                "The last slide sets the launch for Friday: beta first, then the App Store",
+            ],
+            actionItems: [ActionItem(text: "Book the App Store review after the beta")]
+        )
+
+        store.restore([sync, lecture, idea, demo])
     }
 }
 
@@ -92,14 +132,14 @@ struct DemoAI: AIProcessing {
         return ("This is a demo transcript.", [])
     }
 
-    func summarize(transcript: String, name: String?, recordedAt: Date, style: String) async throws -> AiSummary {
+    func summarize(transcript: String, name: String?, recordedAt: Date, style: String, frames: [VideoStill]) async throws -> AiSummary {
         try await Task.sleep(for: .seconds(1))
         return AiSummary(title: "Demo recording", overview: "A short demo summary.")
     }
 
     func rewrite(transcript: String, target: String) async throws -> String { transcript }
 
-    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote {
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill]) async throws -> StyledNote {
         try await Task.sleep(for: .seconds(1))
         return StyledNote(
             title: "Weekly team sync: minutes",
@@ -113,7 +153,7 @@ struct DemoAI: AIProcessing {
 
     func report(kind: String, text: String, recordingId: String?) async throws {}
 
-    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error> {
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool, frames: [VideoStill]) -> AsyncThrowingStream<String, Error> {
         let answer = "Here are the key notes:\n\n• The iPhone build is ready for beta testing\n• The pricing page needs the new plans\n• The launch stays on **Friday**"
         return AsyncThrowingStream { continuation in
             let task = Task {

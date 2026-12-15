@@ -59,8 +59,11 @@ final class ChatStore {
     private func answer() {
         error = nil
         let recordings: [Recording]
+        // A chat about one video sends its stills too.
+        var frames: [VideoStill] = []
         if let scopeId, let r = store.byId(scopeId) {
             recordings = [r]
+            frames = store.stills(of: r)
         } else {
             recordings = store.chatReady
         }
@@ -69,7 +72,12 @@ final class ChatStore {
         streaming = true
         task = Task {
             do {
-                for try await piece in store.ai.chat(messages: asked, recordings: recordings, focused: scopeId != nil) {
+                for try await piece in store.ai.chat(
+                    messages: asked,
+                    recordings: recordings,
+                    focused: scopeId != nil,
+                    frames: frames
+                ) {
                     guard let last = messages.indices.last else { break }
                     messages[last].text += piece
                 }

@@ -75,7 +75,7 @@ final class BackupStore {
         encoder.outputFormatting = .sortedKeys
         guard let data = try? encoder.encode(r),
               var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Data() }
-        for key in ["filePath", "attachments", "audioInCloud", "id"] { dict.removeValue(forKey: key) }
+        for key in ["filePath", "attachments", "frames", "audioInCloud", "id"] { dict.removeValue(forKey: key) }
         // Nulls are left out, as Android writes them.
         dict = dict.filter { !($0.value is NSNull) }
         return (try? JSONSerialization.data(withJSONObject: dict, options: .sortedKeys)) ?? Data()
@@ -91,6 +91,7 @@ final class BackupStore {
         dict["id"] = item.id
         dict["audioInCloud"] = item.hasAudio
         dict.removeValue(forKey: "filePath")
+        dict.removeValue(forKey: "frames")
         guard let data = try? JSONSerialization.data(withJSONObject: dict),
               var r = try? JSONDecoder().decode(Recording.self, from: data) else { return nil }
         // Work that was running when it was backed up won't resume.

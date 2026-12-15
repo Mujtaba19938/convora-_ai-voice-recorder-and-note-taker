@@ -73,7 +73,7 @@ struct HistoryView: View {
                     Button(tr("historyAddVoiceNote"), systemImage: "plus") { importing = true }
                 }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie]) { result in
                 guard case .success(let url) = result else { return }
                 Task {
                     do { try await store.importAudio(from: url) } catch { importFailed = true }
@@ -176,7 +176,7 @@ struct RecordingRow: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(Brand.brandTint).frame(width: 40, height: 40)
-                Image(systemName: "waveform").foregroundStyle(Brand.brand)
+                Image(systemName: recording.video ? "film" : "waveform").foregroundStyle(Brand.brand)
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {

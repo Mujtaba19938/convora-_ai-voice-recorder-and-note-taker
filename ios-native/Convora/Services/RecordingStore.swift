@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import AVFoundation
+import UniformTypeIdentifiers
 
 /// The person's settings that stage 1 uses.
 @Observable
@@ -63,11 +64,11 @@ final class AppSettings {
 /// How a recording's AI work is done. Swapped for a fake in tests.
 protocol AIProcessing {
     func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment])
-    func summarize(transcript: String, name: String?, recordedAt: Date, style: String) async throws -> AiSummary
+    func summarize(transcript: String, name: String?, recordedAt: Date, style: String, frames: [VideoStill]) async throws -> AiSummary
     func rewrite(transcript: String, target: String) async throws -> String
-    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date) async throws -> StyledNote
+    func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill]) async throws -> StyledNote
     func report(kind: String, text: String, recordingId: String?) async throws
-    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool) -> AsyncThrowingStream<String, Error>
+    func chat(messages: [ChatMessage], recordings: [Recording], focused: Bool, frames: [VideoStill]) -> AsyncThrowingStream<String, Error>
 }
 
 extension ConvoraAPI: AIProcessing {}
@@ -83,20 +84,37 @@ final class RecordingStore {
 
     let folder: URL
     let ai: AIProcessing
+    let video: VideoReading
     private let settings: AppSettings
 
-    init(folder: URL? = nil, ai: AIProcessing, settings: AppSettings) {
+    init(folder: URL? = nil, ai: AIProcessing, settings: AppSettings, video: VideoReading = AVVideoReader()) {
         let base = folder ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "Convora")
         self.folder = base
         self.ai = ai
+        self.video = video
         self.settings = settings
         try? FileManager.default.createDirectory(at: audioFolder, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: framesFolder, withIntermediateDirectories: true)
         load()
     }
 
     var audioFolder: URL { folder.appending(path: "audio") }
+    /// Stills from imported videos.
+    var framesFolder: URL { folder.appending(path: "frames") }
+
+    /// [r]'s video stills that are still on this phone, for the AI.
+    func stills(of r: Recording) -> [VideoStill] {
+        r.frames.prefix(maxVideoFrames).compactMap { f in
+            (try? Data(contentsOf: framesFolder.appending(path: f.file))).map { VideoStill(at: f.at, jpeg: $0) }
+        }
+    }
+
+    private func deleteFiles(of r: Recording) {
+        if let url = audioURL(r) { try? FileManager.default.removeItem(at: url) }
+        for f in r.frames { try? FileManager.default.removeItem(at: framesFolder.appending(path: f.file)) }
+    }
     private var indexFile: URL { folder.appending(path: "recordings.json") }
 
     /// Newest first.
@@ -147,12 +165,22 @@ final class RecordingStore {
         return r
     }
 
-    /// Adds an audio file from Files or another app as a voice note, then
-    /// transcribes and summarizes it.
+    /// Whether [url] may be a video, by its type. MP4 files can hold sound
+    /// alone; the importer looks inside before treating one as a video.
+    static func maybeVideo(_ url: URL) -> Bool {
+        guard let type = UTType(filenameExtension: url.pathExtension.lowercased()) else { return false }
+        return type.conforms(to: .movie) || type.conforms(to: .mpeg4Movie) || url.pathExtension.lowercased() == "mp4"
+    }
+
+    /// Adds an audio file or a video from Files or another app as a voice
+    /// note, then transcribes and summarizes it.
     @discardableResult
     func importAudio(from source: URL, at date: Date = Date()) async throws -> Recording {
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        if Self.maybeVideo(source), let probe = await video.probe(source), probe.hasVideo {
+            return try await importVideo(from: source, probe: probe, at: date)
+        }
         let ext = source.pathExtension.isEmpty ? "m4a" : source.pathExtension.lowercased()
         let target = audioFolder.appending(path: "\(UUID().uuidString).\(ext)")
         try FileManager.default.copyItem(at: source, to: target)
@@ -174,6 +202,47 @@ final class RecordingStore {
             createdAt: date,
             filePath: target.lastPathComponent
         )
+        recordings.append(r)
+        save()
+        process(r.id)
+        return r
+    }
+
+    /// Adds the video at [source] as a recording: its sound, made small for
+    /// the transcriber, and stills for the AI to see. The video itself
+    /// isn't kept, which saves the phone's space.
+    private func importVideo(from source: URL, probe: VideoProbe, at date: Date) async throws -> Recording {
+        var audio: URL?
+        if probe.hasAudio {
+            let out = audioFolder.appending(path: "\(UUID().uuidString).m4a")
+            do {
+                try await video.audio(from: source, to: out)
+            } catch {
+                try? FileManager.default.removeItem(at: out)
+                throw error
+            }
+            audio = out
+        }
+        var frames: [VideoFrame] = []
+        for still in await video.stills(from: source, at: videoFrameTimes(probe.duration)) {
+            let name = "\(UUID().uuidString).jpg"
+            if (try? still.jpeg.write(to: framesFolder.appending(path: name), options: .atomic)) != nil {
+                frames.append(VideoFrame(atMs: Int(still.at * 1000), file: name))
+            }
+        }
+        guard audio != nil || !frames.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        var r = Recording(
+            id: UUID().uuidString,
+            name: tr("videoName", ["date": Self.nameDate(date)]),
+            durationMs: Int(probe.duration * 1000),
+            createdAt: date,
+            filePath: audio?.lastPathComponent
+        )
+        r.video = true
+        r.frames = frames
+        // Without sound there's nothing to transcribe: the stills are what
+        // the AI reads.
+        if audio == nil { r.transcript = "" }
         recordings.append(r)
         save()
         process(r.id)
@@ -205,9 +274,7 @@ final class RecordingStore {
     /// replaces it, so Undo can bring it back.
     func delete(_ id: String) {
         guard let i = recordings.firstIndex(where: { $0.id == id }) else { return }
-        if let previous = lastDeleted, let url = audioURL(previous) {
-            try? FileManager.default.removeItem(at: url)
-        }
+        if let previous = lastDeleted { deleteFiles(of: previous) }
         lastDeleted = recordings.remove(at: i)
         save()
     }
@@ -233,12 +300,17 @@ final class RecordingStore {
         lastDeleted = nil
         try? FileManager.default.removeItem(at: audioFolder)
         try? FileManager.default.createDirectory(at: audioFolder, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: framesFolder)
+        try? FileManager.default.createDirectory(at: framesFolder, withIntermediateDirectories: true)
         save()
     }
 
     /// Transcribes, then summarizes, [id]; notes failures on the recording.
     func process(_ id: String) {
-        guard let r = byId(id), !r.aiStatus.isProcessing, let url = audioURL(r) else { return }
+        guard let r = byId(id), !r.aiStatus.isProcessing else { return }
+        let url = audioURL(r)
+        // A video without sound has stills but no audio: they're enough.
+        guard url != nil || !r.frames.isEmpty else { return }
         update(id) {
             $0.aiStatus = .transcribing
             $0.aiError = nil
@@ -246,7 +318,7 @@ final class RecordingStore {
         Task {
             do {
                 var transcript = byId(id)?.transcript ?? ""
-                if !r.hasTranscript {
+                if !r.hasTranscript, let url {
                     let result = try await ai.transcribe(
                         file: url,
                         language: settings.spokenLanguage,
@@ -270,7 +342,7 @@ final class RecordingStore {
                     }
                     transcript = rewritten
                 }
-                guard !transcript.isEmpty else {
+                guard !transcript.isEmpty || !r.frames.isEmpty else {
                     update(id) {
                         $0.aiStatus = .failed
                         $0.aiError = tr("errTranscribeFailed")
@@ -282,7 +354,8 @@ final class RecordingStore {
                     transcript: transcript,
                     name: r.named ? r.name : nil,
                     recordedAt: r.createdAt,
-                    style: settings.summaryStyle
+                    style: settings.summaryStyle,
+                    frames: stills(of: r)
                 )
                 update(id) {
                     $0.summary = summary
@@ -303,7 +376,9 @@ final class RecordingStore {
 
     /// Writes [style] notes for [id] and saves them on the recording.
     func makeNotes(_ id: String, style: NoteStyle) async throws {
-        guard let r = byId(id), let transcript = r.transcript, !transcript.isEmpty else { return }
+        guard let r = byId(id) else { return }
+        let transcript = r.transcript ?? ""
+        guard !transcript.isEmpty || !r.frames.isEmpty else { return }
         let key = "\(id)/\(style.rawValue)"
         makingNotes.insert(key)
         defer { makingNotes.remove(key) }
@@ -311,7 +386,8 @@ final class RecordingStore {
             transcript: transcript,
             style: style,
             name: r.named ? r.name : nil,
-            recordedAt: r.createdAt
+            recordedAt: r.createdAt,
+            frames: stills(of: r)
         )
         update(id) { $0.setNote(note, for: style) }
     }
