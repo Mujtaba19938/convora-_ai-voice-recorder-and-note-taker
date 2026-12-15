@@ -1,3 +1,3 @@
-- Updates are now required: when a new version is out, Convora asks you to update before you carry on.
-- It checks each time you open the app, never during a recording, and lets you in when you're offline.
-- The update screen shows what's new in the version.
+- Send videos to Convora: share one from your gallery or WhatsApp, or pick it from Files with the History "+".
+- The AI listens to what's said and looks at what's on screen (slides, text, whiteboards) for the summary, notes and chat.
+- A video's recording page shows stills from it; tap one to play from that moment.
