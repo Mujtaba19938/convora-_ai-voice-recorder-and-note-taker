@@ -7,7 +7,7 @@ struct AIView: View {
     @Environment(RecordingStore.self) private var store
     @State private var question = ""
     @FocusState private var typing: Bool
-    @State private var showHistory = UserDefaults.standard.bool(forKey: "startChats")
+    @State private var showHistory = false
     @State private var importing = false
     @State private var importFailed = false
     /// The voice note or video sent with "+" that's being transcribed.
@@ -69,6 +69,12 @@ struct AIView: View {
             .safeAreaInset(edge: .bottom) { inputBar }
             .navigationTitle(tr("tabAi"))
             .task {
+                // `-startChats YES` opens the history, for screenshots,
+                // once the tab has settled.
+                if UserDefaults.standard.bool(forKey: "startChats") {
+                    try? await Task.sleep(for: .seconds(1))
+                    showHistory = true
+                }
                 // `-startQuestion "…"` asks it straight away, for screenshots.
                 if chat.messages.isEmpty, let q = UserDefaults.standard.string(forKey: "startQuestion") {
                     chat.send(q)
@@ -81,7 +87,10 @@ struct AIView: View {
                         .disabled(chat.messages.isEmpty)
                 }
             }
-            .sheet(isPresented: $showHistory) { ChatHistorySheet() }
+            .sheet(isPresented: $showHistory) {
+                ChatHistorySheet()
+                    .environment(\.layoutDirection, Localizer.shared.layoutDirection)
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie]) { result in
                 guard case .success(let url) = result else { return }
                 Task {

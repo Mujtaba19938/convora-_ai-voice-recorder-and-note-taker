@@ -103,7 +103,8 @@ struct ChatHistorySheet: View {
                 }
                 HStack(spacing: 6) {
                     if let id = t.scopeId, let r = store.byId(id) {
-                        Label(r.displayName, systemImage: "waveform").lineLimit(1)
+                        Image(systemName: "waveform")
+                        Text(r.displayName).lineLimit(1)
                         Text("·")
                     }
                     Text(t.updatedAt, format: .relative(presentation: .named))
