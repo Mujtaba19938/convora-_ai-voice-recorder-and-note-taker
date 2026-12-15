@@ -30,8 +30,16 @@
 //   POST /convora-ai/sync-audio   JSON { id } -> { url } (signed, 10 min)
 //   POST /convora-ai/sync-delete  JSON { ids } -> { ok }
 //   POST /convora-ai/sync-purge   deletes everything of the user -> { ok }
-//   POST /convora-ai/account-delete  the backup, usage, plan records and AI
-//        reports of the user, before the app deletes the account -> { ok }
+//   AI chat history of the signed-in user, on every plan (chats are small):
+//   POST /convora-ai/chat-list    -> { chats: [{ id, data, updatedAtMs,
+//        deleted }] } (deleted: removed on another phone; data is {})
+//   POST /convora-ai/chat-put     JSON { chats: [{ id, data, updatedAtMs }] }
+//        (up to 50) -> { ok, kept: [ids] } (kept: the server had a newer
+//        edit or a deletion, so these weren't written)
+//   POST /convora-ai/chat-delete  JSON { ids } -> { ok }
+//   POST /convora-ai/account-delete  the backup, chats, usage, plan records
+//        and AI reports of the user, before the app deletes the account
+//        -> { ok }
 //   POST /convora-ai/report       JSON { kind: chat | summary | notes |
 //        transcript, text, recordingId? } stores a report of AI content
 //   POST /convora-ai/plan         -> { plan, expiresAt, month, usage:
@@ -691,17 +699,149 @@ async function syncPurge(uid: string): Promise<Response> {
   return json({ ok: true });
 }
 
+// ---- Chat history ------------------------------------------------------------
+// One row per chat per user. The newest edit wins, so two phones can't undo
+// each other's changes; a deletion leaves a marker row so it reaches the
+// user's other phones.
+
+const CHAT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_CHAT_DATA_CHARS = 400_000;
+const MAX_CHATS_PER_PUT = 50;
+
+async function chatList(uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Chat backup isn't set up yet.");
+  const { data, error } = await db
+    .from("chats")
+    .select("id, data, updated_at, deleted")
+    .eq("user_id", uid)
+    .order("updated_at", { ascending: false })
+    .limit(5000);
+  if (error) {
+    console.error(`chat-list failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't load your chats.");
+  }
+  return json({
+    chats: data.map((r) => ({
+      id: r.id,
+      data: r.deleted ? {} : r.data,
+      updatedAtMs: Date.parse(r.updated_at),
+      deleted: r.deleted,
+    })),
+  });
+}
+
+async function chatPut(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Chat backup isn't set up yet.");
+  let chats: unknown;
+  try {
+    chats = (await req.json())?.chats;
+  } catch {
+    return fail(400, "bad_request", "Expected JSON.");
+  }
+  if (!Array.isArray(chats) || chats.length === 0 || chats.length > MAX_CHATS_PER_PUT) {
+    return fail(400, "bad_request", `Expected 1 to ${MAX_CHATS_PER_PUT} chats.`);
+  }
+  const incoming: { id: string; data: Record<string, unknown>; at: number }[] = [];
+  for (const c of chats) {
+    const x = c as Record<string, unknown>;
+    const at = x?.updatedAtMs;
+    if (
+      typeof x?.id !== "string" || !CHAT_ID.test(x.id) ||
+      typeof x.data !== "object" || x.data === null || Array.isArray(x.data) ||
+      typeof at !== "number" || !Number.isFinite(at) || at <= 0
+    ) {
+      return fail(400, "bad_request", "A chat is missing its id, data or time.");
+    }
+    if (JSON.stringify(x.data).length > MAX_CHAT_DATA_CHARS) {
+      return fail(413, "too_large", "A chat is too long to back up.");
+    }
+    incoming.push({ id: x.id, data: x.data as Record<string, unknown>, at });
+  }
+  const { data: current, error: readError } = await db
+    .from("chats")
+    .select("id, updated_at")
+    .eq("user_id", uid)
+    .in("id", incoming.map((c) => c.id));
+  if (readError) {
+    console.error(`chat-put read failed: ${readError.code}`);
+    return fail(502, "sync_failed", "Couldn't back up your chats.");
+  }
+  const newest = new Map(current.map((r) => [r.id, Date.parse(r.updated_at)]));
+  const kept: string[] = [];
+  const rows = [];
+  for (const c of incoming) {
+    const there = newest.get(c.id);
+    if (there != null && there >= c.at) {
+      kept.push(c.id);
+      continue;
+    }
+    rows.push({
+      user_id: uid,
+      id: c.id,
+      data: c.data,
+      updated_at: new Date(c.at).toISOString(),
+      deleted: false,
+    });
+  }
+  if (rows.length) {
+    const { error } = await db.from("chats").upsert(rows, { onConflict: "user_id,id" });
+    if (error) {
+      console.error(`chat-put failed: ${error.code}`);
+      return fail(502, "sync_failed", "Couldn't back up your chats.");
+    }
+  }
+  return json({ ok: true, kept });
+}
+
+async function chatDelete(req: Request, uid: string): Promise<Response> {
+  const db = admin();
+  if (!db) return fail(503, "not_configured", "Chat backup isn't set up yet.");
+  let ids: unknown;
+  try {
+    ids = (await req.json())?.ids;
+  } catch {
+    return fail(400, "bad_request", "Expected JSON.");
+  }
+  if (
+    !Array.isArray(ids) || ids.length === 0 || ids.length > 1000 ||
+    !ids.every((i) => typeof i === "string" && CHAT_ID.test(i))
+  ) {
+    return fail(400, "bad_request", "Expected ids.");
+  }
+  const now = new Date().toISOString();
+  const { error } = await db.from("chats").upsert(
+    ids.map((id: string) => ({
+      user_id: uid,
+      id,
+      data: {},
+      updated_at: now,
+      deleted: true,
+    })),
+    { onConflict: "user_id,id" },
+  );
+  if (error) {
+    console.error(`chat-delete failed: ${error.code}`);
+    return fail(502, "sync_failed", "Couldn't delete your chats.");
+  }
+  return json({ ok: true });
+}
+
 /**
  * Deletes everything the server keeps for [uid]: the backup (audio and
- * recordings), usage counts, plan records and AI reports. The app calls it
- * before deleting the sign-in account, and keeps the account if it fails.
+ * recordings), chat history, usage counts, plan records and AI reports.
+ * The app calls it before deleting the sign-in account, and keeps the
+ * account if it fails.
  */
 async function accountDelete(uid: string): Promise<Response> {
   const purged = await syncPurge(uid);
   if (!purged.ok) return purged;
   const db = admin();
   if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
-  for (const table of ["usage", "entitlements", "plan_overrides", "ai_reports"]) {
+  for (
+    const table of ["usage", "entitlements", "plan_overrides", "ai_reports", "chats"]
+  ) {
     const { error } = await db.from(table).delete().eq("user_id", uid);
     if (error) {
       console.error(`account delete (${table}) failed: ${error.code}`);
@@ -1773,6 +1913,9 @@ const ROUTE_LIMITS: Record<string, [number, number][]> = {
   "sync-audio": [[200, 600]],
   "sync-delete": [[100, 600]],
   "sync-purge": [[10, 3_600]],
+  "chat-list": [[60, 600]],
+  "chat-put": [[600, 600], [5_000, 86_400]],
+  "chat-delete": [[100, 600]],
   plan: [[120, 600]],
   "account-delete": [[5, 3_600]],
   report: [[10, 600], [30, 86_400]],
@@ -1885,6 +2028,12 @@ Deno.serve(async (req) => {
         return await syncDelete(req, uid);
       case "sync-purge":
         return await syncPurge(uid);
+      case "chat-list":
+        return await chatList(uid);
+      case "chat-put":
+        return await chatPut(req, uid);
+      case "chat-delete":
+        return await chatDelete(req, uid);
       case "plan":
         return await planInfo(uid, email);
       case "account-delete":
