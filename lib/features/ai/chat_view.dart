@@ -121,6 +121,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
   Future<void> _addVoiceNotes() async {
     final ids = await importVoiceNotes(context, ref);
     if (ids.isEmpty || !mounted) return;
+    // It goes in the conversation straight away (and in History too).
+    final repo = ref.read(recordingsProvider.notifier);
+    for (final id in ids) {
+      if (repo.byId(id) case final r?) {
+        ref.read(chatProvider.notifier).addUpload(r.name);
+      }
+    }
     setState(() => _awaiting = ids.last);
     // It may already be done.
     _onRecordings(null, ref.read(recordingsProvider));
@@ -531,11 +538,13 @@ class _UserBubble extends StatelessWidget {
                         ],
                       ),
                     ),
-                  Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: Colors.white),
-                  ),
+                  // A voice note or video sent with "+" is just its name.
+                  if (text.isNotEmpty)
+                    Text(
+                      text,
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: Colors.white),
+                    ),
                 ],
               ),
             ),

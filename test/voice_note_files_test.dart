@@ -89,6 +89,84 @@ void main() {
       expect(find.textContaining('Transcribing Voice note'), findsNothing);
     });
 
+    testWidgets('a video sent in the chat shows in the chat at once, '
+        'and in History too', (tester) async {
+      fakes.store.saved = [ready('old')];
+      fakes.audioFiles.next = const [
+        SharedFile('/storage/DCIM/lecture.mp4', mimeType: 'video/mp4'),
+      ];
+      final gate = fakes.ai.gate = Completer<void>();
+      await pumpApp(tester, 'AI');
+
+      await tapPlus(tester);
+      await tester.tap(find.text('Voice note, audio or video file'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // In the conversation while it's still being transcribed.
+      expect(find.text('Video · Dec 8'), findsOneWidget);
+      expect(find.textContaining('Transcribing Video'), findsOneWidget);
+      expect(find.text('Video added. Transcribing…'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      final video = container
+          .read(recordingsProvider)
+          .firstWhere((r) => r.video);
+      expect(container.read(chatProvider).scopeId, video.id);
+      // The upload is a message of the user's with no text, which the
+      // server leaves out.
+      final upload = container.read(chatProvider).messages.single;
+      expect(upload.isUser, isTrue);
+      expect(upload.text, isEmpty);
+      expect(upload.files, ['Video · Dec 8']);
+
+      // Asking about it sends the question, with the video's stills.
+      await tester.enterText(find.byType(TextField), 'What was on the slides?');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      final asked = fakes.ai.chatRequests.single;
+      expect(asked.focused, isTrue);
+      expect(asked.frames, isNotEmpty);
+      expect(asked.messages.last.text, 'What was on the slides?');
+
+      // And it's in History as well.
+      await tester.tap(find.bySemanticsLabel('History').first);
+      await tester.pumpAndSettle();
+      expect(find.text(video.displayTitle), findsWidgets);
+    });
+
+    test('retry asks the last question again, past an upload', () async {
+      final container = ProviderContainer(overrides: fakes.overrides);
+      addTearDown(container.dispose);
+      final chat = container.read(chatProvider.notifier);
+      fakes.store.saved = [ready('a')];
+      container.read(recordingsProvider);
+      await pumpEventQueue();
+      fakes.ai.chatError = const AiNetworkFailure();
+      chat
+        ..send('Key notes?')
+        ..addUpload('Video · Dec 8');
+      for (var i = 0; i < 10; i++) {
+        await pumpEventQueue();
+      }
+      expect(container.read(chatProvider).error, isNotNull);
+      chat.retry();
+      for (var i = 0; i < 10; i++) {
+        await pumpEventQueue();
+      }
+      final messages = container.read(chatProvider).messages;
+      expect(
+        [
+          for (final m in messages)
+            if (m.isUser) 'you:${m.text}' else 'ai',
+        ],
+        ['you:', 'you:Key notes?', 'ai'],
+      );
+      expect(fakes.ai.chatRequests.last.messages.last.text, 'Key notes?');
+    });
+
     testWidgets('with nothing recorded, "+" goes straight to Files', (
       tester,
     ) async {
