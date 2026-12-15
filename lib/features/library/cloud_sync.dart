@@ -35,6 +35,15 @@ final class CloudSyncFailure implements Exception {
   String toString() => 'CloudSyncFailure($reason)';
 }
 
+/// A chat as the cloud keeps it. `deleted`: removed on another phone (then
+/// `data` is empty).
+typedef CloudChat = ({
+  String id,
+  Map<String, Object?> data,
+  DateTime updatedAt,
+  bool deleted,
+});
+
 /// The signed-in user's recordings backup.
 ///
 /// Every call throws [CloudSyncFailure] when it can't finish.
@@ -61,6 +70,19 @@ abstract interface class CloudSync {
     required String text,
     String? recordingId,
   });
+
+  /// Every chat in the cloud, deleted ones as markers. On every plan.
+  Future<List<CloudChat>> chatList();
+
+  /// Saves [chats] (at most 50), each as its `data` edited at its
+  /// `updatedAt`.
+  /// Returns the ids the cloud kept its own, newer version of.
+  Future<Set<String>> chatPut(
+    List<({String id, Map<String, Object?> data, DateTime updatedAt})> chats,
+  );
+
+  /// Deletes chats [ids] everywhere.
+  Future<void> chatDelete(List<String> ids);
 }
 
 /// Talks to the `sync-*` routes of the `convora-ai` Edge Function.
@@ -188,6 +210,55 @@ class HttpCloudSync implements CloudSync {
     });
   }
 
+  @override
+  Future<List<CloudChat>> chatList() async {
+    final body = await _post('chat-list', const {});
+    final items = body['chats'];
+    if (items is! List) throw const CloudSyncFailure('bad reply');
+    return [
+      for (final item in items)
+        if (item case {'id': final String id, 'updatedAtMs': final int at})
+          (
+            id: id,
+            data: switch (item['data']) {
+              final Map<String, Object?> d => d,
+              _ => const <String, Object?>{},
+            },
+            updatedAt: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+            deleted: item['deleted'] == true,
+          ),
+    ];
+  }
+
+  @override
+  Future<Set<String>> chatPut(
+    List<({String id, Map<String, Object?> data, DateTime updatedAt})> chats,
+  ) async {
+    final body = await _post('chat-put', {
+      'chats': [
+        for (final c in chats)
+          {
+            'id': c.id,
+            'data': c.data,
+            'updatedAtMs': c.updatedAt.millisecondsSinceEpoch,
+          },
+      ],
+    });
+    return {
+      if (body['kept'] case final List<Object?> kept)
+        for (final id in kept)
+          if (id is String) id,
+    };
+  }
+
+  @override
+  Future<void> chatDelete(List<String> ids) async {
+    for (var i = 0; i < ids.length; i += 1000) {
+      final end = i + 1000 < ids.length ? i + 1000 : ids.length;
+      await _post('chat-delete', {'ids': ids.sublist(i, end)});
+    }
+  }
+
   Future<http.Response> _guard(
     Future<http.Response> Function() call,
     Duration timeout,
@@ -238,6 +309,12 @@ class FakeCloudSync implements CloudSync {
 
   /// Reports sent, as (kind, text, recordingId).
   final reports = <(String, String, String?)>[];
+
+  /// The chats in the cloud, by id.
+  final chats = <String, CloudChat>{};
+
+  /// How many chat-put calls were made.
+  int chatPuts = 0;
 
   /// While true, every call fails.
   bool offline = false;
@@ -297,6 +374,48 @@ class FakeCloudSync implements CloudSync {
   }) async {
     _check();
     reports.add((kind, text, recordingId));
+  }
+
+  @override
+  Future<List<CloudChat>> chatList() async {
+    _check();
+    return chats.values.toList();
+  }
+
+  @override
+  Future<Set<String>> chatPut(
+    List<({String id, Map<String, Object?> data, DateTime updatedAt})> list,
+  ) async {
+    _check();
+    chatPuts++;
+    final kept = <String>{};
+    for (final c in list) {
+      final there = chats[c.id];
+      if (there != null && !there.updatedAt.isBefore(c.updatedAt)) {
+        kept.add(c.id);
+        continue;
+      }
+      chats[c.id] = (
+        id: c.id,
+        data: c.data,
+        updatedAt: c.updatedAt,
+        deleted: false,
+      );
+    }
+    return kept;
+  }
+
+  @override
+  Future<void> chatDelete(List<String> ids) async {
+    _check();
+    for (final id in ids) {
+      chats[id] = (
+        id: id,
+        data: const {},
+        updatedAt: DateTime.now(),
+        deleted: true,
+      );
+    }
   }
 }
 
