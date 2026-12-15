@@ -18,7 +18,7 @@ enum AppTab {
   history(Icons.history_rounded),
   calendar(Icons.calendar_month_rounded),
   ai(Icons.auto_awesome),
-  settings(Icons.settings_outlined);
+  settings(Icons.settings_rounded);
 
   new(this.icon);
 
@@ -47,9 +47,12 @@ final selectedTabProvider = NotifierProvider<SelectedTab, AppTab>(
   SelectedTab.new,
 );
 
-/// Room the floating nav pill takes at the bottom of a tab, above the
-/// safe area.
-const double navPillClearance = Space.lg + 60 + Space.sm;
+/// Height of the floating tab bar.
+const double _navBarHeight = 64;
+
+/// Room the floating tab bar takes at the bottom of a tab, above the safe
+/// area.
+const double navPillClearance = Space.lg + _navBarHeight + Space.sm;
 
 /// Gradient background, tab content and the floating nav pill.
 class AppShell extends ConsumerWidget {
@@ -87,15 +90,20 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                   Positioned(
-                    left: 0,
-                    right: 0,
+                    left: Space.lg,
+                    right: Space.lg,
                     bottom: MediaQuery.paddingOf(context).bottom + Space.lg,
                     child: Center(
-                      child: _NavPill(
-                        selected: tab,
-                        onSelected: ref
-                            .read(selectedTabProvider.notifier)
-                            .select,
+                      // Wide on phones, as on iPhone; not stretched across
+                      // a tablet.
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: _NavPill(
+                          selected: tab,
+                          onSelected: ref
+                              .read(selectedTabProvider.notifier)
+                              .select,
+                        ),
                       ),
                     ),
                   ),
@@ -139,6 +147,9 @@ class _ScrollEdge extends StatelessWidget {
   }
 }
 
+/// The floating tab bar, as on iPhone: a glass capsule with the five tabs
+/// side by side, each an icon over its name, and a soft capsule behind
+/// the one that's open.
 class _NavPill extends StatelessWidget {
   const new({required this.selected, required this.onSelected});
 
@@ -151,76 +162,87 @@ class _NavPill extends StatelessWidget {
     return GlassSurface(
       role: GlassRole.controls,
       radius: Radii.pill,
-      padding: const EdgeInsets.all(Space.xs + 2),
-      tint: AppTokens.of(context).surfaceCard.withValues(alpha: 0.75),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final tab in AppTab.values)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: _NavItem(
-                tab: tab,
-                selected: tab == selected,
-                // The AI tab carries the brand accent even when idle.
-                accent: tab == AppTab.ai ? tokens.brand : null,
-                onTap: () => onSelected(tab),
+      padding: const EdgeInsets.all(5),
+      tint: Color.alphaBlend(
+        tokens.brand.withValues(alpha: 0.10),
+        tokens.surfaceCard.withValues(alpha: 0.62),
+      ),
+      child: SizedBox(
+        height: _navBarHeight - 10,
+        child: Row(
+          children: [
+            for (final tab in AppTab.values)
+              Expanded(
+                child: _NavItem(
+                  tab: tab,
+                  selected: tab == selected,
+                  onTap: () => onSelected(tab),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _NavItem extends StatelessWidget {
-  const new({
-    required this.tab,
-    required this.selected,
-    required this.onTap,
-    this.accent,
-  });
+  const new({required this.tab, required this.selected, required this.onTap});
 
   final AppTab tab;
   final bool selected;
-  final Color? accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final label = tab.label(context.l10n);
-    final bg = selected ? tokens.inkButton : accent ?? tokens.surfaceCard;
-    final fg = selected
-        ? tokens.onInkButton
-        : accent != null
-        ? Colors.white
-        : tokens.ink;
+    final animate = !MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: GestureDetector(
-          onTap: onTap,
-          child: GlassPressable(
-            child: AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: bg,
-                // Ring marks the selected tab in addition to the fill colour.
-                border: selected
-                    ? Border.all(color: tokens.surfaceCard, width: 2)
-                    : null,
-              ),
-              child: Icon(tab.icon, color: fg, size: 20),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: GlassPressable(
+          child: AnimatedContainer(
+            duration: animate
+                ? const Duration(milliseconds: 220)
+                : Duration.zero,
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              color: selected
+                  ? tokens.brand.withValues(alpha: 0.16)
+                  : Colors.transparent,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  tab.icon,
+                  size: 24,
+                  color: selected ? tokens.brand : tokens.ink,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  // The bar keeps its size with large text; the names
+                  // stay readable and the screen reader says them in full.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.2),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? tokens.brand : tokens.ink,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
