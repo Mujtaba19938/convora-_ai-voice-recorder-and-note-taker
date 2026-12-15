@@ -160,6 +160,29 @@ class ChatController extends Notifier<ChatState> {
     _save();
   }
 
+  /// Shows a voice note or video the user just sent with "+" in the
+  /// conversation, as a message of theirs naming it. It has no text, so
+  /// the server leaves it out of what the AI reads.
+  void addUpload(String name) {
+    _touched = true;
+    final upload = ChatMessage(
+      role: ChatRole.user,
+      text: '',
+      at: DateTime.now(),
+      files: [name],
+    );
+    final messages = [...state.messages];
+    // An answer streaming in writes into the last message: keep it last.
+    messages.insert(
+      state.streaming && messages.isNotEmpty
+          ? messages.length - 1
+          : messages.length,
+      upload,
+    );
+    state = state.copyWith(messages: messages);
+    _save();
+  }
+
   /// Clears the conversation; the scope stays.
   void newChat() {
     _touched = true;
@@ -288,8 +311,12 @@ class ChatController extends Notifier<ChatState> {
     if (state.streaming) return;
     final messages = [...state.messages];
     if (messages.isNotEmpty && !messages.last.isUser) messages.removeLast();
-    if (messages.isEmpty || !messages.last.isUser) return;
-    final question = messages.removeLast().text;
+    // The last question, past any voice note or video sent since.
+    final i = messages.lastIndexWhere(
+      (m) => m.isUser && m.text.trim().isNotEmpty,
+    );
+    if (i < 0) return;
+    final question = messages.removeAt(i).text;
     state = state.copyWith(messages: messages, clearError: true);
     send(question);
   }
