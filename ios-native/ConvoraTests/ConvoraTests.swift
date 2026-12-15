@@ -950,3 +950,245 @@ struct VideoTests {
         #expect(writer.status == .completed)
     }
 }
+
+/// The chat backup, held in memory: newest-wins, with deleted markers, as
+/// the server's `chat-*` routes.
+private final class FakeChatCloud: ChatCloud {
+    var chats: [String: CloudChat] = [:]
+    var offline = false
+    var puts = 0
+
+    func chatList() async throws -> [CloudChat] {
+        if offline { throw APIError.network }
+        return Array(chats.values)
+    }
+
+    func chatPut(_ list: [CloudChat]) async throws -> Set<String> {
+        if offline { throw APIError.network }
+        puts += 1
+        var kept = Set<String>()
+        for c in list {
+            if let there = chats[c.id], there.updatedAt.ms >= c.updatedAt.ms {
+                kept.insert(c.id)
+                continue
+            }
+            chats[c.id] = c
+        }
+        return kept
+    }
+
+    func chatDelete(ids: [String]) async throws {
+        if offline { throw APIError.network }
+        for id in ids { chats[id] = CloudChat(id: id, updatedAt: .nowMs, deleted: true) }
+    }
+}
+
+struct ChatHistoryTests {
+    private func makeStore() throws -> RecordingStore {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.autoProcess = false
+        return RecordingStore(folder: folder, ai: FakeAI(), settings: settings)
+    }
+
+    private func thread(_ id: String, minute: Int = 0, _ q: String = "Key notes?", pinned: Bool = false) -> ChatThread {
+        let at = Date(ms: 1_765_184_400_000 + Int64(minute) * 60_000)
+        return ChatThread(id: id, createdAt: at, updatedAt: at,
+                          messages: [ChatMessage(role: .user, text: q, at: at)], pinned: pinned)
+    }
+
+    /// A chat exactly as the Android app's `ChatThread.toJson` writes it.
+    private let androidChat = """
+    {"id":"c1","createdAtMs":1765184400000,"updatedAtMs":1765184460000,"title":"Launch",
+     "pinned":true,"editedAtMs":1765184470000,"scopeId":"r1",
+     "messages":[{"role":"user","text":"","atMs":1765184400000,"files":["Video · Dec 8"]},
+                 {"role":"user","text":"What's on the slides?","atMs":1765184410000},
+                 {"role":"assistant","text":"The roadmap.","atMs":1765184460000}]}
+    """
+
+    @Test func readsAndWritesTheAndroidFormat() throws {
+        let json = try JSONSerialization.jsonObject(with: Data(androidChat.utf8))
+        let t = try #require(ChatThread(json: json))
+        #expect(t.title == "Launch")
+        #expect(t.pinned)
+        #expect(t.scopeId == "r1")
+        #expect(t.messages.first?.isUpload == true)
+        #expect(t.changedAt.ms == 1_765_184_470_000)
+        let again = try #require(ChatThread(json: t.json))
+        #expect(again == t)
+        #expect(NSDictionary(dictionary: t.json) == NSDictionary(dictionary: try #require(json as? [String: Any])))
+    }
+
+    @Test func isNamedAfterTheFirstQuestion() {
+        var t = thread("t", "  Key   notes please ")
+        #expect(t.title == "Key notes please")
+        t.messages = [ChatMessage(role: .user, text: String(repeating: "What did we decide ", count: 6))]
+        #expect(t.title?.count == 60)
+        #expect(t.title?.hasSuffix("…") == true)
+        t.messages = [ChatMessage(role: .user, text: "", files: ["Video · Dec 8"])]
+        #expect(t.title == "Video · Dec 8")
+        t.messages = []
+        #expect(t.title == nil)
+        #expect(thread("t", "The beta ships Friday").matches("friday BETA"))
+        #expect(!thread("t", "The beta ships Friday").matches("monday"))
+    }
+
+    @Test func groupsByDayWithPinnedFirst() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let now = Date(ms: 1_765_184_400_000) // Dec 8, 09:00 UTC
+        func at(daysAgo: Double, _ id: String, pinned: Bool = false) -> ChatThread {
+            var t = thread(id, pinned: pinned)
+            t.updatedAt = now.addingTimeInterval(-daysAgo * 86_400)
+            return t
+        }
+        let groups = ChatGroup.group([at(daysAgo: 0, "a"), at(daysAgo: 1, "b"), at(daysAgo: 3, "c"),
+                                      at(daysAgo: 30, "d"), at(daysAgo: 30, "p", pinned: true)], now: now, calendar: cal)
+        #expect(groups.map(\.0) == [.pinned, .today, .yesterday, .week, .older])
+        #expect(groups.map { $0.1.map(\.id) } == [["p"], ["a"], ["b"], ["c"], ["d"]])
+    }
+
+    @Test func aNewChatKeepsTheOldOneAndBothSurviveARestart() async throws {
+        let store = try makeStore()
+        let chat = ChatStore(store: store)
+        chat.send("First question")
+        let first = chat.currentId
+        chat.stop()
+        chat.newChat()
+        chat.send("Second question")
+        chat.stop()
+        #expect(chat.threads.count == 2)
+
+        let again = ChatStore(store: store)
+        #expect(Set(again.threads.map(\.title)) == ["First question", "Second question"])
+        #expect(again.messages.first?.text == "Second question")
+        again.open(first)
+        #expect(again.messages.first?.text == "First question")
+    }
+
+    @Test func renamePinAndDeleteWithUndo() throws {
+        let chat = ChatStore(store: try makeStore())
+        chat.send("Hi")
+        chat.stop()
+        let id = chat.currentId
+        chat.rename(id, to: " Launch ")
+        chat.togglePin(id)
+        #expect(chat.byId(id)?.title == "Launch")
+        #expect(chat.byId(id)?.pinned == true)
+        let gone = try #require(chat.delete(id))
+        #expect(chat.threads.isEmpty)
+        #expect(chat.messages.isEmpty)
+        #expect(chat.currentId != id)
+        chat.restore(gone)
+        // Not yet deleted in the cloud: it comes back as itself.
+        #expect(chat.byId(id)?.title == "Launch")
+    }
+
+    @Test func anUploadShowsInTheChatAndIsSkippedByTheAI() throws {
+        let chat = ChatStore(store: try makeStore())
+        chat.addUpload("Video · Dec 8")
+        #expect(chat.messages.first?.isUpload == true)
+        #expect(chat.threads.first?.title == "Video · Dec 8")
+        chat.retry() // nothing to ask yet
+        #expect(!chat.streaming)
+    }
+
+    @Test func mergeRules() {
+        let older = thread("a", "Old")
+        let newer = thread("a", minute: 5, "New")
+        var m = ChatStore.merge([older], [CloudChat(newer)])
+        #expect(m.threads.first?.messages.first?.text == "New")
+        #expect(m.replaced == ["a"])
+        m = ChatStore.merge([newer], [CloudChat(older)])
+        #expect(m.push == ["a"])
+        m = ChatStore.merge([thread("here")], [CloudChat(thread("there"))])
+        #expect(Set(m.threads.map(\.id)) == ["here", "there"])
+        #expect(m.push == ["here"])
+        // A deletion elsewhere wins unless edited here since.
+        m = ChatStore.merge([newer], [CloudChat(id: "a", updatedAt: newer.updatedAt.addingTimeInterval(60), deleted: true)])
+        #expect(m.threads.isEmpty)
+        #expect(m.removed == ["a"])
+        m = ChatStore.merge([newer], [CloudChat(id: "a", updatedAt: newer.updatedAt.addingTimeInterval(-60), deleted: true)])
+        #expect(m.push == ["a"])
+        // Deleted here, not yet in the cloud: stays deleted.
+        m = ChatStore.merge([], [CloudChat(older)], pendingDeletes: ["a"])
+        #expect(m.threads.isEmpty)
+    }
+
+    @Test func backupFillsANewPhoneAndSendsChanges() async throws {
+        let store = try makeStore()
+        let cloud = FakeChatCloud()
+        cloud.chats["a"] = CloudChat(thread("a"))
+        let chat = ChatStore(store: store)
+        let backup = ChatBackup(chat: chat, cloud: cloud)
+        await backup.signedIn(as: "uid-1")
+        #expect(chat.threads.map(\.id) == ["a"])
+        #expect(cloud.puts == 0)
+
+        chat.rename("a", to: "Launch")
+        await backup.sync()
+        #expect(cloud.chats["a"]?.thread?.title == "Launch")
+        #expect(chat.sync.dirty.isEmpty)
+
+        chat.delete("a")
+        await backup.sync()
+        #expect(cloud.chats["a"]?.deleted == true)
+        #expect(chat.sync.pendingDeletes.isEmpty)
+    }
+
+    @Test func anOfflineDeletionSurvivesARestart() async throws {
+        let store = try makeStore()
+        let cloud = FakeChatCloud()
+        cloud.chats["a"] = CloudChat(thread("a"))
+        let chat = ChatStore(store: store)
+        await ChatBackup(chat: chat, cloud: cloud).signedIn(as: "uid-1")
+        cloud.offline = true
+        chat.delete("a")
+
+        cloud.offline = false
+        let reopened = ChatStore(store: store)
+        #expect(reopened.sync.pendingDeletes == ["a"])
+        await ChatBackup(chat: reopened, cloud: cloud).signedIn(as: "uid-1")
+        #expect(reopened.threads.isEmpty)
+        #expect(cloud.chats["a"]?.deleted == true)
+    }
+
+    @Test func chatsFromBeforeSignInJoinTheAccountAndAnotherAccountClearsThem() async throws {
+        let store = try makeStore()
+        let cloud = FakeChatCloud()
+        let chat = ChatStore(store: store)
+        chat.send("Hi")
+        chat.stop()
+        let backup = ChatBackup(chat: chat, cloud: cloud)
+        await backup.signedIn(as: "uid-1")
+        #expect(cloud.chats.count == 1)
+        #expect(chat.sync.owner == "uid-1")
+
+        cloud.chats = [:]
+        await backup.signedIn(as: "uid-2")
+        #expect(chat.threads.isEmpty)
+        #expect(chat.sync.owner == "uid-2")
+    }
+
+    @Test func theOpenChatFollowsAnotherPhone() async throws {
+        let store = try makeStore()
+        let cloud = FakeChatCloud()
+        let chat = ChatStore(store: store)
+        chat.send("Key notes?")
+        chat.stop()
+        let id = chat.currentId
+        let backup = ChatBackup(chat: chat, cloud: cloud)
+        await backup.signedIn(as: "uid-1")
+        var edited = try #require(chat.byId(id))
+        edited.messages[0].text = "Edited"
+        edited.editedAt = Date.nowMs.addingTimeInterval(60)
+        cloud.chats[id] = CloudChat(edited)
+        await backup.sync(pull: true)
+        #expect(chat.messages.first?.text == "Edited")
+
+        cloud.chats[id] = CloudChat(id: id, updatedAt: .nowMs.addingTimeInterval(120), deleted: true)
+        await backup.sync(pull: true)
+        #expect(chat.messages.isEmpty)
+        #expect(chat.currentId != id)
+    }
+}

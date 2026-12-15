@@ -8,6 +8,7 @@ struct ConvoraApp: App {
     @State private var chat: ChatStore
     @State private var todos: TodoStore
     @State private var backup: BackupStore
+    @State private var chatBackup: ChatBackup
     @State private var lock: AppLock
     @State private var localizer = Localizer.shared
 
@@ -30,7 +31,10 @@ struct ConvoraApp: App {
         _auth = State(initialValue: auth)
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
-        _chat = State(initialValue: ChatStore(store: store))
+        let chat = ChatStore(store: store)
+        if demo { DemoData.seedChats(chat) }
+        _chat = State(initialValue: chat)
+        _chatBackup = State(initialValue: ChatBackup(chat: chat, cloud: demo ? nil : api))
         let todos = TodoStore(store: store, settings: settings, notifier: demo ? SilentNotifier() : SystemNotifier())
         if demo {
             // A to-do typed in, due today, for screenshots.
@@ -63,7 +67,10 @@ struct ConvoraApp: App {
                     backup.changed()
                 }
                 .onChange(of: localizer.choice) { todos.sync() }
-                .onChange(of: auth.user?.id) { _, id in Task { await backup.signedIn(as: id) } }
+                .onChange(of: auth.user?.id) { _, id in
+                    Task { await backup.signedIn(as: id) }
+                    Task { await chatBackup.signedIn(as: id) }
+                }
                 .onChange(of: settings.autoReminders) { todos.sync() }
                 .onChange(of: settings.reminderLeadMinutes) { todos.sync() }
                 .onChange(of: settings.morningSummary) { todos.sync() }
@@ -71,7 +78,9 @@ struct ConvoraApp: App {
                 .task {
                     if !demo {
                         todos.sync()
+                        async let chats: Void = chatBackup.signedIn(as: auth.user?.id)
                         await backup.signedIn(as: auth.user?.id)
+                        await chats
                     }
                 }
                 .environment(localizer)

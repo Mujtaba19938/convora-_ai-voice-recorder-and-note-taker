@@ -10,6 +10,28 @@ enum DemoData {
         return url
     }
 
+    /// Saved chats for the history, from today back to last month.
+    static func seedChats(_ chat: ChatStore) {
+        func thread(_ id: String, _ q: String, _ a: String, daysAgo: Double, pinned: Bool = false, title: String? = nil, scope: String? = nil) -> ChatThread {
+            let at = Date(ms: Date().addingTimeInterval(-daysAgo * 86_400 - 1_800).ms)
+            return ChatThread(
+                id: id, createdAt: at, updatedAt: at.addingTimeInterval(40),
+                messages: [
+                    ChatMessage(role: .user, text: q, at: at),
+                    ChatMessage(role: .assistant, text: a, at: at.addingTimeInterval(40)),
+                ],
+                scopeId: scope, customTitle: title, pinned: pinned
+            )
+        }
+        chat.applyCloud([
+            thread("demo-1", "What do I need to do before the launch?", "Send the build to the beta group and add the new plans to the pricing page before Friday.", daysAgo: 0.05, pinned: true, title: "Launch checklist", scope: "sync"),
+            thread("demo-2", "Summarize this week in three bullets", "• The iPhone build is ready\n• Pricing needs the new plans\n• The lecture covered cell division", daysAgo: 0.2),
+            thread("demo-3", "What are the stages of mitosis?", "Prophase, metaphase, anaphase and telophase: one cell becomes two identical cells.", daysAgo: 1, scope: "lecture"),
+            thread("demo-4", "Who is sending the build to the beta group?", "You said you'd send it tomorrow.", daysAgo: 3),
+            thread("demo-5", "Ideas for the app name", "From your voice note: Convora, Echo and Recall.", daysAgo: 20),
+        ].map(CloudChat.init))
+    }
+
     static func seed(_ store: RecordingStore) {
         let now = Date()
         var sync = Recording(

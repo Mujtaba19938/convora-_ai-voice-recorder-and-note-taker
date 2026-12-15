@@ -1216,5 +1216,23 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatDeleted": "Chat deleted",
+  "chatHistory": "Chats",
+  "chatHistoryButton": "Chat history",
+  "chatName": "Chat name",
+  "chatsEmpty": "No chats yet. Your conversations are kept here.",
+  "chatsNoMatch": "No chats match.",
+  "chatsOlder": "Older",
+  "chatsPinned": "Pinned",
+  "chatsToday": "Today",
+  "chatsWeek": "Previous 7 days",
+  "chatsYesterday": "Yesterday",
+  "deleteChat": "Delete chat",
+  "openChat": "Open now",
+  "pinChat": "Pin",
+  "renameChat": "Rename chat",
+  "searchChats": "Search chats",
+  "unpinChat": "Unpin",
+  "untitledChat": "Untitled chat"
 }

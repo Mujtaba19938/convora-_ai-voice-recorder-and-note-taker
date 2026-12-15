@@ -130,11 +130,3 @@ extension AiSummary {
     }
 }
 
-/// One message in the chat.
-struct ChatMessage: Identifiable, Hashable, Sendable {
-    enum Role: String, Sendable { case user, assistant }
-
-    let id = UUID()
-    var role: Role
-    var text: String
-}

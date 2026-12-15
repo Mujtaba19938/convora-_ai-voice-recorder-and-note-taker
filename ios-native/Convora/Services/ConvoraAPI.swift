@@ -338,6 +338,40 @@ struct ConvoraAPI {
         try FileManager.default.moveItem(at: temp, to: file)
     }
 
+    // MARK: Chat backup (the `chat-*` routes, as the Android app's
+    // `HttpCloudSync.chatList` and friends).
+
+    func chatList() async throws -> [CloudChat] {
+        let json = try await postJSON("chat-list", [:])
+        guard let items = json["chats"] as? [[String: Any]] else {
+            throw APIError.server(tr("somethingWentWrong"))
+        }
+        return items.compactMap { item in
+            guard let id = item["id"] as? String,
+                  let at = (item["updatedAtMs"] as? NSNumber)?.int64Value else { return nil }
+            let data = (item["data"] as? [String: Any]).map(ChatStore.data) ?? Data()
+            return CloudChat(id: id, json: data, updatedAt: Date(ms: at), deleted: item["deleted"] as? Bool == true)
+        }
+    }
+
+    func chatPut(_ chats: [CloudChat]) async throws -> Set<String> {
+        let body: [[String: Any]] = chats.map { c in
+            [
+                "id": c.id,
+                "data": (try? JSONSerialization.jsonObject(with: c.json)) ?? [String: Any](),
+                "updatedAtMs": c.updatedAt.ms,
+            ]
+        }
+        let json = try await postJSON("chat-put", ["chats": body])
+        return Set((json["kept"] as? [Any] ?? []).compactMap { $0 as? String })
+    }
+
+    func chatDelete(ids: [String]) async throws {
+        for start in stride(from: 0, to: ids.count, by: 1000) {
+            _ = try await postJSON("chat-delete", ["ids": Array(ids[start..<min(start + 1000, ids.count)])])
+        }
+    }
+
     func delete(ids: [String]) async throws {
         // The server takes at most 1000 at a time.
         for start in stride(from: 0, to: ids.count, by: 1000) {

@@ -7,6 +7,13 @@ struct AIView: View {
     @Environment(RecordingStore.self) private var store
     @State private var question = ""
     @FocusState private var typing: Bool
+    @State private var showHistory = UserDefaults.standard.bool(forKey: "startChats")
+    @State private var importing = false
+    @State private var importFailed = false
+    /// The voice note or video sent with "+" that's being transcribed.
+    @State private var awaiting: String?
+    /// "Ready…" or "Couldn't transcribe…", under the conversation.
+    @State private var notice: String?
 
     private var scope: Recording? { chat.scopeId.flatMap(store.byId) }
     private var canAsk: Bool { !store.chatReady.isEmpty }
@@ -21,7 +28,9 @@ struct AIView: View {
                             EmptyChat(canAsk: canAsk, focused: scope != nil) { chat.send($0) }
                         }
                         ForEach(chat.messages) { message in
-                            if message.role == .user {
+                            if message.isUpload {
+                                UploadBubble(name: message.files.first ?? "")
+                            } else if message.role == .user {
                                 UserBubble(text: message.text)
                             } else {
                                 AnswerCard(
@@ -29,6 +38,16 @@ struct AIView: View {
                                     arriving: chat.streaming && message.id == chat.messages.last?.id
                                 )
                             }
+                        }
+                        if let awaiting, let r = store.byId(awaiting) {
+                            Label(tr("transcribingVoiceNote", ["name": r.displayName]), systemImage: "waveform")
+                                .font(.outfit(14, relativeTo: .subheadline))
+                                .foregroundStyle(Brand.inkMuted)
+                                .symbolEffect(.variableColor.iterative)
+                        } else if let notice {
+                            Text(notice)
+                                .font(.outfit(14, relativeTo: .subheadline))
+                                .foregroundStyle(Brand.inkMuted)
                         }
                         if let error = chat.error {
                             VStack(alignment: .leading, spacing: 8) {
@@ -56,10 +75,30 @@ struct AIView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(tr("chatHistoryButton"), systemImage: "bubble.left.and.bubble.right") { showHistory = true }
                     Button(tr("newChat"), systemImage: "square.and.pencil") { chat.newChat() }
                         .disabled(chat.messages.isEmpty)
                 }
+            }
+            .sheet(isPresented: $showHistory) { ChatHistorySheet() }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie]) { result in
+                guard case .success(let url) = result else { return }
+                Task {
+                    do {
+                        let r = try await store.importAudio(from: url)
+                        chat.addUpload(r.displayName)
+                        notice = nil
+                        awaiting = r.id
+                        checkAwaiting()
+                    } catch {
+                        importFailed = true
+                    }
+                }
+            }
+            .onChange(of: store.recordings) { checkAwaiting() }
+            .alert(tr("importFailed"), isPresented: $importFailed) {
+                Button(tr("close")) {}
             }
         }
     }
@@ -89,8 +128,32 @@ struct AIView: View {
         .disabled(!canAsk)
     }
 
+    /// Turns the chat to the voice note sent with "+" once it's ready.
+    private func checkAwaiting() {
+        guard let id = awaiting else { return }
+        guard let r = store.byId(id) else {
+            awaiting = nil
+            return
+        }
+        if r.aiStatus == .failed {
+            awaiting = nil
+            notice = tr("voiceNoteFailed")
+        } else if store.chatReady.contains(where: { $0.id == id }) {
+            awaiting = nil
+            chat.focus(on: id)
+            notice = tr("voiceNoteReady")
+            typing = true
+        }
+    }
+
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: 10) {
+            Button(tr("voiceNoteFromFiles"), systemImage: "plus") { importing = true }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .disabled(chat.streaming)
             TextField(canAsk ? tr("chatEmptyTitle") : tr("nothingToAsk"), text: $question, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($typing)
@@ -176,6 +239,25 @@ private struct UserBubble: View {
                 .padding(.vertical, 10)
                 .background(Brand.brand, in: .rect(cornerRadius: 18))
                 .accessibilityLabel("\(tr("youAsked")): \(text)")
+        }
+    }
+}
+
+/// A voice note or video the person sent with "+".
+private struct UploadBubble: View {
+    let name: String
+
+    var body: some View {
+        HStack {
+            Spacer(minLength: 48)
+            Label(name, systemImage: "waveform")
+                .font(.outfit(15, .medium, relativeTo: .body))
+                .foregroundStyle(Brand.brand)
+                .lineLimit(2)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Brand.surfaceCard, in: .rect(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.brand.opacity(0.35)))
         }
     }
 }
