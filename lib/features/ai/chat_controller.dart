@@ -7,6 +7,7 @@ import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -182,6 +183,12 @@ class ChatController extends Notifier<ChatState> {
             limit: ref.read(attachmentLimitProvider),
           )
         : const <AiFile>[];
+    final frames = focused && recordings.isNotEmpty
+        ? await aiFrames(
+            recordings.first.frames,
+            ref.read(attachmentFilesProvider),
+          )
+        : const <AiFrame>[];
     yield* ref
         .read(aiServiceProvider)
         .chat(
@@ -189,6 +196,7 @@ class ChatController extends Notifier<ChatState> {
           recordings: recordings,
           focused: focused,
           files: files,
+          frames: frames,
         );
   }
 

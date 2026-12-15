@@ -9,6 +9,7 @@ import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
@@ -53,7 +54,9 @@ class NoteMaker extends Notifier<Set<String>> {
     final repo = ref.read(recordingsProvider.notifier);
     final recording = repo.byId(id);
     final transcript = recording?.transcript?.trim() ?? '';
-    if (recording == null || transcript.isEmpty) return;
+    if (recording == null || (transcript.isEmpty && recording.frames.isEmpty)) {
+      return;
+    }
     final k = key(id, style);
     if (state.contains(k)) return;
     state = {...state, k};
@@ -69,6 +72,10 @@ class NoteMaker extends Notifier<Set<String>> {
               recording.attachments,
               ref.read(attachmentFilesProvider),
               limit: ref.read(attachmentLimitProvider),
+            ),
+            frames: await aiFrames(
+              recording.frames,
+              ref.read(attachmentFilesProvider),
             ),
           );
       if (!ref.mounted) return;

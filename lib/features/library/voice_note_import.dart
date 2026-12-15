@@ -30,7 +30,9 @@ Future<List<String>> importVoiceNotes(
   ];
   final String message;
   if (ids.isNotEmpty) {
-    message = l.importedVoiceNote;
+    message = results.any((r) => r is Imported && r.video)
+        ? l.importedVideo
+        : l.importedVoiceNote;
   } else if (results.any((r) => r is ImportFailed)) {
     message = l.importFailed;
   } else {

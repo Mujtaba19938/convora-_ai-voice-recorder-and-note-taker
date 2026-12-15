@@ -7,17 +7,21 @@
 //        -> { text, language, durationSec, segments: [{ start, end, text }] }
 //        (segments: Whisper's timed pieces in seconds, for tap-to-play)
 //   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
-//        useCases? } -> { title, overview, keyPoints, tasks: [{ text, due }],
-//        actionItems } (actionItems: the task texts, for apps before 0.12)
+//        useCases?, frames? } -> { title, overview, keyPoints, tasks: [{ text,
+//        due }], actionItems } (actionItems: the task texts, for apps before
+//        0.12)
+//        (frames: [{ atSec, data (base64 JPEG) }], stills the app took from a
+//        video, up to 12; with frames the transcript may be empty, for a
+//        video without speech. notes and chat (scope "one") take them too.)
 //   POST /convora-ai/notes       JSON { transcript, style: minutes | lecture |
-//        study | email, name?, recordedAt?, files? } -> { title, sections:
+//        study | email, name?, recordedAt?, files?, frames? } -> { title, sections:
 //        [{ heading, text, bullets }], flashcards: [{ question, answer }] }
 //        (files: [{ name, mediaType, data (base64) }], photos, PDFs or text
 //        files the user attached to the recording)
 //   POST /convora-ai/rewrite     JSON { transcript, target: roman_urdu |
 //        urdu | english } -> { text }
 //   POST /convora-ai/chat        JSON { messages, recordings, scope, today?,
-//        files? } (files: as for notes, only with scope "one")
+//        files?, frames? } (files, frames: as for notes, only with scope "one")
 //        -> NDJSON stream: { t } lines, then { done } or { error }
 //   Cloud backup of the signed-in user's recordings:
 //   POST /convora-ai/sync-list    -> { recordings: [{ id, data, hasAudio }] }
@@ -1113,6 +1117,7 @@ async function summarize(req: Request): Promise<Response> {
     recordedAt?: unknown;
     style?: unknown;
     useCases?: unknown;
+    frames?: unknown;
   };
   try {
     body = await req.json();
@@ -1124,7 +1129,9 @@ async function summarize(req: Request): Promise<Response> {
   const recordedAt = typeof body.recordedAt === "string"
     ? body.recordedAt.slice(0, 40)
     : "";
-  if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
+  const frames = frameBlocks(body.frames);
+  if (typeof frames === "string") return fail(400, "bad_request", frames);
+  if (!transcript && !frames.length) return fail(400, "bad_request", "Transcript is empty.");
   if (transcript.length > MAX_TRANSCRIPT_CHARS) {
     return fail(413, "too_large", "Transcript is too long to summarize.");
   }
@@ -1140,14 +1147,20 @@ async function summarize(req: Request): Promise<Response> {
         effort: "medium",
         format: { type: "json_schema", schema: SUMMARY_SCHEMA },
       },
-      system: SYSTEM_PROMPT + preferenceHints(body.style, body.useCases),
+      system: SYSTEM_PROMPT + preferenceHints(body.style, body.useCases) +
+        (frames.length ? " " + FRAMES_NOTE : ""),
       messages: [{
         role: "user",
-        content:
-          (name ? `Recording name: ${name}\n` : "") +
-          (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
-          (name || recordedAt ? "\n" : "") +
-          `<transcript>\n${transcript}\n</transcript>`,
+        content: [
+          ...frames,
+          {
+            type: "text",
+            text: (name ? `Recording name: ${name}\n` : "") +
+              (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
+              (name || recordedAt ? "\n" : "") +
+              `<transcript>\n${transcript || "(no speech)"}\n</transcript>`,
+          },
+        ],
       }],
     });
 
@@ -1282,6 +1295,7 @@ async function notes(
     name?: unknown;
     recordedAt?: unknown;
     files?: unknown;
+    frames?: unknown;
   };
   try {
     body = await req.json();
@@ -1294,7 +1308,9 @@ async function notes(
   const recordedAt = typeof body.recordedAt === "string"
     ? body.recordedAt.slice(0, 40)
     : "";
-  if (!transcript) return fail(400, "bad_request", "Transcript is empty.");
+  const frames = frameBlocks(body.frames);
+  if (typeof frames === "string") return fail(400, "bad_request", frames);
+  if (!transcript && !frames.length) return fail(400, "bad_request", "Transcript is empty.");
   if (!(style in NOTE_STYLES)) return fail(400, "bad_request", "Unknown style.");
   if (transcript.length > MAX_TRANSCRIPT_CHARS) {
     return fail(413, "too_large", "Transcript is too long for notes.");
@@ -1317,17 +1333,19 @@ async function notes(
         format: { type: "json_schema", schema: NOTES_SCHEMA },
       },
       system: NOTES_PROMPT + " " + NOTE_STYLES[style] +
-        (files.length ? " " + FILES_NOTE : ""),
+        (files.length ? " " + FILES_NOTE : "") +
+        (frames.length ? " " + FRAMES_NOTE : ""),
       messages: [{
         role: "user",
         content: [
           ...files,
+          ...frames,
           {
             type: "text",
             text: (name ? `Recording name: ${name}\n` : "") +
               (recordedAt ? `Recorded on: ${recordedAt}\n` : "") +
               (name || recordedAt ? "\n" : "") +
-              `<transcript>\n${transcript}\n</transcript>`,
+              `<transcript>\n${transcript || "(no speech)"}\n</transcript>`,
           },
         ],
       }],
@@ -1472,6 +1490,62 @@ const FILES_NOTE =
   "included. Read them with the transcript and use what matters in them; " +
   "say what came from a file when that helps.";
 
+const MAX_FRAMES = 12;
+const MAX_FRAME_BYTES = 600 * 1024;
+const MAX_FRAMES_BYTES = 5 * 1024 * 1024;
+
+type MediaBlock = FileBlock | { type: "text"; text: string };
+
+/** "1:05" or "1:02:05". */
+function clock(sec: number): string {
+  const t = Math.max(0, Math.floor(sec));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const ss = String(s).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/**
+ * The request's `frames` (stills from a video, each with the second it was
+ * taken at) as a label and an image block each, in time order, or an
+ * error message. Absent or empty `frames` gives no blocks.
+ */
+function frameBlocks(frames: unknown): MediaBlock[] | string {
+  if (frames == null) return [];
+  if (!Array.isArray(frames) || frames.length > MAX_FRAMES) {
+    return `Up to ${MAX_FRAMES} video frames can be sent.`;
+  }
+  const items: { at: number; data: string }[] = [];
+  let total = 0;
+  for (const f of frames) {
+    const x = f as Record<string, unknown>;
+    const at = typeof x?.atSec === "number" && Number.isFinite(x.atSec) ? x.atSec : NaN;
+    const data = x?.data;
+    if (!(at >= 0) || typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+      return "A video frame isn't a JPEG with its time.";
+    }
+    const bytes = base64Bytes(data);
+    total += bytes;
+    if (bytes === 0 || bytes > MAX_FRAME_BYTES || total > MAX_FRAMES_BYTES) {
+      return "The video frames are too large.";
+    }
+    items.push({ at, data });
+  }
+  items.sort((a, b) => a.at - b.at);
+  return items.flatMap((f): MediaBlock[] => [
+    { type: "text", text: `Video frame at ${clock(f.at)}:` },
+    { type: "image", source: { type: "base64", media_type: "image/jpeg", data: f.data } },
+  ]);
+}
+
+const FRAMES_NOTE =
+  "This recording is a video. Still frames taken from it are included, each " +
+  "labelled with the time it was taken (the transcript's times match). Use " +
+  "what they show along with what was said: slides, on-screen text, code, " +
+  "charts, diagrams, products, places and what people are doing. Bring in " +
+  "visual details where they add something, but don't describe the frames " +
+  "one by one. When nobody speaks, the frames are all there is: work from " +
+  "them.";
+
 const MAX_CHAT_MESSAGES = 40;
 const MAX_CHAT_MESSAGE_CHARS = 8_000;
 
@@ -1588,8 +1662,11 @@ async function chat(
   }
   const parsed = parseChat(body);
   if (typeof parsed === "string") return fail(400, "bad_request", parsed);
-  const files = parsed.focused ? fileBlocks(body.files) : [];
-  if (typeof files === "string") return fail(400, "bad_request", files);
+  const attached = parsed.focused ? fileBlocks(body.files) : [];
+  if (typeof attached === "string") return fail(400, "bad_request", attached);
+  const frames = parsed.focused ? frameBlocks(body.frames) : [];
+  if (typeof frames === "string") return fail(400, "bad_request", frames);
+  const files: MediaBlock[] = [...attached, ...frames];
   const acct = await account(uid, email);
   const gated = messageGate(acct) ??
     (parsed.focused ? filesGate(acct, body.files) : null);
@@ -1634,7 +1711,9 @@ async function chat(
           system: [
             {
               type: "text",
-              text: files.length ? CHAT_PROMPT + "\n\n" + FILES_NOTE : CHAT_PROMPT,
+              text: CHAT_PROMPT +
+                (attached.length ? "\n\n" + FILES_NOTE : "") +
+                (frames.length ? "\n\n" + FRAMES_NOTE : ""),
             },
             { type: "text", text: context, cache_control: { type: "ephemeral" } },
           ],

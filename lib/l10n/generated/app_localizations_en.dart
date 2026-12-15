@@ -959,7 +959,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unsupportedAudio =>
-      'Convora can\'t open that file. Share an audio file or voice note.';
+      'Convora can\'t open that file. Share an audio file, voice note or video.';
 
   @override
   String widgetRecordingsSaved(int count) {
@@ -973,7 +973,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importFailed => 'Couldn\'t add that voice note.';
+  String get importFailed => 'Couldn\'t add that file.';
 
   @override
   String get showOriginal => 'Original';
@@ -2040,13 +2040,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.';
 
   @override
-  String get voiceNoteFromFiles => 'Voice note or audio file';
+  String get voiceNoteFromFiles => 'Voice note, audio or video file';
 
   @override
   String get addVoiceNote => 'Add a voice note';
 
   @override
-  String get historyAddVoiceNote => 'Add a voice note from Files';
+  String get historyAddVoiceNote => 'Add a voice note or video from Files';
 
   @override
   String transcribingVoiceNote(String name) {
@@ -2062,7 +2062,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickedNotAudio =>
-      'That isn\'t an audio file. Pick a voice note or audio file.';
+      'That isn\'t an audio or video file. Pick a voice note, audio or video file.';
 
   @override
   String get chatNothingVoiceHint =>
@@ -2082,4 +2082,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateFailedRetry =>
       'Couldn\'t download the update. Check your connection and try again.';
+
+  @override
+  String videoName(String date) {
+    return 'Video · $date';
+  }
+
+  @override
+  String get importedVideo => 'Video added. Transcribing…';
+
+  @override
+  String get videoFrames => 'From the video';
+
+  @override
+  String videoFrameAt(String time) {
+    return 'Frame at $time';
+  }
 }

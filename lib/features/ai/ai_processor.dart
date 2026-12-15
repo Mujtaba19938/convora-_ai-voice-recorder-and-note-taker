@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -25,13 +27,16 @@ class AiProcessor extends Notifier<Set<String>> {
     if (state.contains(id)) return;
     final recording = _repo.byId(id);
     final path = recording?.filePath;
-    if (recording == null || path == null) return;
+    // A video without sound has stills but no audio: they're enough.
+    if (recording == null || (path == null && recording.frames.isEmpty)) {
+      return;
+    }
 
     state = {...state, id};
     final ai = ref.read(aiServiceProvider);
     try {
-      var transcript = recording.transcript;
-      if (transcript == null) {
+      var transcript = recording.transcript ?? (path == null ? '' : null);
+      if (transcript == null && path != null) {
         _set(id, AiStatus.transcribing);
         final heard = await ai.transcribe(
           path,
@@ -45,14 +50,17 @@ class AiProcessor extends Notifier<Set<String>> {
           (r) => r.copyWith(transcript: heard.text, segments: heard.segments),
         );
       }
-      if (transcript.trim().isEmpty) {
+      transcript ??= '';
+      if (transcript.trim().isEmpty && recording.frames.isEmpty) {
         _fail(id, ref.read(l10nProvider).errNoSpeech);
         return;
       }
       var text = transcript;
       final target = ref.read(settingsProvider).transcriptScript.target;
       final current = _repo.byId(id);
-      if (target != null && current?.originalTranscript == null) {
+      if (target != null &&
+          current?.originalTranscript == null &&
+          text.trim().isNotEmpty) {
         _set(id, AiStatus.rewriting);
         try {
           final rewritten = await ai.rewrite(text, target);
@@ -74,6 +82,10 @@ class AiProcessor extends Notifier<Set<String>> {
         text,
         name: recording.name,
         recordedAt: recording.createdAt,
+        frames: await aiFrames(
+          recording.frames,
+          ref.read(attachmentFilesProvider),
+        ),
       );
       if (!ref.mounted) return;
       _repo.update(

@@ -62,7 +62,7 @@ void main() {
       await pumpApp(tester, 'AI');
 
       await tapPlus(tester);
-      await tester.tap(find.text('Voice note or audio file'));
+      await tester.tap(find.text('Voice note, audio or video file'));
       // The transcribing spinner turns until the AI answers.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -118,7 +118,10 @@ void main() {
       expect(fakes.store.copies, isEmpty);
       expect(container.read(recordingsProvider), isEmpty);
       expect(
-        find.text("That isn't an audio file. Pick a voice note or audio file."),
+        find.text(
+          "That isn't an audio or video file. "
+          'Pick a voice note, audio or video file.',
+        ),
         findsOneWidget,
       );
     });
@@ -150,7 +153,7 @@ void main() {
     await pumpApp(tester, 'History');
     await tester.tap(find.byTooltip('Folders'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add a voice note from Files'));
+    await tester.tap(find.text('Add a voice note or video from Files'));
     await tester.pumpAndSettle();
 
     expect(fakes.store.copies.single.$2, '/imported/1.ogg');

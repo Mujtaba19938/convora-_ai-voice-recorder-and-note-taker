@@ -18,6 +18,7 @@ import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
 import 'package:convora/features/library/styled_notes.dart';
+import 'package:convora/features/library/video_frames_strip.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
@@ -248,6 +249,23 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                         ),
                       },
                     ),
+                    if (recording.frames.isNotEmpty) ...[
+                      const SizedBox(height: Space.md),
+                      GlassSurface(
+                        tint: AppTokens.of(context).surfaceCard
+                            .withValues(alpha: 0.85),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.lg,
+                          Space.md,
+                          Space.sm,
+                          Space.md,
+                        ),
+                        child: VideoFramesStrip(
+                          frames: recording.frames,
+                          onPlayFrom: (at) => unawaited(_playFrom(at)),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Space.md),
                     GlassSurface(
                       tint: AppTokens.of(context).surfaceCard

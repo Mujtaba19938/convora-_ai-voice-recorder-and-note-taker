@@ -948,7 +948,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get unsupportedAudio =>
-      'لا يمكن لـ Convora فتح هذا الملف. شارك ملفًا صوتيًا أو رسالة صوتية.';
+      'لا يمكن لـ Convora فتح هذا الملف. شارك ملفًا صوتيًا أو رسالة صوتية أو فيديو.';
 
   @override
   String widgetRecordingsSaved(int count) {
@@ -964,7 +964,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get importFailed => 'تعذّرت إضافة هذه الرسالة الصوتية.';
+  String get importFailed => 'تعذّرت إضافة هذا الملف.';
 
   @override
   String get showOriginal => 'الأصل';
@@ -2033,13 +2033,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'هناك مكالمة أو اجتماع جارٍ. لا يسمح Android للتطبيقات الأخرى بسماع المكالمات، لذا قد يسجّل Convora صمتًا حتى ينتهي. لحفظ اجتماع، استخدم تسجيل Zoom أو Meet الخاص وشارك الملف مع Convora.';
 
   @override
-  String get voiceNoteFromFiles => 'رسالة صوتية أو ملف صوتي';
+  String get voiceNoteFromFiles => 'رسالة صوتية أو ملف صوتي أو فيديو';
 
   @override
   String get addVoiceNote => 'أضف رسالة صوتية';
 
   @override
-  String get historyAddVoiceNote => 'أضف رسالة صوتية من الملفات';
+  String get historyAddVoiceNote => 'أضف رسالة صوتية أو فيديو من الملفات';
 
   @override
   String transcribingVoiceNote(String name) {
@@ -2055,7 +2055,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pickedNotAudio =>
-      'هذا ليس ملفًا صوتيًا. اختر رسالة صوتية أو ملفًا صوتيًا.';
+      'هذا ليس ملفًا صوتيًا أو فيديو. اختر رسالة صوتية أو ملفًا صوتيًا أو فيديو.';
 
   @override
   String get chatNothingVoiceHint =>
@@ -2075,4 +2075,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get updateFailedRetry =>
       'تعذّر تنزيل التحديث. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String videoName(String date) {
+    return 'فيديو · $date';
+  }
+
+  @override
+  String get importedVideo => 'تمت إضافة الفيديو. جارٍ النسخ…';
+
+  @override
+  String get videoFrames => 'من الفيديو';
+
+  @override
+  String videoFrameAt(String time) {
+    return 'لقطة عند $time';
+  }
 }

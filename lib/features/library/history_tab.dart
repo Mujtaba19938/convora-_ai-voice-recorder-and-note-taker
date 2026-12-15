@@ -457,7 +457,11 @@ class _HistoryTile extends ConsumerWidget {
         backgroundColor: tokens.brand.withValues(alpha: 0.12),
         foregroundColor: tokens.brand,
         child: Icon(
-          r.summary != null ? Icons.auto_awesome : Icons.mic_none_rounded,
+          r.video
+              ? Icons.movie_outlined
+              : r.summary != null
+              ? Icons.auto_awesome
+              : Icons.mic_none_rounded,
         ),
       ),
       title: Row(
