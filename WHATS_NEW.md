@@ -1,3 +1,2 @@
-- Send videos to Convora: share one from your gallery or WhatsApp, or pick it from Files with the History "+".
-- The AI listens to what's said and looks at what's on screen (slides, text, whiteboards) for the summary, notes and chat.
-- A video's recording page shows stills from it; tap one to play from that moment.
+- A new tab bar, as in the iPhone app: each tab now shows its name under the icon, and the open tab is highlighted.
+- From 1.7.0: send videos to Convora, and the AI reads both what's said and what's on screen.
