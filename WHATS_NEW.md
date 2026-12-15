@@ -1,2 +1,3 @@
-- A new tab bar, as in the iPhone app: each tab now shows its name under the icon, and the open tab is highlighted.
-- From 1.7.0: send videos to Convora, and the AI reads both what's said and what's on screen.
+- A voice note or video you send with "+" in the AI chat now shows in the chat straight away, and stays in History too.
+- The new tab bar, as in the iPhone app: each tab shows its name under the icon.
+- Send videos to Convora, and the AI reads both what's said and what's on screen.
