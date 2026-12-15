@@ -2069,4 +2069,59 @@ class AppLocalizationsUr extends AppLocalizations {
   String videoFrameAt(String time) {
     return '$time پر منظر';
   }
+
+  @override
+  String get chatHistory => 'چیٹس';
+
+  @override
+  String get chatHistoryButton => 'چیٹ ہسٹری';
+
+  @override
+  String get searchChats => 'چیٹس میں تلاش کریں';
+
+  @override
+  String get chatsPinned => 'پن کی ہوئی';
+
+  @override
+  String get chatsToday => 'آج';
+
+  @override
+  String get chatsYesterday => 'کل';
+
+  @override
+  String get chatsWeek => 'پچھلے 7 دن';
+
+  @override
+  String get chatsOlder => 'پرانی';
+
+  @override
+  String get chatsEmpty =>
+      'ابھی کوئی چیٹ نہیں۔ آپ کی گفتگو یہاں محفوظ رہتی ہے۔';
+
+  @override
+  String get chatsNoMatch => 'کوئی چیٹ نہیں ملی۔';
+
+  @override
+  String get untitledChat => 'بے عنوان چیٹ';
+
+  @override
+  String get renameChat => 'چیٹ کا نام بدلیں';
+
+  @override
+  String get chatName => 'چیٹ کا نام';
+
+  @override
+  String get pinChat => 'پن کریں';
+
+  @override
+  String get unpinChat => 'پن ہٹائیں';
+
+  @override
+  String get deleteChat => 'چیٹ حذف کریں';
+
+  @override
+  String get chatDeleted => 'چیٹ حذف ہو گئی';
+
+  @override
+  String get openChat => 'ابھی کھلی ہے';
 }

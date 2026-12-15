@@ -1,3 +1,3 @@
-- A voice note or video you send with "+" in the AI chat now shows in the chat straight away, and stays in History too.
-- The new tab bar, as in the iPhone app: each tab shows its name under the icon.
-- Send videos to Convora, and the AI reads both what's said and what's on screen.
+- Chat history: your AI chats are now kept. Tap the chats button next to New chat to see them, search them and pick one up again.
+- Hold a chat to rename, pin or delete it.
+- A voice note or video you send in the AI chat shows in the chat straight away.

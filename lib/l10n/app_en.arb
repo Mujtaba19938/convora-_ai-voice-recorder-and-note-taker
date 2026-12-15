@@ -1216,5 +1216,35 @@
         "type": "String"
       }
     }
+  },
+  "chatHistory": "Chats",
+  "@chatHistory": {
+    "description": "Title of the sheet listing saved AI chats."
+  },
+  "chatHistoryButton": "Chat history",
+  "@chatHistoryButton": {
+    "description": "Tooltip of the button that opens the saved AI chats."
+  },
+  "searchChats": "Search chats",
+  "chatsPinned": "Pinned",
+  "chatsToday": "Today",
+  "chatsYesterday": "Yesterday",
+  "chatsWeek": "Previous 7 days",
+  "@chatsWeek": {
+    "description": "Group of chats from 2 to 6 days ago."
+  },
+  "chatsOlder": "Older",
+  "chatsEmpty": "No chats yet. Your conversations are kept here.",
+  "chatsNoMatch": "No chats match.",
+  "untitledChat": "Untitled chat",
+  "renameChat": "Rename chat",
+  "chatName": "Chat name",
+  "pinChat": "Pin",
+  "unpinChat": "Unpin",
+  "deleteChat": "Delete chat",
+  "chatDeleted": "Chat deleted",
+  "openChat": "Open now",
+  "@openChat": {
+    "description": "Marks the chat that's open in the AI tab, in the chat history."
   }
 }

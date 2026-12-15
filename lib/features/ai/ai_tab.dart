@@ -4,6 +4,7 @@ import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/ai/chat_history_sheet.dart';
 import 'package:convora/features/ai/chat_view.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -41,6 +42,9 @@ class AiTab extends ConsumerWidget {
     final hasChat = ref.watch(
       chatProvider.select((c) => c.messages.isNotEmpty || c.streaming),
     );
+    final hasHistory = ref.watch(
+      chatHistoryProvider.select((h) => h.threads.isNotEmpty),
+    );
 
     return SafeArea(
       bottom: false,
@@ -57,12 +61,20 @@ class AiTab extends ConsumerWidget {
                     child: Text(l.tabAi, style: text.headlineMedium),
                   ),
                 ),
-                if (mode == AiTabMode.chat && hasChat)
+                if (mode == AiTabMode.chat && hasHistory)
+                  CircleIconButton(
+                    icon: Icons.forum_outlined,
+                    tooltip: l.chatHistoryButton,
+                    onPressed: () => unawaited(showChatHistory(context)),
+                  ),
+                if (mode == AiTabMode.chat && hasChat) ...[
+                  const SizedBox(width: Space.sm),
                   CircleIconButton(
                     icon: Icons.add_comment_outlined,
                     tooltip: l.newChat,
                     onPressed: ref.read(chatProvider.notifier).newChat,
                   ),
+                ],
               ],
             ),
           ),

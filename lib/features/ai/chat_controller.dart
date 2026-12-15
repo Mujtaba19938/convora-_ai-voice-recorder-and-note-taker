@@ -13,14 +13,53 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Where the current chat is kept between launches.
+/// The saved chats, and which one is open.
+typedef ChatHistory = ({List<ChatThread> threads, String? currentId});
+
+/// Where the current chat, and the history of chats, are kept between
+/// launches.
 abstract interface class ChatStore {
   Future<ChatSnapshot> load();
   Future<void> save(ChatSnapshot chat);
+  Future<ChatHistory> loadHistory();
+  Future<void> saveHistory(ChatHistory history);
 }
 
 class SharedPrefsChatStore implements ChatStore {
   static const _key = 'chat.current';
+  static const _historyKey = 'chat.history';
+
+  @override
+  Future<ChatHistory> loadHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_historyKey);
+    if (raw == null) return (threads: const <ChatThread>[], currentId: null);
+    try {
+      final json = jsonDecode(raw) as Map<String, Object?>;
+      return (
+        threads: [
+          for (final t in json['threads'] as List<Object?>? ?? const [])
+            ?ChatThread.fromJson(t),
+        ],
+        currentId: json['currentId'] as String?,
+      );
+    } on FormatException catch (e, st) {
+      debugPrint('Chat history unreadable, starting fresh: $e\n$st');
+      return (threads: const <ChatThread>[], currentId: null);
+    }
+  }
+
+  @override
+  Future<void> saveHistory(ChatHistory history) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode({
+        'currentId': history.currentId,
+        'threads': [for (final t in history.threads) t.toJson()],
+      }),
+    );
+  }
 
   @override
   Future<ChatSnapshot> load() async {
@@ -62,6 +101,13 @@ class InMemoryChatStore implements ChatStore {
   new([this.saved = (messages: const <ChatMessage>[], scopeId: null)]);
 
   ChatSnapshot saved;
+  ChatHistory history = (threads: const <ChatThread>[], currentId: null);
+
+  @override
+  Future<ChatHistory> loadHistory() async => history;
+
+  @override
+  Future<void> saveHistory(ChatHistory history) async => this.history = history;
 
   @override
   Future<ChatSnapshot> load() async => saved;
@@ -120,11 +166,74 @@ List<Recording> chatReadyRecordings(List<Recording> all) => [
       r,
 ];
 
+/// The saved chats and which one is open; written only by [ChatController].
+class ChatHistoryNotifier extends Notifier<ChatHistory> {
+  @override
+  ChatHistory build() => (threads: const <ChatThread>[], currentId: null);
+
+  ChatStore get _store => ref.read(chatStoreProvider);
+
+  void _set(List<ChatThread> threads, String? currentId) {
+    state = (threads: threads, currentId: currentId);
+    unawaited(_store.saveHistory(state));
+  }
+
+  ChatThread? byId(String id) {
+    for (final t in state.threads) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Adds what was saved, keeping anything newer already here.
+  void merge(ChatHistory saved, String currentId) {
+    final here = {for (final t in state.threads) t.id};
+    _set([
+      ...state.threads,
+      for (final t in saved.threads)
+        if (!here.contains(t.id)) t,
+    ], currentId);
+  }
+
+  void upsert(ChatThread thread, {required String currentId}) {
+    final i = state.threads.indexWhere((t) => t.id == thread.id);
+    final threads = [...state.threads];
+    if (i < 0) {
+      threads.add(thread);
+    } else {
+      threads[i] = thread;
+    }
+    _set(threads, currentId);
+  }
+
+  void setCurrent(String id) => _set(state.threads, id);
+
+  void update(String id, ChatThread Function(ChatThread) change) => _set([
+    for (final t in state.threads)
+      if (t.id == id) change(t) else t,
+  ], state.currentId);
+
+  void remove(String id) => _set([
+    for (final t in state.threads)
+      if (t.id != id) t,
+  ], state.currentId);
+}
+
+final chatHistoryProvider = NotifierProvider<ChatHistoryNotifier, ChatHistory>(
+  ChatHistoryNotifier.new,
+);
+
+String _newChatId() => 'c${DateTime.now().microsecondsSinceEpoch}';
+
 /// The chat about the user's recordings: the single write path for it.
 class ChatController extends Notifier<ChatState> {
   ChatStore get _store => ref.read(chatStoreProvider);
   StreamSubscription<String>? _answer;
   bool _touched = false;
+
+  /// The open chat's id in the history.
+  String _currentId = _newChatId();
+  ChatHistoryNotifier get _history => ref.read(chatHistoryProvider.notifier);
 
   @override
   ChatState build() {
@@ -134,9 +243,17 @@ class ChatController extends Notifier<ChatState> {
   }
 
   Future<void> _load() async {
-    final saved = await _store.load();
+    final (saved, history) = await (_store.load(), _store.loadHistory()).wait;
+    if (!ref.mounted) return;
     // Don't overwrite anything the user did while it loaded.
-    if (!ref.mounted || _touched) return;
+    if (_touched) {
+      _history.merge(history, _currentId);
+      return;
+    }
+    // Before chat history, the one chat was kept on its own: it becomes
+    // the first saved chat.
+    if (history.currentId case final id?) _currentId = id;
+    _history.merge(history, _currentId);
     final messages = [...saved.messages];
     // An answer cut off by the app closing has nothing to show.
     if (messages.isNotEmpty &&
@@ -145,11 +262,98 @@ class ChatController extends Notifier<ChatState> {
       messages.removeLast();
     }
     state = ChatState(messages: messages, scopeId: saved.scopeId);
+    _save();
   }
 
-  void _save() => unawaited(
-    _store.save((messages: state.messages, scopeId: state.scopeId)),
-  );
+  void _save() {
+    unawaited(_store.save((messages: state.messages, scopeId: state.scopeId)));
+    // Kept in the history once something has been said.
+    final messages = [
+      for (final m in state.messages)
+        if (m.isUser || m.text.trim().isNotEmpty) m,
+    ];
+    if (!messages.any((m) => m.isUser)) {
+      _history.setCurrent(_currentId);
+      return;
+    }
+    final existing = _history.byId(_currentId);
+    final last = messages.last.at;
+    _history.upsert(
+      existing?.copyWith(
+            messages: messages,
+            scopeId: state.scopeId,
+            clearScope: state.scopeId == null,
+            updatedAt: last,
+          ) ??
+          ChatThread(
+            id: _currentId,
+            createdAt: messages.first.at,
+            updatedAt: last,
+            messages: messages,
+            scopeId: state.scopeId,
+          ),
+      currentId: _currentId,
+    );
+  }
+
+  /// The open chat's id in the history.
+  String get currentId => _currentId;
+
+  /// Opens a saved chat; the one open now stays in the history.
+  void open(String id) {
+    if (id == _currentId) return;
+    final thread = _history.byId(id);
+    if (thread == null) return;
+    _touched = true;
+    stop();
+    _currentId = id;
+    final known = ref
+        .read(recordingsProvider)
+        .any((r) => r.id == thread.scopeId);
+    state = ChatState(
+      messages: thread.messages,
+      // A recording deleted since: the chat goes back to all of them.
+      scopeId: known ? thread.scopeId : null,
+    );
+    _save();
+  }
+
+  /// Renames saved chat [id]; an empty [title] goes back to its first
+  /// question.
+  void rename(String id, String title) {
+    final t = title.trim();
+    _history.update(
+      id,
+      (c) =>
+          t.isEmpty ? c.copyWith(clearTitle: true) : c.copyWith(customTitle: t),
+    );
+  }
+
+  void togglePin(String id) =>
+      _history.update(id, (c) => c.copyWith(pinned: !c.pinned));
+
+  /// Deletes saved chat [id] and returns it, for Undo. Deleting the open
+  /// chat starts a new one.
+  ChatThread? delete(String id) {
+    final thread = _history.byId(id);
+    if (thread == null) return null;
+    _history.remove(id);
+    if (id == _currentId) {
+      _touched = true;
+      stop();
+      _currentId = _newChatId();
+      state = ChatState(scopeId: state.scopeId);
+      unawaited(
+        _store.save((messages: const <ChatMessage>[], scopeId: state.scopeId)),
+      );
+      _history.setCurrent(_currentId);
+    }
+    return thread;
+  }
+
+  /// Puts back a chat [delete] took out.
+  void restore(ChatThread thread) =>
+      _history.upsert(thread, currentId: _currentId);
 
   /// Points the chat at one recording, or all of them with null.
   void focusOn(String? recordingId) {
@@ -183,11 +387,12 @@ class ChatController extends Notifier<ChatState> {
     _save();
   }
 
-  /// Clears the conversation; the scope stays.
+  /// Starts a new conversation; the last one stays in the history, and
+  /// the scope stays.
   void newChat() {
     _touched = true;
-    unawaited(_answer?.cancel());
-    _answer = null;
+    stop();
+    _currentId = _newChatId();
     state = ChatState(scopeId: state.scopeId);
     _save();
   }
