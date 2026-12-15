@@ -1810,7 +1810,7 @@ abstract class AppLocalizations {
   /// No description provided for @unsupportedAudio.
   ///
   /// In en, this message translates to:
-  /// **'Convora can\'t open that file. Share an audio file or voice note.'**
+  /// **'Convora can\'t open that file. Share an audio file, voice note or video.'**
   String get unsupportedAudio;
 
   /// No description provided for @widgetRecordingsSaved.
@@ -1822,7 +1822,7 @@ abstract class AppLocalizations {
   /// No description provided for @importFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t add that voice note.'**
+  /// **'Couldn\'t add that file.'**
   String get importFailed;
 
   /// No description provided for @showOriginal.
@@ -3574,7 +3574,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceNoteFromFiles.
   ///
   /// In en, this message translates to:
-  /// **'Voice note or audio file'**
+  /// **'Voice note, audio or video file'**
   String get voiceNoteFromFiles;
 
   /// No description provided for @addVoiceNote.
@@ -3586,7 +3586,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyAddVoiceNote.
   ///
   /// In en, this message translates to:
-  /// **'Add a voice note from Files'**
+  /// **'Add a voice note or video from Files'**
   String get historyAddVoiceNote;
 
   /// No description provided for @transcribingVoiceNote.
@@ -3610,7 +3610,7 @@ abstract class AppLocalizations {
   /// No description provided for @pickedNotAudio.
   ///
   /// In en, this message translates to:
-  /// **'That isn\'t an audio file. Pick a voice note or audio file.'**
+  /// **'That isn\'t an audio or video file. Pick a voice note, audio or video file.'**
   String get pickedNotAudio;
 
   /// No description provided for @chatNothingVoiceHint.
@@ -3642,6 +3642,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t download the update. Check your connection and try again.'**
   String get updateFailedRetry;
+
+  /// Default name of a recording made from a video someone shared in or picked; date is short, e.g. Dec 9.
+  ///
+  /// In en, this message translates to:
+  /// **'Video · {date}'**
+  String videoName(String date);
+
+  /// Toast after a shared or picked video was added.
+  ///
+  /// In en, this message translates to:
+  /// **'Video added. Transcribing…'**
+  String get importedVideo;
+
+  /// Heading over the stills taken from a video, on its recording's page.
+  ///
+  /// In en, this message translates to:
+  /// **'From the video'**
+  String get videoFrames;
+
+  /// Accessibility label of one still from a video; time is like 1:05.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame at {time}'**
+  String videoFrameAt(String time);
 }
 
 class _AppLocalizationsDelegate

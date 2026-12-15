@@ -946,7 +946,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get unsupportedAudio =>
-      'Convora یہ فائل نہیں کھول سکتا۔ کوئی آڈیو فائل یا وائس نوٹ شیئر کریں۔';
+      'Convora یہ فائل نہیں کھول سکتا۔ کوئی آڈیو فائل، وائس نوٹ یا ویڈیو شیئر کریں۔';
 
   @override
   String widgetRecordingsSaved(int count) {
@@ -960,7 +960,7 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get importFailed => 'یہ وائس نوٹ شامل نہیں ہو سکا۔';
+  String get importFailed => 'یہ فائل شامل نہیں ہو سکی۔';
 
   @override
   String get showOriginal => 'اصل';
@@ -2010,13 +2010,13 @@ class AppLocalizationsUr extends AppLocalizations {
       'کال یا میٹنگ جاری ہے۔ Android دوسری ایپس کو کالز سننے نہیں دیتا، اس لیے اس کے ختم ہونے تک Convora خاموشی ریکارڈ کر سکتا ہے۔ میٹنگ محفوظ کرنے کے لیے Zoom یا Meet کی اپنی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
 
   @override
-  String get voiceNoteFromFiles => 'وائس نوٹ یا آڈیو فائل';
+  String get voiceNoteFromFiles => 'وائس نوٹ، آڈیو یا ویڈیو فائل';
 
   @override
   String get addVoiceNote => 'وائس نوٹ شامل کریں';
 
   @override
-  String get historyAddVoiceNote => 'فائلز سے وائس نوٹ شامل کریں';
+  String get historyAddVoiceNote => 'فائلز سے وائس نوٹ یا ویڈیو شامل کریں';
 
   @override
   String transcribingVoiceNote(String name) {
@@ -2033,7 +2033,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get pickedNotAudio =>
-      'یہ آڈیو فائل نہیں ہے۔ کوئی وائس نوٹ یا آڈیو فائل چنیں۔';
+      'یہ آڈیو یا ویڈیو فائل نہیں ہے۔ کوئی وائس نوٹ، آڈیو یا ویڈیو فائل چنیں۔';
 
   @override
   String get chatNothingVoiceHint =>
@@ -2053,4 +2053,20 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get updateFailedRetry =>
       'اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String videoName(String date) {
+    return 'ویڈیو · $date';
+  }
+
+  @override
+  String get importedVideo => 'ویڈیو شامل ہو گئی۔ ٹرانسکرائب ہو رہی ہے…';
+
+  @override
+  String get videoFrames => 'ویڈیو سے';
+
+  @override
+  String videoFrameAt(String time) {
+    return '$time پر منظر';
+  }
 }

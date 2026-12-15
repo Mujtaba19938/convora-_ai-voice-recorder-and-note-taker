@@ -9,6 +9,7 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +34,7 @@ abstract interface class AiService {
     String transcript, {
     String? name,
     DateTime? recordedAt,
+    List<AiFrame> frames = const [],
   });
 
   /// Writes [transcript] out again as [target]: `roman_urdu`, `urdu` or
@@ -47,6 +49,7 @@ abstract interface class AiService {
     String? name,
     DateTime? recordedAt,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   });
 
   /// Answers the last user message in [messages] from [recordings], as a
@@ -57,6 +60,7 @@ abstract interface class AiService {
     required List<Recording> recordings,
     required bool focused,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   });
 }
 
@@ -172,6 +176,7 @@ class HttpAiService implements AiService {
     String transcript, {
     String? name,
     DateTime? recordedAt,
+    List<AiFrame> frames = const [],
   }) async {
     final headers = {...await _auth(), 'Content-Type': 'application/json'};
     final prefs = _preferences?.call();
@@ -187,6 +192,7 @@ class HttpAiService implements AiService {
             'style': prefs.style.name,
             'useCases': [for (final u in prefs.useCases) u.name],
           },
+          if (frames.isNotEmpty) 'frames': aiFramesJson(frames),
         }),
       ),
       const Duration(seconds: 140),
@@ -201,6 +207,7 @@ class HttpAiService implements AiService {
     String? name,
     DateTime? recordedAt,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) async {
     final headers = {...await _auth(), 'Content-Type': 'application/json'};
     final response = await _send(
@@ -213,6 +220,7 @@ class HttpAiService implements AiService {
           'name': ?name,
           if (recordedAt != null) 'recordedAt': chatDate(recordedAt),
           if (files.isNotEmpty) 'files': aiFilesJson(files),
+          if (frames.isNotEmpty) 'frames': aiFramesJson(frames),
         }),
       ),
       const Duration(seconds: 140),
@@ -244,6 +252,7 @@ class HttpAiService implements AiService {
     required List<Recording> recordings,
     required bool focused,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) async* {
     final request = http.Request('POST', _route('chat'))
       ..headers.addAll({...await _auth(), 'Content-Type': 'application/json'})
@@ -256,6 +265,7 @@ class HttpAiService implements AiService {
         ],
         'recordings': chatRecordingsJson(recordings),
         if (focused && files.isNotEmpty) 'files': aiFilesJson(files),
+        if (focused && frames.isNotEmpty) 'frames': aiFramesJson(frames),
       });
     try {
       final response = await _client
@@ -385,6 +395,7 @@ class UnconfiguredAiService implements AiService {
     String transcript, {
     String? name,
     DateTime? recordedAt,
+    List<AiFrame> frames = const [],
   }) => Future.error(const AiNotConfigured());
 
   @override
@@ -398,6 +409,7 @@ class UnconfiguredAiService implements AiService {
     String? name,
     DateTime? recordedAt,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) => Future.error(const AiNotConfigured());
 
   @override
@@ -406,6 +418,7 @@ class UnconfiguredAiService implements AiService {
     required List<Recording> recordings,
     required bool focused,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) => Stream.error(const AiNotConfigured());
 }
 
@@ -435,6 +448,9 @@ class FakeAiService implements AiService {
 
   /// The recordedAt each summarize call was given.
   final summarizedAt = <DateTime?>[];
+
+  /// The video stills each summarize call was given.
+  final summarizedFrames = <List<AiFrame>>[];
 
   /// When set, calls wait for it to complete before answering.
   Completer<void>? gate;
@@ -470,10 +486,12 @@ class FakeAiService implements AiService {
     String transcript, {
     String? name,
     DateTime? recordedAt,
+    List<AiFrame> frames = const [],
   }) async {
     calls.add('summarize');
     summarized.add(transcript);
     summarizedAt.add(recordedAt);
+    summarizedFrames.add(frames);
     await gate?.future;
     final error = summarizeError;
     if (error != null) {
@@ -498,7 +516,14 @@ class FakeAiService implements AiService {
 
   /// What each makeNotes call was asked for.
   final noteRequests =
-      <({String transcript, NoteStyle style, List<AiFile> files})>[];
+      <
+        ({
+          String transcript,
+          NoteStyle style,
+          List<AiFile> files,
+          List<AiFrame> frames,
+        })
+      >[];
 
   /// Thrown by the next makeNotes call, then cleared.
   AiFailure? notesError;
@@ -513,9 +538,15 @@ class FakeAiService implements AiService {
     String? name,
     DateTime? recordedAt,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) async {
     calls.add('notes:${style.name}');
-    noteRequests.add((transcript: transcript, style: style, files: files));
+    noteRequests.add((
+      transcript: transcript,
+      style: style,
+      files: files,
+      frames: frames,
+    ));
     await gate?.future;
     final error = notesError;
     if (error != null) {
@@ -545,6 +576,7 @@ class FakeAiService implements AiService {
           List<Recording> recordings,
           bool focused,
           List<AiFile> files,
+          List<AiFrame> frames,
         })
       >[];
 
@@ -554,6 +586,7 @@ class FakeAiService implements AiService {
     required List<Recording> recordings,
     required bool focused,
     List<AiFile> files = const [],
+    List<AiFrame> frames = const [],
   }) async* {
     calls.add('chat');
     chatRequests.add((
@@ -561,6 +594,7 @@ class FakeAiService implements AiService {
       recordings: recordings,
       focused: focused,
       files: files,
+      frames: frames,
     ));
     await gate?.future;
     for (final piece in chatReply) {

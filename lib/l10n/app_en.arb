@@ -445,7 +445,7 @@
     }
   },
   "importedVoiceNote": "Voice note added. Transcribing…",
-  "unsupportedAudio": "Convora can't open that file. Share an audio file or voice note.",
+  "unsupportedAudio": "Convora can't open that file. Share an audio file, voice note or video.",
   "widgetRecordingsSaved": "{count, plural, =1{Recording from the widget added. Transcribing…} other{{count} recordings from the widget added. Transcribing…}}",
   "@widgetRecordingsSaved": {
     "placeholders": {
@@ -454,7 +454,7 @@
       }
     }
   },
-  "importFailed": "Couldn't add that voice note.",
+  "importFailed": "Couldn't add that file.",
   "showOriginal": "Original",
   "showConverted": "Converted",
   "transcribeAgain": "Transcribe again",
@@ -1162,9 +1162,9 @@
   "muteMic": "Mute mic",
   "unmuteMic": "Unmute mic",
   "callActiveBanner": "A call or meeting is on. Android doesn’t let other apps hear calls, so Convora may record silence until it ends. To keep a meeting, use Zoom’s or Meet’s own recording and share the file to Convora.",
-  "voiceNoteFromFiles": "Voice note or audio file",
+  "voiceNoteFromFiles": "Voice note, audio or video file",
   "addVoiceNote": "Add a voice note",
-  "historyAddVoiceNote": "Add a voice note from Files",
+  "historyAddVoiceNote": "Add a voice note or video from Files",
   "transcribingVoiceNote": "Transcribing {name}…",
   "@transcribingVoiceNote": {
     "placeholders": {
@@ -1175,7 +1175,7 @@
   },
   "voiceNoteReady": "Ready. Ask anything about this voice note.",
   "voiceNoteFailed": "Couldn't transcribe the voice note. Open it in History to try again.",
-  "pickedNotAudio": "That isn't an audio file. Pick a voice note or audio file.",
+  "pickedNotAudio": "That isn't an audio or video file. Pick a voice note, audio or video file.",
   "chatNothingVoiceHint": "Or add a voice note from your Files, such as one saved from WhatsApp.",
   "updateRequiredTitle": "Update Convora",
   "updateRequiredBody": "Version {version} ({size}) is ready. Update to keep using Convora. Your recordings stay on your phone.",
@@ -1190,5 +1190,31 @@
     }
   },
   "whatsNew": "What's new",
-  "updateFailedRetry": "Couldn't download the update. Check your connection and try again."
+  "updateFailedRetry": "Couldn't download the update. Check your connection and try again.",
+  "videoName": "Video · {date}",
+  "@videoName": {
+    "description": "Default name of a recording made from a video someone shared in or picked; date is short, e.g. Dec 9.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importedVideo": "Video added. Transcribing…",
+  "@importedVideo": {
+    "description": "Toast after a shared or picked video was added."
+  },
+  "videoFrames": "From the video",
+  "@videoFrames": {
+    "description": "Heading over the stills taken from a video, on its recording's page."
+  },
+  "videoFrameAt": "Frame at {time}",
+  "@videoFrameAt": {
+    "description": "Accessibility label of one still from a video; time is like 1:05.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

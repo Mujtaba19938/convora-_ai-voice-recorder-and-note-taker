@@ -68,7 +68,9 @@ class _ShareImportListenerState extends ConsumerState<ShareImportListener> {
     final imported = results.whereType<Imported>().toList();
     final String message;
     if (imported.isNotEmpty) {
-      message = l.importedVoiceNote;
+      message = imported.any((r) => r.video)
+          ? l.importedVideo
+          : l.importedVoiceNote;
     } else if (results.any((r) => r is ImportFailed)) {
       message = l.importFailed;
     } else {

@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:convora/features/ai/ai_processor.dart';
+import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/library/video_frames.dart';
+import 'package:convora/features/library/video_import.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -141,9 +144,12 @@ sealed class ImportResult {
 }
 
 final class Imported extends ImportResult {
-  const new(this.id);
+  const new(this.id, {this.video = false});
 
   final String id;
+
+  /// Whether it came from a video.
+  final bool video;
 }
 
 /// Not an audio format the transcriber reads.
@@ -187,8 +193,35 @@ String? importExtension(SharedFile file) {
   };
 }
 
+/// Whether [file] may be a video, by its name or type. MP4 and WebM files
+/// can hold sound alone; the importer looks inside before treating one as
+/// a video.
+bool maybeVideo(SharedFile file) {
+  final mime = file.mimeType?.toLowerCase() ?? '';
+  if (mime.startsWith('video/')) return true;
+  final name = file.path.split('/').last.toLowerCase();
+  final dot = name.lastIndexOf('.');
+  final ext = dot < 0 ? '' : name.substring(dot + 1);
+  return const {
+    'mp4',
+    'm4v',
+    'mov',
+    '3gp',
+    '3gpp',
+    'mkv',
+    'webm',
+  }.contains(ext);
+}
+
+/// "Video · Dec 9" in the app's language.
+String videoName(AppLocalizations l, DateTime now) =>
+    l.videoName(_shortDate(l, now));
+
 /// "Voice note · Dec 9" in the app's language.
-String voiceNoteName(AppLocalizations l, DateTime now) {
+String voiceNoteName(AppLocalizations l, DateTime now) =>
+    l.voiceNoteName(_shortDate(l, now));
+
+String _shortDate(AppLocalizations l, DateTime now) {
   String date;
   try {
     date = DateFormat.MMMd(l.localeName).format(now);
@@ -196,7 +229,7 @@ String voiceNoteName(AppLocalizations l, DateTime now) {
     // Date names for this language aren't loaded.
     date = '${now.day}/${now.month}';
   }
-  return l.voiceNoteName(date);
+  return date;
 }
 
 /// Turns shared audio files into recordings.
@@ -212,11 +245,26 @@ class AudioImporter {
     bool transcribe = false,
   }) async {
     final ext = importExtension(file);
-    if (ext == null) return const ImportUnsupported();
     final now = _ref.read(clockProvider)();
     final l = _ref.read(l10nProvider);
     // Date names are bundled; load them in case nothing has yet.
     await initializeDateFormatting(l.localeName);
+    if (maybeVideo(file)) {
+      final probe = await _ref.read(videoReaderProvider).probe(file.path);
+      if (probe != null && probe.hasVideo) {
+        return await importVideo(
+          file.path,
+          probe,
+          name: videoName(l, now),
+          at: now,
+          transcribe: transcribe,
+        );
+      }
+      if (probe == null && !kIsWeb && ext == null) {
+        return const ImportUnsupported();
+      }
+    }
+    if (ext == null) return const ImportUnsupported();
     return await importAudio(
       source: file.path,
       ext: ext,
@@ -257,6 +305,65 @@ class AudioImporter {
       unawaited(_ref.read(aiProcessorProvider.notifier).process(id));
     }
     return Imported(id);
+  }
+
+  /// Adds the video at [source] as a recording: its sound, made small for
+  /// the transcriber, and stills for the AI to see. The video itself isn't
+  /// kept, which saves the phone's space.
+  Future<ImportResult> importVideo(
+    String source,
+    VideoProbe probe, {
+    required String name,
+    required DateTime at,
+    bool transcribe = false,
+  }) async {
+    final reader = _ref.read(videoReaderProvider);
+    final store = _ref.read(recordingsStoreProvider);
+    String? audio;
+    if (probe.hasAudio) {
+      try {
+        audio = await store.importedAudioPath('m4a');
+      } on Object catch (e) {
+        debugPrint('No place for the sound of $source: $e');
+        return const ImportFailed();
+      }
+      if (!await reader.audio(source, audio)) {
+        unawaited(store.deleteAudio(audio));
+        return const ImportFailed();
+      }
+    }
+    final files = _ref.read(attachmentFilesProvider);
+    final frames = <VideoFrame>[];
+    for (final still in await reader.stills(
+      source,
+      videoFrameTimes(probe.length),
+    )) {
+      try {
+        frames.add(
+          VideoFrame(at: still.at, file: await files.save(still.jpeg, 'jpg')),
+        );
+      } on Object catch (e) {
+        debugPrint('Saving a still of $source failed: $e');
+      }
+    }
+    if (audio == null && frames.isEmpty) return const ImportFailed();
+    final id = _ref
+        .read(recordingsProvider.notifier)
+        .add(
+          name: name,
+          duration: probe.length,
+          filePath: audio,
+          at: at,
+          video: true,
+          frames: frames,
+          // Without sound there's nothing to transcribe: the stills are
+          // what the AI reads.
+          transcript: audio == null ? '' : null,
+        );
+    if (transcribe || _ref.read(settingsProvider).autoProcess) {
+      unawaited(_ref.read(aiProcessorProvider.notifier).process(id));
+    }
+    return Imported(id, video: true);
   }
 }
 

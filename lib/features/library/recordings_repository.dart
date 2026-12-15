@@ -8,6 +8,7 @@ import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
+import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,8 @@ class Recording {
     this.marks = const [],
     this.notes = const {},
     this.attachments = const [],
+    this.video = false,
+    this.frames = const [],
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -64,6 +67,8 @@ class Recording {
       marks: parseMarks(json['marks']),
       notes: parseNotes(json['notes']),
       attachments: parseAttachments(json['attachments']),
+      video: json['video'] == true,
+      frames: parseVideoFrames(json['frames']),
       folder: switch (json['folder']) {
         final String f when f.trim().isNotEmpty => f.trim(),
         _ => null,
@@ -126,6 +131,13 @@ class Recording {
   /// AI reads them with the transcript.
   final List<Attachment> attachments;
 
+  /// Whether this came from a video: its audio is the video's sound.
+  final bool video;
+
+  /// Stills from the video, in time order; the AI sees them with the
+  /// transcript. Kept on this device only, like [attachments].
+  final List<VideoFrame> frames;
+
   /// What lists show: the user's own name, else the AI's title, else the
   /// default name.
   String get displayTitle {
@@ -169,6 +181,7 @@ class Recording {
     List<Duration>? marks,
     Map<NoteStyle, StyledNote>? notes,
     List<Attachment>? attachments,
+    List<VideoFrame>? frames,
   }) => Recording(
     id: id,
     name: name ?? this.name,
@@ -191,6 +204,8 @@ class Recording {
     // Notes come from the transcript, so they go with it.
     notes: notes ?? (clearAi ? const {} : this.notes),
     attachments: attachments ?? this.attachments,
+    video: video,
+    frames: frames ?? this.frames,
   );
 
   Map<String, Object?> toJson() => {
@@ -214,13 +229,16 @@ class Recording {
       'notes': {for (final e in notes.entries) e.key.name: e.value.toJson()},
     if (attachments.isNotEmpty)
       'attachments': [for (final a in attachments) a.toJson()],
+    if (video) 'video': true,
+    if (frames.isNotEmpty) 'frames': [for (final f in frames) f.toJson()],
   };
 
   /// What the backup keeps: everything but this device's file details.
-  /// Attachments stay on this device.
+  /// Attachments and video frames stay on this device.
   Map<String, Object?> toCloudJson() => toJson()
     ..remove('filePath')
     ..remove('attachments')
+    ..remove('frames')
     ..remove('audioInCloud')
     ..remove('id');
 }
@@ -721,6 +739,9 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     String? folder,
     bool named = false,
     List<Duration> marks = const [],
+    bool video = false,
+    List<VideoFrame> frames = const [],
+    String? transcript,
   }) {
     final createdAt = at ?? DateTime.now();
     final inFolder = folder?.trim() ?? '';
@@ -735,6 +756,9 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         folder: inFolder.isEmpty ? null : inFolder,
         named: named,
         marks: marks,
+        video: video,
+        frames: frames,
+        transcript: transcript,
       ),
       ...state,
     ];
@@ -818,6 +842,7 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     for (final r in removed) {
       if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
       _deleteAttachmentFiles(r.attachments);
+      _deleteFrameFiles(r.frames);
     }
     _deletedHere([id]);
   }
@@ -944,6 +969,14 @@ class RecordingsRepository extends Notifier<List<Recording>> {
     for (final r in removed) {
       if (r.filePath != null) unawaited(_store.deleteAudio(r.filePath!));
       _deleteAttachmentFiles(r.attachments);
+      _deleteFrameFiles(r.frames);
+    }
+  }
+
+  void _deleteFrameFiles(List<VideoFrame> frames) {
+    final files = ref.read(attachmentFilesProvider);
+    for (final f in frames) {
+      unawaited(files.delete(f.file));
     }
   }
 
