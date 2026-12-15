@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_models.dart';
+import 'package:convora/features/ai/chat_sync.dart';
+import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
+import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -23,11 +26,33 @@ abstract interface class ChatStore {
   Future<void> save(ChatSnapshot chat);
   Future<ChatHistory> loadHistory();
   Future<void> saveHistory(ChatHistory history);
+  Future<ChatSyncState> loadSync();
+  Future<void> saveSync(ChatSyncState sync);
 }
 
 class SharedPrefsChatStore implements ChatStore {
   static const _key = 'chat.current';
   static const _historyKey = 'chat.history';
+  static const _syncKey = 'chat.sync';
+
+  @override
+  Future<ChatSyncState> loadSync() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_syncKey);
+    if (raw == null) return const ChatSyncState();
+    try {
+      return ChatSyncState.fromJson(jsonDecode(raw) as Map<String, Object?>);
+    } on FormatException catch (e, st) {
+      debugPrint('Chat backup state unreadable, starting fresh: $e\n$st');
+      return const ChatSyncState();
+    }
+  }
+
+  @override
+  Future<void> saveSync(ChatSyncState sync) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_syncKey, jsonEncode(sync.toJson()));
+  }
 
   @override
   Future<ChatHistory> loadHistory() async {
@@ -102,6 +127,13 @@ class InMemoryChatStore implements ChatStore {
 
   ChatSnapshot saved;
   ChatHistory history = (threads: const <ChatThread>[], currentId: null);
+  ChatSyncState sync = const ChatSyncState();
+
+  @override
+  Future<ChatSyncState> loadSync() async => sync;
+
+  @override
+  Future<void> saveSync(ChatSyncState sync) async => this.sync = sync;
 
   @override
   Future<ChatHistory> loadHistory() async => history;
@@ -208,6 +240,9 @@ class ChatHistoryNotifier extends Notifier<ChatHistory> {
 
   void setCurrent(String id) => _set(state.threads, id);
 
+  /// Replaces every chat, keeping which one is open.
+  void replaceAll(List<ChatThread> threads) => _set(threads, state.currentId);
+
   void update(String id, ChatThread Function(ChatThread) change) => _set([
     for (final t in state.threads)
       if (t.id == id) change(t) else t,
@@ -235,19 +270,52 @@ class ChatController extends Notifier<ChatState> {
   String _currentId = _newChatId();
   ChatHistoryNotifier get _history => ref.read(chatHistoryProvider.notifier);
 
+  /// What the chat backup still has to do.
+  ChatSyncState _sync = const ChatSyncState();
+  bool _loaded = false;
+  bool _syncing = false;
+  bool _again = false;
+  bool _pullWanted = false;
+  Timer? _pushTimer;
+
+  /// How long after a change the chats are backed up, so a streaming
+  /// answer goes up once.
+  static const pushDelay = Duration(seconds: 2);
+
+  /// The most chats one backup call sends.
+  static const _batch = 50;
+
+  /// A chat longer than this isn't backed up: the server refuses it.
+  static const _maxChatChars = 390000;
+
   @override
   ChatState build() {
-    ref.onDispose(() => unawaited(_answer?.cancel()));
+    ref
+      ..onDispose(() {
+        unawaited(_answer?.cancel());
+        _pushTimer?.cancel();
+      })
+      ..listen(authProvider, (_, user) => unawaited(_onUser(user)));
     unawaited(_load());
     return const ChatState();
   }
 
   Future<void> _load() async {
-    final (saved, history) = await (_store.load(), _store.loadHistory()).wait;
+    final (saved, history, sync) = await (
+      _store.load(),
+      _store.loadHistory(),
+      _store.loadSync(),
+    ).wait;
     if (!ref.mounted) return;
+    // Keep anything marked while it loaded.
+    _sync = sync.copyWith(
+      dirty: {...sync.dirty, ..._sync.dirty},
+      pendingDeletes: {...sync.pendingDeletes, ..._sync.pendingDeletes},
+    );
     // Don't overwrite anything the user did while it loaded.
     if (_touched) {
       _history.merge(history, _currentId);
+      await _loadedNow();
       return;
     }
     // Before chat history, the one chat was kept on its own: it becomes
@@ -263,6 +331,180 @@ class ChatController extends Notifier<ChatState> {
     }
     state = ChatState(messages: messages, scopeId: saved.scopeId);
     _save();
+    await _loadedNow();
+  }
+
+  Future<void> _loadedNow() async {
+    _loaded = true;
+    await _onUser(ref.read(authProvider));
+  }
+
+  /// Adopts the signed-in [user]'s chats: another account's chats leave
+  /// this phone first, and chats from before any sign-in join this
+  /// account.
+  Future<void> _onUser(AppUser? user) async {
+    if (!_loaded || user == null || !ref.mounted) return;
+    if (_sync.owner != user.id) {
+      if (_sync.owner != null) {
+        _wipeLocal();
+        _sync = ChatSyncState(owner: user.id);
+      } else {
+        _sync = _sync.copyWith(
+          owner: user.id,
+          dirty: {
+            ..._sync.dirty,
+            for (final t in ref.read(chatHistoryProvider).threads) t.id,
+          },
+        );
+      }
+      _saveSync();
+    }
+    await _syncNow(pull: true);
+  }
+
+  /// Takes every chat off this phone, for another account signing in.
+  void _wipeLocal() {
+    _pushTimer?.cancel();
+    stop();
+    _currentId = _newChatId();
+    state = const ChatState();
+    unawaited(_store.save((messages: const <ChatMessage>[], scopeId: null)));
+    _history
+      ..replaceAll(const [])
+      ..setCurrent(_currentId);
+  }
+
+  void _saveSync() => unawaited(_store.saveSync(_sync));
+
+  /// Marks chat [id] for backing up, shortly.
+  void _changed(String id) {
+    // Already waiting to go up, as while an answer streams in.
+    if (_sync.dirty.contains(id)) return _schedulePush();
+    _sync = _sync.copyWith(
+      dirty: {..._sync.dirty, id},
+      pendingDeletes: {..._sync.pendingDeletes}..remove(id),
+    );
+    _saveSync();
+    _schedulePush();
+  }
+
+  void _schedulePush() {
+    _pushTimer?.cancel();
+    _pushTimer = Timer(pushDelay, () => unawaited(_syncNow()));
+  }
+
+  /// Backs up what changed now, and with [pull] fetches the cloud's chats
+  /// first. Failures wait for the next change, sign-in or launch.
+  Future<void> syncNow({bool pull = false}) => _syncNow(pull: pull);
+
+  Future<void> _syncNow({bool pull = false}) async {
+    _pullWanted |= pull;
+    if (_syncing) {
+      _again = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _again = false;
+        await _syncOnce();
+      } while (_again && ref.mounted);
+    } on CloudSyncFailure catch (e) {
+      debugPrint('Chat backup failed, will retry: $e');
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    if (!_loaded || !ref.mounted) return;
+    final cloud = ref.read(cloudSyncProvider);
+    final user = ref.read(authProvider);
+    if (cloud == null || user == null || user.id != _sync.owner) return;
+    bool stillHere() => ref.mounted && ref.read(authProvider)?.id == user.id;
+    if (_pullWanted) {
+      final remote = await cloud.chatList();
+      if (!stillHere()) return;
+      _applyCloud(remote);
+      _pullWanted = false;
+    }
+    if (_sync.pendingDeletes.isNotEmpty) {
+      final ids = [..._sync.pendingDeletes];
+      await cloud.chatDelete(ids);
+      if (!stillHere()) return;
+      _sync = _sync.copyWith(
+        pendingDeletes: _sync.pendingDeletes.difference(ids.toSet()),
+      );
+      _saveSync();
+    }
+    final dirty = [..._sync.dirty];
+    for (var i = 0; i < dirty.length; i += _batch) {
+      final sent = <String, DateTime>{};
+      final batch =
+          <({String id, Map<String, Object?> data, DateTime updatedAt})>[];
+      for (final id in dirty.skip(i).take(_batch)) {
+        final t = _history.byId(id);
+        final data = t?.toJson();
+        if (t == null ||
+            data == null ||
+            jsonEncode(data).length > _maxChatChars) {
+          _sync = _sync.copyWith(dirty: {..._sync.dirty}..remove(id));
+          continue;
+        }
+        sent[id] = t.changedAt;
+        batch.add((id: id, data: data, updatedAt: t.changedAt));
+      }
+      if (batch.isEmpty) {
+        _saveSync();
+        continue;
+      }
+      final kept = await cloud.chatPut(batch);
+      if (!stillHere()) return;
+      // Done, unless it changed again while it went up.
+      _sync = _sync.copyWith(
+        dirty: {
+          for (final id in _sync.dirty)
+            if (!sent.containsKey(id) ||
+                _history.byId(id)?.changedAt != sent[id])
+              id,
+        },
+      );
+      _saveSync();
+      // The cloud has newer: fetch it.
+      if (kept.isNotEmpty) {
+        _pullWanted = true;
+        _again = true;
+      }
+    }
+  }
+
+  /// Merges the cloud's chats into this phone's, and the open chat with
+  /// them.
+  void _applyCloud(List<CloudChat> remote) {
+    final merge = mergeCloudChats(
+      ref.read(chatHistoryProvider).threads,
+      remote,
+      pendingDeletes: _sync.pendingDeletes,
+    );
+    _history.replaceAll(merge.threads);
+    _sync = _sync.copyWith(dirty: {..._sync.dirty, ...merge.push});
+    _saveSync();
+    if (merge.removed.contains(_currentId)) {
+      // Deleted on another phone: start a new chat.
+      stop();
+      _currentId = _newChatId();
+      state = ChatState(scopeId: state.scopeId);
+      unawaited(
+        _store.save((messages: const <ChatMessage>[], scopeId: state.scopeId)),
+      );
+      _history.setCurrent(_currentId);
+    } else if (merge.replaced.contains(_currentId) && !state.streaming) {
+      final t = _history.byId(_currentId);
+      if (t != null) {
+        state = state.copyWith(messages: t.messages, clearError: true);
+        unawaited(_store.save((messages: t.messages, scopeId: state.scopeId)));
+      }
+    }
   }
 
   void _save() {
@@ -277,13 +519,23 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     final existing = _history.byId(_currentId);
+    // Nothing new: leave it, so opening the app doesn't count as an edit
+    // and overwrite a newer one from another phone.
+    if (existing != null &&
+        listEquals(existing.messages, messages) &&
+        existing.scopeId == state.scopeId) {
+      _history.setCurrent(_currentId);
+      return;
+    }
     final last = messages.last.at;
+    final now = DateTime.now();
     _history.upsert(
       existing?.copyWith(
             messages: messages,
             scopeId: state.scopeId,
             clearScope: state.scopeId == null,
             updatedAt: last,
+            editedAt: now,
           ) ??
           ChatThread(
             id: _currentId,
@@ -291,9 +543,11 @@ class ChatController extends Notifier<ChatState> {
             updatedAt: last,
             messages: messages,
             scopeId: state.scopeId,
+            editedAt: now,
           ),
       currentId: _currentId,
     );
+    _changed(_currentId);
   }
 
   /// The open chat's id in the history.
@@ -322,15 +576,23 @@ class ChatController extends Notifier<ChatState> {
   /// question.
   void rename(String id, String title) {
     final t = title.trim();
+    final now = DateTime.now();
     _history.update(
       id,
-      (c) =>
-          t.isEmpty ? c.copyWith(clearTitle: true) : c.copyWith(customTitle: t),
+      (c) => t.isEmpty
+          ? c.copyWith(clearTitle: true, editedAt: now)
+          : c.copyWith(customTitle: t, editedAt: now),
     );
+    if (_history.byId(id) != null) _changed(id);
   }
 
-  void togglePin(String id) =>
-      _history.update(id, (c) => c.copyWith(pinned: !c.pinned));
+  void togglePin(String id) {
+    _history.update(
+      id,
+      (c) => c.copyWith(pinned: !c.pinned, editedAt: DateTime.now()),
+    );
+    if (_history.byId(id) != null) _changed(id);
+  }
 
   /// Deletes saved chat [id] and returns it, for Undo. Deleting the open
   /// chat starts a new one.
@@ -338,6 +600,12 @@ class ChatController extends Notifier<ChatState> {
     final thread = _history.byId(id);
     if (thread == null) return null;
     _history.remove(id);
+    _sync = _sync.copyWith(
+      dirty: {..._sync.dirty}..remove(id),
+      pendingDeletes: {..._sync.pendingDeletes, id},
+    );
+    _saveSync();
+    _schedulePush();
     if (id == _currentId) {
       _touched = true;
       stop();
@@ -352,8 +620,25 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// Puts back a chat [delete] took out.
-  void restore(ChatThread thread) =>
-      _history.upsert(thread, currentId: _currentId);
+  void restore(ChatThread thread) {
+    // Once the deletion has reached the cloud, the chat comes back as a
+    // new one there: the deleted one stays deleted on every phone.
+    final sent = !_sync.pendingDeletes.contains(thread.id);
+    final back = sent
+        ? ChatThread(
+            id: _newChatId(),
+            createdAt: thread.createdAt,
+            updatedAt: thread.updatedAt,
+            messages: thread.messages,
+            scopeId: thread.scopeId,
+            customTitle: thread.customTitle,
+            pinned: thread.pinned,
+            editedAt: DateTime.now(),
+          )
+        : thread;
+    _history.upsert(back, currentId: _currentId);
+    _changed(back.id);
+  }
 
   /// Points the chat at one recording, or all of them with null.
   void focusOn(String? recordingId) {

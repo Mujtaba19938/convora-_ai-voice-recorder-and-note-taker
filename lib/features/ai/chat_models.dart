@@ -73,6 +73,7 @@ class ChatThread {
     this.scopeId,
     this.customTitle,
     this.pinned = false,
+    this.editedAt,
   });
 
   /// Null when [json] isn't a usable chat.
@@ -99,6 +100,7 @@ class ChatThread {
         _ => null,
       },
       pinned: json['pinned'] == true,
+      editedAt: json['editedAtMs'] is int ? time(json['editedAtMs']) : null,
     );
   }
 
@@ -117,6 +119,13 @@ class ChatThread {
 
   /// Pinned chats stay at the top of the history.
   final bool pinned;
+
+  /// When it last changed in any way (a message, a rename, a pin): the
+  /// cloud keeps the version changed last.
+  final DateTime? editedAt;
+
+  /// The time the cloud compares.
+  DateTime get changedAt => editedAt ?? updatedAt;
 
   /// The name shown in the history: the user's, else their first
   /// question (or the first file they sent), cut to fit; null when there
@@ -156,6 +165,7 @@ class ChatThread {
     String? customTitle,
     bool clearTitle = false,
     bool? pinned,
+    DateTime? editedAt,
   }) => ChatThread(
     id: id,
     createdAt: createdAt,
@@ -164,6 +174,7 @@ class ChatThread {
     scopeId: clearScope ? null : scopeId ?? this.scopeId,
     customTitle: clearTitle ? null : customTitle ?? this.customTitle,
     pinned: pinned ?? this.pinned,
+    editedAt: editedAt ?? this.editedAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -174,6 +185,8 @@ class ChatThread {
     'scopeId': ?scopeId,
     'title': ?customTitle,
     if (pinned) 'pinned': true,
+    if (editedAt != null)
+      'editedAtMs': editedAt!.toUtc().millisecondsSinceEpoch,
   };
 
   @override
@@ -185,7 +198,8 @@ class ChatThread {
       listEquals(other.messages, messages) &&
       other.scopeId == scopeId &&
       other.customTitle == customTitle &&
-      other.pinned == pinned;
+      other.pinned == pinned &&
+      other.editedAt == editedAt;
 
   @override
   int get hashCode => Object.hash(
@@ -196,6 +210,7 @@ class ChatThread {
     scopeId,
     customTitle,
     pinned,
+    editedAt,
   );
 }
 
