@@ -3666,6 +3666,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frame at {time}'**
   String videoFrameAt(String time);
+
+  /// Title of the sheet listing saved AI chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatHistory;
+
+  /// Tooltip of the button that opens the saved AI chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history'**
+  String get chatHistoryButton;
+
+  /// No description provided for @searchChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchChats;
+
+  /// No description provided for @chatsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatsPinned;
+
+  /// No description provided for @chatsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatsToday;
+
+  /// No description provided for @chatsYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatsYesterday;
+
+  /// Group of chats from 2 to 6 days ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous 7 days'**
+  String get chatsWeek;
+
+  /// No description provided for @chatsOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older'**
+  String get chatsOlder;
+
+  /// No description provided for @chatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet. Your conversations are kept here.'**
+  String get chatsEmpty;
+
+  /// No description provided for @chatsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats match.'**
+  String get chatsNoMatch;
+
+  /// No description provided for @untitledChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled chat'**
+  String get untitledChat;
+
+  /// No description provided for @renameChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get renameChat;
+
+  /// No description provided for @chatName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get chatName;
+
+  /// No description provided for @pinChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get pinChat;
+
+  /// No description provided for @unpinChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpinChat;
+
+  /// No description provided for @deleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get deleteChat;
+
+  /// No description provided for @chatDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat deleted'**
+  String get chatDeleted;
+
+  /// Marks the chat that's open in the AI tab, in the chat history.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get openChat;
 }
 
 class _AppLocalizationsDelegate

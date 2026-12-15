@@ -2091,4 +2091,58 @@ class AppLocalizationsAr extends AppLocalizations {
   String videoFrameAt(String time) {
     return 'لقطة عند $time';
   }
+
+  @override
+  String get chatHistory => 'المحادثات';
+
+  @override
+  String get chatHistoryButton => 'سجل المحادثات';
+
+  @override
+  String get searchChats => 'ابحث في المحادثات';
+
+  @override
+  String get chatsPinned => 'المثبّتة';
+
+  @override
+  String get chatsToday => 'اليوم';
+
+  @override
+  String get chatsYesterday => 'أمس';
+
+  @override
+  String get chatsWeek => 'آخر 7 أيام';
+
+  @override
+  String get chatsOlder => 'أقدم';
+
+  @override
+  String get chatsEmpty => 'لا توجد محادثات بعد. تُحفظ محادثاتك هنا.';
+
+  @override
+  String get chatsNoMatch => 'لا توجد محادثات مطابقة.';
+
+  @override
+  String get untitledChat => 'محادثة بلا عنوان';
+
+  @override
+  String get renameChat => 'إعادة تسمية المحادثة';
+
+  @override
+  String get chatName => 'اسم المحادثة';
+
+  @override
+  String get pinChat => 'تثبيت';
+
+  @override
+  String get unpinChat => 'إلغاء التثبيت';
+
+  @override
+  String get deleteChat => 'حذف المحادثة';
+
+  @override
+  String get chatDeleted => 'تم حذف المحادثة';
+
+  @override
+  String get openChat => 'مفتوحة الآن';
 }

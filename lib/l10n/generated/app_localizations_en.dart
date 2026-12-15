@@ -2098,4 +2098,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String videoFrameAt(String time) {
     return 'Frame at $time';
   }
+
+  @override
+  String get chatHistory => 'Chats';
+
+  @override
+  String get chatHistoryButton => 'Chat history';
+
+  @override
+  String get searchChats => 'Search chats';
+
+  @override
+  String get chatsPinned => 'Pinned';
+
+  @override
+  String get chatsToday => 'Today';
+
+  @override
+  String get chatsYesterday => 'Yesterday';
+
+  @override
+  String get chatsWeek => 'Previous 7 days';
+
+  @override
+  String get chatsOlder => 'Older';
+
+  @override
+  String get chatsEmpty => 'No chats yet. Your conversations are kept here.';
+
+  @override
+  String get chatsNoMatch => 'No chats match.';
+
+  @override
+  String get untitledChat => 'Untitled chat';
+
+  @override
+  String get renameChat => 'Rename chat';
+
+  @override
+  String get chatName => 'Chat name';
+
+  @override
+  String get pinChat => 'Pin';
+
+  @override
+  String get unpinChat => 'Unpin';
+
+  @override
+  String get deleteChat => 'Delete chat';
+
+  @override
+  String get chatDeleted => 'Chat deleted';
+
+  @override
+  String get openChat => 'Open now';
 }
