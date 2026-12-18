@@ -1820,6 +1820,13 @@ class AppLocalizationsUr extends AppLocalizations {
   String get limitBackup => 'کلاؤڈ بیک اپ پرو اور الٹرا کے ساتھ ملتا ہے۔';
 
   @override
+  String get limitSummaries => 'آپ اس مہینے کے AI خلاصے استعمال کر چکے ہیں۔';
+
+  @override
+  String get limitRewrites =>
+      'آپ اس مہینے کی ٹرانسکرپٹ تبدیلیاں اور ترجمے استعمال کر چکے ہیں۔';
+
+  @override
   String limitUpgrade(String reason) {
     return '$reason مزید کے لیے پلانز دیکھیں۔';
   }

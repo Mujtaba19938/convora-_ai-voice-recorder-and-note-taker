@@ -1845,6 +1845,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get limitBackup => 'النسخ الاحتياطي السحابي متاح مع Pro وUltra.';
 
   @override
+  String get limitSummaries =>
+      'لقد استخدمت ملخصات الذكاء الاصطناعي لهذا الشهر.';
+
+  @override
+  String get limitRewrites =>
+      'لقد استخدمت تحويلات النصوص والترجمات لهذا الشهر.';
+
+  @override
   String limitUpgrade(String reason) {
     return '$reason اطّلع على الخطط للمزيد.';
   }

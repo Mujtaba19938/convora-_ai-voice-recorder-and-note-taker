@@ -1851,6 +1851,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitBackup => 'Cloud backup comes with Pro and Ultra.';
 
   @override
+  String get limitSummaries => 'You’ve used this month’s AI summaries.';
+
+  @override
+  String get limitRewrites =>
+      'You’ve used this month’s transcript conversions and translations.';
+
+  @override
   String limitUpgrade(String reason) {
     return '$reason See plans to do more.';
   }

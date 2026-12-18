@@ -78,6 +78,12 @@ void main() {
         ),
       );
     });
+
+    test('reads the summary and rewrite limits', () {
+      expect(PlanLimitKind.parse('summaries'), PlanLimitKind.summaries);
+      expect(PlanLimitKind.parse('rewrites'), PlanLimitKind.rewrites);
+      expect(PlanLimitKind.parse('something-new'), PlanLimitKind.messages);
+    });
   });
 
   group('screens', () {

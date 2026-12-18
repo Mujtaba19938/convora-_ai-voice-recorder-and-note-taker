@@ -143,6 +143,8 @@ extension PlanLimitText on PlanLimitKind {
     PlanLimitKind.messages => l.limitMessages,
     PlanLimitKind.files => l.limitFiles,
     PlanLimitKind.backup => l.limitBackup,
+    PlanLimitKind.summaries => l.limitSummaries,
+    PlanLimitKind.rewrites => l.limitRewrites,
   };
 }
 
