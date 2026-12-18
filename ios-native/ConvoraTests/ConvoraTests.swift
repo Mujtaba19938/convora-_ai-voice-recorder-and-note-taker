@@ -269,9 +269,18 @@ struct Stage2Tests {
         #expect(try ConvoraAPI.chatEvent(#"{"t":"Hello"}"#) == .piece("Hello"))
         #expect(try ConvoraAPI.chatEvent(#"{"done":true}"#) == .done)
         #expect(try ConvoraAPI.chatEvent("   ") == nil)
-        #expect(throws: APIError.planLimit) {
-            try ConvoraAPI.chatEvent(#"{"error":{"code":"plan_limit"}}"#)
+        #expect(throws: APIError.planLimit("messages")) {
+            try ConvoraAPI.chatEvent(#"{"error":{"code":"plan_limit","limit":"messages"}}"#)
         }
+    }
+
+    @Test func namesWhichPlanLimitRanOut() {
+        #expect(ConvoraAPI.failure(["code": "plan_limit", "limit": "summaries"]) == .planLimit("summaries"))
+        #expect(APIError.limitKey("summaries") == "limitSummaries")
+        #expect(APIError.limitKey("rewrites") == "limitRewrites")
+        #expect(APIError.limitKey("transcriptions") == "limitTranscriptions")
+        #expect(APIError.limitKey("something-new") == "limitMessages")
+        #expect(APIError.limitKey(nil) == "limitMessages")
     }
 
     @Test func chatContextKeepsTranscriptsWhileTheyFit() {
@@ -487,7 +496,7 @@ private final class FakeCloud: CloudBackup {
 
     func put(id: String, json: Data, audio: URL?) async throws {
         if offline { throw APIError.network }
-        if level == "none" { throw APIError.planLimit }
+        if level == "none" { throw APIError.planLimit("backup") }
         if let audio { uploadedAudio.append(audio.lastPathComponent) }
         items[id] = CloudItem(id: id, json: json, hasAudio: audio != nil || items[id]?.hasAudio == true)
     }

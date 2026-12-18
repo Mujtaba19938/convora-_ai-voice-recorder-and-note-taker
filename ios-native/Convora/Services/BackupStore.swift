@@ -197,7 +197,7 @@ final class BackupStore {
                 saveState()
             }
             status = dirty.contains { !$0.aiStatus.isProcessing } ? .syncing : .synced
-        } catch APIError.planLimit {
+        } catch APIError.planLimit(_) {
             status = .notInPlan
             level = nil
         } catch {

@@ -4,8 +4,9 @@ import Foundation
 enum APIError: Error, Equatable {
     /// The sign-in expired; sign in again.
     case signedOut
-    /// The plan's monthly allowance is used up.
-    case planLimit
+    /// The plan's monthly allowance is used up; which limit, as the server
+    /// names it (`transcriptions`, `summaries`, …), when it says.
+    case planLimit(String?)
     /// The recording is too long or too big to send.
     case tooLarge(String?)
     /// No connection, or the server didn't answer in time.
@@ -13,10 +14,25 @@ enum APIError: Error, Equatable {
     /// The server answered with an error.
     case server(String)
 
+    /// The string that says which limit ran out, like the Android app's
+    /// `PlanLimitKind`: an unknown or missing kind reads as AI messages.
+    static func limitKey(_ kind: String?) -> String {
+        switch kind {
+        case "transcriptions": "limitTranscriptions"
+        case "minutes": "limitMinutes"
+        case "length": "limitLength"
+        case "files": "limitFiles"
+        case "backup": "limitBackup"
+        case "summaries": "limitSummaries"
+        case "rewrites": "limitRewrites"
+        default: "limitMessages"
+        }
+    }
+
     @MainActor var message: String {
         switch self {
         case .signedOut: tr("authUnknown", ["detail": ""])
-        case .planLimit: tr("limitTranscriptions")
+        case .planLimit(let kind): tr(Self.limitKey(kind))
         case .tooLarge(let detail): detail ?? tr("errTranscribeFailed")
         case .network: tr("authNetwork")
         case .server(let text): text
@@ -394,7 +410,9 @@ struct ConvoraAPI {
             return json
         }
         // 402: the plan doesn't include this (backup, or more AI).
-        if status == 402 { throw APIError.planLimit }
+        if status == 402 {
+            throw APIError.planLimit((json?["error"] as? [String: Any])?["limit"] as? String)
+        }
         throw Self.failure(json?["error"] as? [String: Any])
     }
 
@@ -403,7 +421,7 @@ struct ConvoraAPI {
         let message = error?["message"] as? String
         switch error?["code"] as? String {
         case "signed_out": return .signedOut
-        case "plan_limit": return .planLimit
+        case "plan_limit": return .planLimit(error?["limit"] as? String)
         case "too_large": return .tooLarge(message)
         default: return .server(message ?? tr("errAiFailed"))
         }
