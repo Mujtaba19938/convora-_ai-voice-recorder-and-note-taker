@@ -1192,3 +1192,42 @@ struct ChatHistoryTests {
         #expect(chat.currentId != id)
     }
 }
+
+struct TranslateTests {
+    private func makeStore() throws -> RecordingStore {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        settings.autoProcess = false
+        return RecordingStore(folder: folder, ai: FakeAI(), settings: settings)
+    }
+
+    @Test func recognisesUrduInEveryScript() {
+        #expect(UrduText.looksUrdu("کل میٹنگ تین بجے ہے، رپورٹ بھیج دینا۔"))
+        #expect(UrduText.looksUrdu("कल मीटिंग तीन बजे है, रिपोर्ट भेज देना।"))
+        #expect(UrduText.looksUrdu("Kal meeting 3 baje hai, report bhej dena aur Ali ko bhi bata do."))
+        #expect(UrduText.looksUrdu("Client ka feedback aa gaya hai, design change karna hoga"))
+    }
+
+    @Test func leavesEnglishAlone() {
+        #expect(!UrduText.looksUrdu("We agreed to ship the beta on Friday."))
+        #expect(!UrduText.looksUrdu("The main office is in Karachi, see the plan."))
+        #expect(!UrduText.looksUrdu("Ho ho ho, Merry Christmas to all of the team!"))
+        #expect(!UrduText.looksUrdu(""))
+    }
+
+    @Test func translatesAndKeepsItAsAndroidDoes() async throws {
+        let store = try makeStore()
+        let audio = store.newAudioURL()
+        try Data("audio".utf8).write(to: audio)
+        let r = store.add(audio: audio, duration: 5, marks: [])
+        store.update(r.id) { $0.transcript = "Kal meeting 3 baje hai, report bhej dena." }
+        try await store.translate(r.id)
+        #expect(store.byId(r.id)?.translation == "Hum Friday ko ship karenge.")
+        #expect(store.search("friday").contains { $0.id == r.id })
+        let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(try #require(store.byId(r.id)))) as? [String: Any])
+        #expect(json["translation"] as? String == "Hum Friday ko ship karenge.")
+        let again = try JSONDecoder().decode(Recording.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(again.translation == store.byId(r.id)?.translation)
+        #expect(!store.translating.contains(r.id))
+    }
+}

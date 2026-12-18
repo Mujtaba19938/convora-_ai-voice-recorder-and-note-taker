@@ -305,15 +305,44 @@ struct SummaryCard: View {
 }
 
 /// The transcript; with timed segments, tap a line to play from there.
+/// An Urdu one, in any script, can be translated into English.
 struct TranscriptCard: View {
     let recording: Recording
     let player: Player
+    @Environment(RecordingStore.self) private var store
+    @State private var english = false
+    @State private var failed = false
+
+    private var canTranslate: Bool {
+        guard recording.translation == nil, !recording.aiStatus.isProcessing, recording.hasTranscript else { return false }
+        return UrduText.looksUrdu(recording.transcript ?? "") || UrduText.looksUrdu(recording.originalTranscript ?? "")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // A converted transcript is shown as text: the timed lines are
-            // the original's.
-            if recording.segments.isEmpty || recording.wasRewritten {
+            if recording.translation != nil {
+                Picker(tr("transcript"), selection: $english) {
+                    Text(tr(recording.wasRewritten ? "showConverted" : "showOriginal")).tag(false)
+                    Text(tr("showEnglish")).tag(true)
+                }
+                .pickerStyle(.segmented)
+            }
+            if canTranslate {
+                if store.translating.contains(recording.id) {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(tr("translating")).font(.outfit(15, relativeTo: .body))
+                    }
+                } else {
+                    Button(tr("translateToEnglish"), systemImage: "translate") { translate() }
+                        .buttonStyle(.glass)
+                }
+            }
+            if english, let translation = recording.translation {
+                Text(translation).font(.outfit(16, relativeTo: .body))
+            } else if recording.segments.isEmpty || recording.wasRewritten {
+                // A converted transcript is shown as text: the timed lines
+                // are the original's.
                 Text(recording.transcript ?? "").font(.outfit(16, relativeTo: .body))
             } else {
                 ForEach(recording.segments, id: \.self) { s in
@@ -342,5 +371,23 @@ struct TranscriptCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
         .card()
+        .alert(tr("translateFailed"), isPresented: $failed) {
+            Button(tr("close")) {}
+        }
+        .task {
+            // `-startTranslate YES` translates straight away, for screenshots.
+            if UserDefaults.standard.bool(forKey: "startTranslate"), canTranslate { translate() }
+        }
+    }
+
+    private func translate() {
+        Task {
+            do {
+                try await store.translate(recording.id)
+                english = true
+            } catch {
+                failed = true
+            }
+        }
     }
 }

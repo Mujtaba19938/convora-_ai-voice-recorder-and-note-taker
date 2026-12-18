@@ -612,5 +612,9 @@
   "renameChat": "إعادة تسمية المحادثة",
   "searchChats": "ابحث في المحادثات",
   "unpinChat": "إلغاء التثبيت",
-  "untitledChat": "محادثة بلا عنوان"
+  "untitledChat": "محادثة بلا عنوان",
+  "translateToEnglish": "ترجمة إلى الإنجليزية",
+  "translating": "جارٍ الترجمة إلى الإنجليزية…",
+  "showEnglish": "الإنجليزية",
+  "translateFailed": "تعذّرت الترجمة. حاول مرة أخرى."
 }

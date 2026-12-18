@@ -143,7 +143,24 @@ enum DemoData {
             actionItems: [ActionItem(text: "Book the App Store review after the beta")]
         )
 
-        store.restore([sync, lecture, idea, demo])
+        // A voice note spoken in Urdu, rewritten into Roman Urdu: it offers
+        // a translation into English.
+        var urdu = Recording(
+            id: "urdu", name: "Voice note: client call", durationMs: 74_000,
+            createdAt: now.addingTimeInterval(-26 * 3600)
+        )
+        urdu.aiStatus = .done
+        urdu.named = true
+        urdu.originalTranscript = "کلائنٹ کا فیڈبیک آ گیا ہے۔ ان کو نیا ڈیزائن پسند آیا لیکن رنگ تھوڑے ہلکے چاہییں۔ جمعرات تک نیا ورژن بھیجنا ہے، اور علی کو بھی بتا دینا۔"
+        urdu.transcript = "Client ka feedback aa gaya hai. Un ko naya design pasand aaya lekin rang thore halke chahiye. Jumeraat tak naya version bhejna hai, aur Ali ko bhi bata dena."
+        urdu.summary = AiSummary(
+            title: "Client feedback on the design",
+            overview: "The client likes the new design but wants lighter colours; the new version is due Thursday.",
+            keyPoints: ["The client approved the new design", "Colours should be a little lighter"],
+            actionItems: [ActionItem(text: "Send the new version by Thursday"), ActionItem(text: "Tell Ali")]
+        )
+
+        store.restore([sync, lecture, idea, demo, urdu])
     }
 }
 
@@ -159,7 +176,11 @@ struct DemoAI: AIProcessing {
         return AiSummary(title: "Demo recording", overview: "A short demo summary.")
     }
 
-    func rewrite(transcript: String, target: String) async throws -> String { transcript }
+    func rewrite(transcript: String, target: String) async throws -> String {
+        guard target == "english" else { return transcript }
+        try await Task.sleep(for: .seconds(1))
+        return "The client's feedback has come in. They liked the new design, but want the colours a little lighter. The new version has to go out by Thursday, and tell Ali as well."
+    }
 
     func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill]) async throws -> StyledNote {
         try await Task.sleep(for: .seconds(1))

@@ -1234,5 +1234,9 @@
   "renameChat": "Rename chat",
   "searchChats": "Search chats",
   "unpinChat": "Unpin",
-  "untitledChat": "Untitled chat"
+  "untitledChat": "Untitled chat",
+  "translateToEnglish": "Translate to English",
+  "translating": "Translating to English…",
+  "showEnglish": "English",
+  "translateFailed": "Couldn't translate it. Try again."
 }

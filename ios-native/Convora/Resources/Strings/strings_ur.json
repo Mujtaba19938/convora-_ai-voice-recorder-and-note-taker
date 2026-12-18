@@ -612,5 +612,9 @@
   "renameChat": "چیٹ کا نام بدلیں",
   "searchChats": "چیٹس میں تلاش کریں",
   "unpinChat": "پن ہٹائیں",
-  "untitledChat": "بے عنوان چیٹ"
+  "untitledChat": "بے عنوان چیٹ",
+  "translateToEnglish": "انگریزی میں ترجمہ کریں",
+  "translating": "انگریزی میں ترجمہ ہو رہا ہے…",
+  "showEnglish": "انگریزی",
+  "translateFailed": "ترجمہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
 }

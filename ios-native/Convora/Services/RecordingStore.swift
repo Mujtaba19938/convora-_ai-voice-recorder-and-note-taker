@@ -371,6 +371,22 @@ final class RecordingStore {
         }
     }
 
+    /// Ids of recordings being translated into English.
+    private(set) var translating: Set<String> = []
+
+    /// Translates the transcript of [id] into English and keeps it with
+    /// the recording.
+    func translate(_ id: String) async throws {
+        guard let text = byId(id)?.transcript?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, !translating.contains(id) else { return }
+        translating.insert(id)
+        defer { translating.remove(id) }
+        let english = try await ai.rewrite(transcript: text, target: "english")
+        // Unless it was transcribed again meanwhile.
+        guard byId(id)?.transcript?.trimmingCharacters(in: .whitespacesAndNewlines) == text else { return }
+        update(id) { $0.translation = english.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
     /// Ids of recordings whose notes are being written, with the style.
     private(set) var makingNotes: Set<String> = []
 
@@ -406,7 +422,7 @@ final class RecordingStore {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { return sorted }
         return sorted.filter { r in
-            let text = [r.name, r.summary?.title ?? "", r.summary?.overview ?? "", r.transcript ?? ""]
+            let text = [r.name, r.summary?.title ?? "", r.summary?.overview ?? "", r.transcript ?? "", r.translation ?? ""]
                 .joined(separator: " ")
                 .lowercased()
             return words.allSatisfy { text.contains($0) }

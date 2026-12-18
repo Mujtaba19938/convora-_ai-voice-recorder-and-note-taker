@@ -157,6 +157,9 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
     var filePath: String?
     var transcript: String?
     var originalTranscript: String?
+    /// The transcript in English, when the person had an Urdu one
+    /// translated.
+    var translation: String?
     var summary: AiSummary?
     var aiStatus: AiStatus = .none
     var aiError: String?
@@ -175,7 +178,7 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
     var frames: [VideoFrame] = []
 
     enum CodingKeys: String, CodingKey {
-        case id, name, durationMs, createdAtMs, filePath, transcript, originalTranscript
+        case id, name, durationMs, createdAtMs, filePath, transcript, originalTranscript, translation
         case summary, aiStatus, aiError, audioInCloud, starred, named, folder, segments
         case marksMs = "marks"
         case notes, attachments, video, frames
@@ -198,6 +201,7 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
         filePath = try c.decodeIfPresent(String.self, forKey: .filePath)
         transcript = try c.decodeIfPresent(String.self, forKey: .transcript)
         originalTranscript = try c.decodeIfPresent(String.self, forKey: .originalTranscript)
+        translation = try c.decodeIfPresent(String.self, forKey: .translation)
         summary = try c.decodeIfPresent(AiSummary.self, forKey: .summary)
         aiStatus = (try? c.decodeIfPresent(AiStatus.self, forKey: .aiStatus)) ?? AiStatus.none
         aiError = try c.decodeIfPresent(String.self, forKey: .aiError)
@@ -228,6 +232,7 @@ struct Recording: Codable, Identifiable, Hashable, Sendable {
         try c.encode(filePath, forKey: .filePath)
         try c.encode(transcript, forKey: .transcript)
         try c.encode(originalTranscript, forKey: .originalTranscript)
+        try c.encodeIfPresent(translation, forKey: .translation)
         try c.encode(summary, forKey: .summary)
         try c.encode(aiStatus, forKey: .aiStatus)
         try c.encode(aiError, forKey: .aiError)
