@@ -177,13 +177,24 @@ struct AIView: View {
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-            } else {
+            } else if canSend {
                 Button(tr("send"), systemImage: "arrow.up") { send() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || !canAsk)
+                    .tint(Brand.brand)
+            } else {
+                // A disabled prominent button fades to almost nothing on the
+                // light glass, so with nothing to send it's a plain glass
+                // circle like "+", with a muted arrow.
+                Button(tr("send"), systemImage: "arrow.up") {}
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .foregroundStyle(Brand.inkMuted)
+                    .disabled(true)
             }
         }
         .padding(6)
@@ -192,7 +203,12 @@ struct AIView: View {
         .padding(.bottom, 8)
     }
 
+    private var canSend: Bool {
+        canAsk && !question.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     private func send() {
+        guard canSend else { return }
         chat.send(question)
         question = ""
     }
