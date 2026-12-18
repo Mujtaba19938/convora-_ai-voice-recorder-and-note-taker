@@ -18,6 +18,7 @@ import 'package:convora/features/library/organize.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/search.dart';
 import 'package:convora/features/library/styled_notes.dart';
+import 'package:convora/features/library/urdu_text.dart';
 import 'package:convora/features/library/video_frames_strip.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
@@ -244,6 +245,9 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                           onPlayFrom: (at) => unawaited(_playFrom(at)),
                           onRetry: _retry,
                           onRedo: () => unawaited(_redo()),
+                          onTranslate: () => ref
+                              .read(aiProcessorProvider.notifier)
+                              .translate(widget.id),
                           onCopy: (s) =>
                               _copy(s, context.l10n.transcriptCopied),
                         ),
@@ -575,6 +579,7 @@ class _TranscriptBody extends StatefulWidget {
     required this.recording,
     required this.onRetry,
     required this.onRedo,
+    required this.onTranslate,
     required this.onCopy,
     required this.nav,
     required this.playback,
@@ -595,14 +600,23 @@ class _TranscriptBody extends StatefulWidget {
   final ValueNotifier<_MatchNav?> nav;
   final VoidCallback onRetry;
   final VoidCallback onRedo;
+
+  /// Translates the transcript into English; why it failed, or null.
+  final Future<String?> Function() onTranslate;
   final ValueChanged<String> onCopy;
 
   @override
   State<_TranscriptBody> createState() => _TranscriptBodyState();
 }
 
+/// Which text the transcript card shows.
+enum _Shown { converted, original, english }
+
 class _TranscriptBodyState extends State<_TranscriptBody> {
-  bool _showOriginal = false;
+  _Shown _view = _Shown.converted;
+  bool _translating = false;
+
+  bool get _showOriginal => _view == _Shown.original;
 
   bool _hasMark(List<TranscriptSegment> timed, int i) =>
       _hasMarkIn(widget.recording.marks, timed, i);
@@ -690,7 +704,53 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
   List<TranscriptSegment>? get _timed {
     final r = widget.recording;
     if (r.segments.isEmpty || !r.hasAudio) return null;
+    if (_view == _Shown.english && r.translation != null) return null;
     return r.originalTranscript == null || _showOriginal ? r.segments : null;
+  }
+
+  /// The text for the chosen view.
+  String _textFor(Recording r) {
+    final converted = r.transcript ?? '';
+    return switch (_view) {
+      _Shown.english => r.translation ?? converted,
+      _Shown.original => r.originalTranscript ?? converted,
+      _Shown.converted => converted,
+    };
+  }
+
+  /// Whether to offer an English translation: an Urdu transcript, in any
+  /// script, that hasn't been translated yet.
+  bool _canTranslate(Recording r) {
+    if (r.translation != null || r.isProcessing) return false;
+    final t = r.transcript ?? '';
+    if (t.trim().isEmpty) return false;
+    return looksUrdu(t) || looksUrdu(r.originalTranscript ?? '');
+  }
+
+  Future<void> _translate() async {
+    final toast = Toaster.of(context);
+    setState(() => _translating = true);
+    final problem = await widget.onTranslate();
+    if (!mounted) return;
+    setState(() {
+      _translating = false;
+      // The saved translation reaches this card on its next build.
+      if (problem == null) {
+        _view = _Shown.english;
+        _current = 0;
+      }
+    });
+    if (problem != null) {
+      unawaited(toast.show(problem, kind: ToastKind.error));
+    }
+  }
+
+  void _pick(_Shown view) {
+    setState(() {
+      _view = view;
+      _current = 0;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
 
   /// The text on screen: the timed lines one per line, or the transcript.
@@ -698,9 +758,8 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
     if (_timed case final timed?) {
       return [for (final s in timed) s.text].join('\n');
     }
-    final converted = widget.recording.transcript;
-    final original = widget.recording.originalTranscript;
-    return _showOriginal && original != null ? original : converted;
+    if (widget.recording.transcript == null) return null;
+    return _textFor(widget.recording);
   }
 
   @override
@@ -713,8 +772,14 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
       return _Progress(recording: recording, onRetry: widget.onRetry);
     }
     final original = recording.originalTranscript;
-    final transcript = _showOriginal && original != null ? original : converted;
+    final translation = recording.translation;
+    final transcript = _textFor(recording);
     final timed = _timed;
+    final views = [
+      _Shown.converted,
+      if (original != null) _Shown.original,
+      if (translation != null) _Shown.english,
+    ];
     final shown = _shown ?? transcript;
     final matches = findMatches(shown, widget.query);
     if (matches.isEmpty) _publish(0, 0);
@@ -731,23 +796,46 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
             ),
           ],
         ),
-        if (original != null) ...[
+        if (views.length > 1) ...[
           const SizedBox(height: Space.sm),
-          SegmentedButton<bool>(
+          SegmentedButton<_Shown>(
             segments: [
-              ButtonSegment(value: false, label: Text(l.showConverted)),
-              ButtonSegment(value: true, label: Text(l.showOriginal)),
+              for (final v in views)
+                ButtonSegment(
+                  value: v,
+                  label: Text(switch (v) {
+                    // Without a rewrite, the transcript is the original.
+                    _Shown.converted =>
+                      original == null ? l.showOriginal : l.showConverted,
+                    _Shown.original => l.showOriginal,
+                    _Shown.english => l.showEnglish,
+                  }),
+                ),
             ],
-            selected: {_showOriginal},
+            selected: {if (views.contains(_view)) _view else _Shown.converted},
             showSelectedIcon: false,
-            onSelectionChanged: (s) {
-              setState(() {
-                _showOriginal = s.first;
-                _current = 0;
-              });
-              WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
-            },
+            onSelectionChanged: (s) => _pick(s.first),
           ),
+        ],
+        if (_canTranslate(recording)) ...[
+          const SizedBox(height: Space.sm),
+          if (_translating)
+            Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: Space.sm),
+                Text(l.translating, style: text.bodyMedium),
+              ],
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: () => unawaited(_translate()),
+              icon: const Icon(Icons.translate_rounded),
+              label: Text(l.translateToEnglish),
+            ),
         ],
         const SizedBox(height: Space.sm),
         if (timed != null) ...[

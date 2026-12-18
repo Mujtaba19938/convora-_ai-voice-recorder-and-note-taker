@@ -1837,6 +1837,30 @@ abstract class AppLocalizations {
   /// **'Converted'**
   String get showConverted;
 
+  /// No description provided for @translateToEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate to English'**
+  String get translateToEnglish;
+
+  /// No description provided for @translating.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating to English…'**
+  String get translating;
+
+  /// No description provided for @showEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get showEnglish;
+
+  /// No description provided for @translateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t translate it. Try again.'**
+  String get translateFailed;
+
   /// No description provided for @transcribeAgain.
   ///
   /// In en, this message translates to:

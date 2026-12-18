@@ -973,6 +973,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get showConverted => 'المحوَّل';
 
   @override
+  String get translateToEnglish => 'ترجمة إلى الإنجليزية';
+
+  @override
+  String get translating => 'جارٍ الترجمة إلى الإنجليزية…';
+
+  @override
+  String get showEnglish => 'الإنجليزية';
+
+  @override
+  String get translateFailed => 'تعذّرت الترجمة. حاول مرة أخرى.';
+
+  @override
   String get transcribeAgain => 'إعادة النسخ';
 
   @override
