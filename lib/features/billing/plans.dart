@@ -22,7 +22,9 @@ enum PlanLimitKind {
   length,
   messages,
   files,
-  backup;
+  backup,
+  summaries,
+  rewrites;
 
   static PlanLimitKind parse(Object? value) => PlanLimitKind.values.firstWhere(
     (k) => k.name == value,

@@ -3271,6 +3271,18 @@ abstract class AppLocalizations {
   /// **'Cloud backup comes with Pro and Ultra.'**
   String get limitBackup;
 
+  /// No description provided for @limitSummaries.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used this month’s AI summaries.'**
+  String get limitSummaries;
+
+  /// No description provided for @limitRewrites.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used this month’s transcript conversions and translations.'**
+  String get limitRewrites;
+
   /// No description provided for @limitUpgrade.
   ///
   /// In en, this message translates to:

@@ -1044,6 +1044,8 @@
   "limitMessages": "You’ve used this month’s AI messages.",
   "limitFiles": "Your plan reads fewer files per recording.",
   "limitBackup": "Cloud backup comes with Pro and Ultra.",
+  "limitSummaries": "You’ve used this month’s AI summaries.",
+  "limitRewrites": "You’ve used this month’s transcript conversions and translations.",
   "limitUpgrade": "{reason} See plans to do more.",
   "@limitUpgrade": {
     "placeholders": {

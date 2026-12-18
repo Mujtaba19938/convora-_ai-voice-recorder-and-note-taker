@@ -37,9 +37,10 @@
 //        (up to 50) -> { ok, kept: [ids] } (kept: the server had a newer
 //        edit or a deletion, so these weren't written)
 //   POST /convora-ai/chat-delete  JSON { ids } -> { ok }
-//   POST /convora-ai/account-delete  the backup, chats, usage, plan records
-//        and AI reports of the user, before the app deletes the account
-//        -> { ok }
+//   POST /convora-ai/account-delete  the backup, chats, plan records and AI
+//        reports of the user, before the app deletes the account -> { ok }
+//        (this month's usage counts stay, marked deleted, until the month
+//        ends, so deleting can't reset a plan's limits)
 //   POST /convora-ai/report       JSON { kind: chat | summary | notes |
 //        transcript, text, recordingId? } stores a report of AI content
 //   POST /convora-ai/plan         -> { plan, expiresAt, month, usage:
@@ -48,7 +49,10 @@
 //        REVENUECAT_WEBHOOK_SECRET); keeps the entitlements table current
 // Errors: { error: { code, message } }; over a plan's limit: 402 with
 // { error: { code: "plan_limit", message, limit, plan } } (limit: one of
-// transcriptions, minutes, length, messages, files, backup). transcribe
+// transcriptions, minutes, length, messages, summaries, rewrites, files,
+// backup). Every AI route counts against the plan: summarize as summaries,
+// rewrite as rewrites. A limit is checked and counted in one database step
+// (usage_take), and given back when the request fails. transcribe
 // takes an optional "durationSec" form field for that check. Pro's
 // sync-put keeps the data and drops the audio; Free's gets backup 402.
 //
@@ -74,7 +78,9 @@ const MAX_BACKUP_DATA_CHARS = 1_000_000;
 // The Firebase project is public (it ships in the app), so it's no secret.
 const DEFAULT_FIREBASE_PROJECT = "convora-1f685";
 const BUCKET = "recordings";
-const MAX_TRANSCRIPT_CHARS = 400_000;
+// Far more than the longest recording a plan transcribes (50 minutes is
+// about 60,000 characters), so real transcripts always fit.
+const MAX_TRANSCRIPT_CHARS = 150_000;
 const STT_MODEL = "whisper-large-v3-turbo";
 const SUMMARY_MODEL = "claude-opus-5-5";
 // Spoken languages the app offers; anything else is detected instead.
@@ -205,6 +211,11 @@ type Limits = {
   maxMinutes: number;
   /** Chat questions plus notes made, a month. */
   messages: number;
+  /** Summaries made, a month (one comes with every transcription). */
+  summaries: number;
+  /** Rewrites a month: transcripts converted to another script, and
+   * translations into English. */
+  rewrites: number;
   /** Photos and files per recording. */
   files: number;
   backup: "none" | "text" | "all";
@@ -213,15 +224,15 @@ type Limits = {
 const PLAN_LIMITS: Record<Plan, Limits> = {
   free: {
     transcriptions: 15, minutes: null, maxMinutes: 30, messages: 20,
-    files: 3, backup: "none", beta: false,
+    summaries: 45, rewrites: 45, files: 3, backup: "none", beta: false,
   },
   pro: {
     transcriptions: null, minutes: 1_500, maxMinutes: 50, messages: 300,
-    files: 3, backup: "text", beta: false,
+    summaries: 600, rewrites: 600, files: 3, backup: "text", beta: false,
   },
   ultra: {
     transcriptions: null, minutes: 6_000, maxMinutes: 50, messages: 1_500,
-    files: 10, backup: "all", beta: true,
+    summaries: 3_000, rewrites: 3_000, files: 10, backup: "all", beta: true,
   },
 };
 const PLAN_RANK: Record<Plan, number> = { free: 0, pro: 1, ultra: 2 };
@@ -232,7 +243,13 @@ function isPlan(v: unknown): v is Plan {
   return v === "free" || v === "pro" || v === "ultra";
 }
 
-type Usage = { transcriptions: number; minutes: number; messages: number };
+type Usage = {
+  transcriptions: number;
+  minutes: number;
+  messages: number;
+  summaries: number;
+  rewrites: number;
+};
 type Account = { plan: Plan; expiresAt: string | null; usage: Usage };
 
 function monthStart(): string {
@@ -258,7 +275,7 @@ async function account(
       .maybeSingle(),
     db.from("plan_overrides").select("plan, until").eq("user_id", uid)
       .maybeSingle(),
-    db.from("usage").select("transcriptions, minutes, messages")
+    db.from("usage").select("transcriptions, minutes, messages, summaries, rewrites")
       .eq("user_id", uid).eq("month", monthStart()).maybeSingle(),
     email
       ? db.from("email_plans").select("plan, until").eq("email", email)
@@ -305,6 +322,8 @@ async function account(
       transcriptions: Number(u?.transcriptions ?? 0),
       minutes: Number(u?.minutes ?? 0),
       messages: Number(u?.messages ?? 0),
+      summaries: Number(u?.summaries ?? 0),
+      rewrites: Number(u?.rewrites ?? 0),
     },
   };
 }
@@ -314,6 +333,8 @@ type LimitKind =
   | "minutes"
   | "length"
   | "messages"
+  | "summaries"
+  | "rewrites"
   | "files"
   | "backup";
 
@@ -322,6 +343,8 @@ const LIMIT_MESSAGES: Record<LimitKind, string> = {
   minutes: "You've used this month's transcription minutes.",
   length: "This recording is longer than your plan allows.",
   messages: "You've used this month's AI messages.",
+  summaries: "You've used this month's AI summaries.",
+  rewrites: "You've used this month's transcript conversions and translations.",
   files: "Your plan allows fewer files per recording.",
   backup: "Cloud backup isn't part of your plan.",
 };
@@ -349,20 +372,86 @@ async function addUsage(
   if (error) console.error(`usage add failed: ${error.code}`);
 }
 
-/** A 402 when this month's AI messages are used up, else null. */
-function messageGate(acct: Account | null): Response | null {
-  if (!acct) return null;
-  return acct.usage.messages >= PLAN_LIMITS[acct.plan].messages
-    ? planLimit("messages", acct.plan)
-    : null;
+type UsageKind = "transcriptions" | "minutes" | "messages" | "summaries" | "rewrites";
+
+/**
+ * Checks [amount] of [kind] against [limit] and counts it, in one database
+ * step, so requests sent at the same moment can't all slip under a limit.
+ * "unknown" when the database can't be reached: AI routes then go ahead,
+ * as the rate limits do, so an outage doesn't lock everyone out.
+ */
+async function take(
+  uid: string,
+  kind: UsageKind,
+  amount: number,
+  limit: number | null,
+): Promise<"ok" | "over" | "unknown"> {
+  const db = admin();
+  if (!db) return "unknown";
+  const { data, error } = await db.rpc("usage_take", {
+    p_user: uid,
+    p_kind: kind,
+    p_amount: Math.round(amount * 100) / 100,
+    p_limit: limit,
+  });
+  if (error) {
+    console.error(`usage take failed: ${error.code}`);
+    return "unknown";
+  }
+  return data === true ? "ok" : "over";
 }
 
-/** A 402 when more files come than the plan allows per recording. */
+/** Gives back what [take] counted, after the request failed. */
+async function giveBack(uid: string, kind: UsageKind, amount: number): Promise<void> {
+  if (amount > 0) await take(uid, kind, -amount, null);
+}
+
+/**
+ * Takes one [kind] (messages, summaries or rewrites) from the caller's
+ * plan: a 402 when this month's are used up, else null.
+ */
+async function takeOne(
+  uid: string,
+  acct: Account | null,
+  kind: "messages" | "summaries" | "rewrites",
+): Promise<Response | null> {
+  const plan = acct?.plan ?? "free";
+  const result = await take(uid, kind, 1, acct ? PLAN_LIMITS[plan][kind] : null);
+  return result === "over" ? planLimit(kind, plan) : null;
+}
+
+/**
+ * Runs [work] after taking one [kind] from the plan, and gives it back
+ * when [work] fails, so a failed answer doesn't cost the user.
+ */
+async function metered(
+  uid: string,
+  email: string | null,
+  kind: "messages" | "summaries" | "rewrites",
+  work: () => Promise<Response>,
+): Promise<Response> {
+  const acct = await account(uid, email);
+  const gated = await takeOne(uid, acct, kind);
+  if (gated) return gated;
+  let res: Response;
+  try {
+    res = await work();
+  } catch (e) {
+    await giveBack(uid, kind, 1);
+    throw e;
+  }
+  if (!res.ok) await giveBack(uid, kind, 1);
+  return res;
+}
+
+/**
+ * A 402 when more files come than the plan allows per recording. With the
+ * plan unknown, Free's allowance applies.
+ */
 function filesGate(acct: Account | null, files: unknown): Response | null {
-  if (!acct || !Array.isArray(files)) return null;
-  return files.length > PLAN_LIMITS[acct.plan].files
-    ? planLimit("files", acct.plan)
-    : null;
+  if (!Array.isArray(files)) return null;
+  const plan = acct?.plan ?? "free";
+  return files.length > PLAN_LIMITS[plan].files ? planLimit("files", plan) : null;
 }
 
 async function planInfo(uid: string, email: string | null): Promise<Response> {
@@ -557,9 +646,11 @@ async function syncPut(
   // Free has no backup; Pro backs up everything but the audio. Restoring
   // and deleting stay open on every plan, so nobody is locked out of what
   // they backed up before.
+  // Backup is paid, so it waits while the plan can't be looked up.
   const acct = await account(uid, email);
-  const backup = acct ? PLAN_LIMITS[acct.plan].backup : "all";
-  if (acct && backup === "none") return planLimit("backup", acct.plan);
+  if (!acct) return fail(503, "sync_failed", "Backup isn't available right now.");
+  const backup = PLAN_LIMITS[acct.plan].backup;
+  if (backup === "none") return planLimit("backup", acct.plan);
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BACKUP_AUDIO_BYTES + MAX_BACKUP_DATA_CHARS * 4) {
     return fail(413, "too_large", "Recording is too large to back up.");
@@ -830,17 +921,27 @@ async function chatDelete(req: Request, uid: string): Promise<Response> {
 
 /**
  * Deletes everything the server keeps for [uid]: the backup (audio and
- * recordings), chat history, usage counts, plan records and AI reports.
- * The app calls it before deleting the sign-in account, and keeps the
- * account if it fails.
+ * recordings), chat history, plan records, AI reports and past months'
+ * usage counts. This month's counts stay, marked deleted, until the month
+ * ends (usage_take then drops them): otherwise calling this would reset a
+ * plan's limits while keeping the account. The app calls it before
+ * deleting the sign-in account, and keeps the account if it fails.
  */
 async function accountDelete(uid: string): Promise<Response> {
   const purged = await syncPurge(uid);
   if (!purged.ok) return purged;
   const db = admin();
   if (!db) return fail(503, "not_configured", "Backup isn't set up yet.");
+  const past = await db.from("usage").delete().eq("user_id", uid)
+    .lt("month", monthStart());
+  const now = past.error ? past : await db.from("usage")
+    .update({ deleted: true }).eq("user_id", uid).eq("month", monthStart());
+  if (now.error) {
+    console.error(`account delete (usage) failed: ${now.error.code}`);
+    return fail(502, "sync_failed", "Couldn't delete your account data.");
+  }
   for (
-    const table of ["usage", "entitlements", "plan_overrides", "ai_reports", "chats"]
+    const table of ["entitlements", "plan_overrides", "ai_reports", "chats"]
   ) {
     const { error } = await db.from(table).delete().eq("user_id", uid);
     if (error) {
@@ -926,26 +1027,30 @@ async function transcribe(
     return fail(413, "too_large", "Recording is too long to transcribe (max 25 MB).");
   }
   const acct = await account(uid, email);
-  if (acct) {
-    const limits = PLAN_LIMITS[acct.plan];
-    if (declaredSec > limits.maxMinutes * 60) {
-      return planLimit("length", acct.plan);
-    }
-    if (
-      limits.transcriptions != null &&
-      acct.usage.transcriptions >= limits.transcriptions
-    ) {
-      return planLimit("transcriptions", acct.plan);
-    }
-    if (
-      limits.minutes != null &&
-      acct.usage.minutes + declaredSec / 60 > limits.minutes
-    ) {
-      return planLimit("minutes", acct.plan);
-    }
-  }
+  const plan = acct?.plan ?? "free";
+  const limits = PLAN_LIMITS[plan];
+  if (declaredSec > limits.maxMinutes * 60) return planLimit("length", plan);
+  // The allowance is taken before Groq is paid, in one step, and given
+  // back if the transcription fails. Plans counted in minutes take the
+  // length the app declared; the real length is settled afterwards.
+  const kind: UsageKind = limits.transcriptions != null ? "transcriptions" : "minutes";
+  const amount = kind === "transcriptions" ? 1 : declaredSec / 60;
+  const taken = await take(
+    uid,
+    kind,
+    amount,
+    acct ? (kind === "transcriptions" ? limits.transcriptions : limits.minutes) : null,
+  );
+  if (taken === "over") return planLimit(kind, plan);
+  const refund = () => taken === "ok" ? giveBack(uid, kind, amount) : Promise.resolve();
 
-  let result = await whisper(groqKey, audio, language);
+  let result: WhisperResult | Response;
+  try {
+    result = await whisper(groqKey, audio, language);
+  } catch (e) {
+    await refund();
+    throw e;
+  }
   // Spoken Urdu and Hindi sound alike, and Whisper's guess often lands on
   // Hindi (Devanagari script). The app's users speak Urdu far more often,
   // so redo those as Urdu; someone who speaks Hindi picks it in Settings.
@@ -953,12 +1058,25 @@ async function transcribe(
     !(result instanceof Response) && !language &&
     result.language?.toLowerCase() === "hindi"
   ) {
-    const urdu = await whisper(groqKey, audio, "ur");
-    if (!(urdu instanceof Response)) result = { ...urdu, language: "urdu" };
+    const urdu = await whisper(groqKey, audio, "ur").catch(() => null);
+    if (urdu && !(urdu instanceof Response)) result = { ...urdu, language: "urdu" };
   }
-  if (result instanceof Response) return result;
+  if (result instanceof Response) {
+    await refund();
+    return result;
+  }
   const seconds = typeof result.duration === "number" ? result.duration : declaredSec;
-  await addUsage(uid, { transcriptions: 1, minutes: seconds / 60 });
+  // The other counter, and the minutes: the real length, less what was
+  // already taken from the declared one.
+  const takenMinutes = kind === "minutes" && taken === "ok" ? declaredSec / 60 : 0;
+  await addUsage(uid, {
+    transcriptions: kind === "minutes" ? 1 : 0,
+    minutes: seconds / 60 - takenMinutes,
+  });
+  // A recording longer than the plan allows, sent with a shorter declared
+  // length: it's counted (Groq was paid) but not handed over. A minute of
+  // slack covers rounding in how phones measure length.
+  if (seconds > limits.maxMinutes * 60 + 60) return planLimit("length", plan);
   return json({
     text: (result.text ?? "").trim(),
     language: result.language ?? null,
@@ -1458,9 +1576,28 @@ async function notes(
   const files = fileBlocks(body.files);
   if (typeof files === "string") return fail(400, "bad_request", files);
   const acct = await account(uid, email);
-  const gated = messageGate(acct) ?? filesGate(acct, body.files);
+  const tooMany = filesGate(acct, body.files);
+  if (tooMany) return tooMany;
+  const gated = await takeOne(uid, acct, "messages");
   if (gated) return gated;
+  const res = await makeNotes(apiKey, style, name, recordedAt, transcript, files, frames)
+    .catch(async (e) => {
+      await giveBack(uid, "messages", 1);
+      throw e;
+    });
+  if (!res.ok) await giveBack(uid, "messages", 1);
+  return res;
+}
 
+async function makeNotes(
+  apiKey: string,
+  style: string,
+  name: string,
+  recordedAt: string,
+  transcript: string,
+  files: FileBlock[],
+  frames: MediaBlock[],
+): Promise<Response> {
   anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
   try {
     const response = await anthropic.beta.messages.create({
@@ -1504,7 +1641,6 @@ async function notes(
       sections: { heading: string; text: string; bullets: string[] }[];
       flashcards: { question: string; answer: string }[];
     };
-    await addUsage(uid, { messages: 1 });
     return json({
       ...parsed,
       flashcards: style === "study" ? parsed.flashcards : [],
@@ -1688,6 +1824,9 @@ const FRAMES_NOTE =
 
 const MAX_CHAT_MESSAGES = 40;
 const MAX_CHAT_MESSAGE_CHARS = 8_000;
+const MAX_CHAT_CONTEXT_CHARS = 320_000;
+const MAX_CHAT_RECORDINGS = 2_000;
+const MAX_CHAT_SUMMARY_CHARS = 20_000;
 
 const CHAT_PROMPT = `You are Convora's assistant. The user records voice notes, \
 meetings and lectures; their recordings are given below, each with its name, \
@@ -1763,17 +1902,34 @@ function parseChat(body: Record<string, unknown>):
     return "The last message must be from you.";
   }
   if (!Array.isArray(body.recordings)) return "Expected recordings.";
-  const recordings = body.recordings.flatMap((r): ChatRecording[] => {
+  // As the apps do (300,000 characters), with a little room: transcripts
+  // while they fit, then summaries only, then no more recordings. One
+  // question can't carry more than this, whatever is sent.
+  const recordings: ChatRecording[] = [];
+  let used = 0;
+  for (const r of body.recordings.slice(0, MAX_CHAT_RECORDINGS)) {
     const x = r as Record<string, unknown>;
-    if (typeof x?.name !== "string") return [];
-    return [{
-      name: x.name.slice(0, 200),
+    if (typeof x?.name !== "string") continue;
+    const name = x.name.slice(0, 200);
+    const summary = typeof x.summary === "string"
+      ? x.summary.slice(0, MAX_CHAT_SUMMARY_CHARS)
+      : undefined;
+    used += name.length + (summary?.length ?? 0);
+    if (used > MAX_CHAT_CONTEXT_CHARS) break;
+    let transcript = typeof x.transcript === "string" ? x.transcript : undefined;
+    if (transcript && used + transcript.length <= MAX_CHAT_CONTEXT_CHARS) {
+      used += transcript.length;
+    } else {
+      transcript = undefined;
+    }
+    recordings.push({
+      name,
       date: typeof x.date === "string" ? x.date.slice(0, 40) : "",
       durationMin: typeof x.durationMin === "number" ? Math.round(x.durationMin * 10) / 10 : 0,
-      summary: typeof x.summary === "string" ? x.summary : undefined,
-      transcript: typeof x.transcript === "string" ? x.transcript : undefined,
-    }];
-  });
+      summary,
+      transcript,
+    });
+  }
   return {
     messages,
     recordings,
@@ -1807,13 +1963,19 @@ async function chat(
   const frames = parsed.focused ? frameBlocks(body.frames) : [];
   if (typeof frames === "string") return fail(400, "bad_request", frames);
   const files: MediaBlock[] = [...attached, ...frames];
+  const context = recordingsBlock(parsed.recordings, parsed.focused, parsed.today);
+  // parseChat already keeps the recordings within MAX_CHAT_CONTEXT_CHARS;
+  // this leaves room for the tags around them.
+  if (context.length > MAX_CHAT_CONTEXT_CHARS + 60_000) {
+    return fail(413, "too_large", "Too much to read at once. Ask about one recording.");
+  }
   const acct = await account(uid, email);
-  const gated = messageGate(acct) ??
-    (parsed.focused ? filesGate(acct, body.files) : null);
-  if (gated) return gated;
+  const tooMany = parsed.focused ? filesGate(acct, body.files) : null;
+  if (tooMany) return tooMany;
   // Counted when asked: the answer streams, and a question that was
   // answered in part still cost tokens.
-  await addUsage(uid, { messages: 1 });
+  const gated = await takeOne(uid, acct, "messages");
+  if (gated) return gated;
   // The files go first in the conversation, cached with the recordings.
   const messages: Anthropic.Beta.BetaMessageParam[] = parsed.messages.map((m, i) =>
     i === 0 && files.length
@@ -1827,10 +1989,6 @@ async function chat(
       }
       : m
   );
-  const context = recordingsBlock(parsed.recordings, parsed.focused, parsed.today);
-  if (context.length > MAX_TRANSCRIPT_CHARS + 20_000) {
-    return fail(413, "too_large", "Too much to read at once. Ask about one recording.");
-  }
 
   anthropic ??= new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
   const client = anthropic;
@@ -1904,8 +2062,8 @@ async function chat(
 // a stolen token or a script can't run up the AI bill.
 const ROUTE_LIMITS: Record<string, [number, number][]> = {
   transcribe: [[30, 600], [200, 86_400]],
-  summarize: [[40, 600], [300, 86_400]],
-  rewrite: [[40, 600], [300, 86_400]],
+  summarize: [[30, 600], [150, 86_400]],
+  rewrite: [[30, 600], [150, 86_400]],
   notes: [[30, 600], [150, 86_400]],
   chat: [[30, 600], [300, 86_400]],
   "sync-list": [[60, 600]],
@@ -2011,11 +2169,11 @@ Deno.serve(async (req) => {
       case "transcribe":
         return await transcribe(req, uid, email);
       case "summarize":
-        return await summarize(req);
+        return await metered(uid, email, "summaries", () => summarize(req));
       case "chat":
         return await chat(req, uid, email);
       case "rewrite":
-        return await rewrite(req);
+        return await metered(uid, email, "rewrites", () => rewrite(req));
       case "notes":
         return await notes(req, uid, email);
       case "sync-list":
