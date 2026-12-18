@@ -121,6 +121,29 @@ class AiProcessor extends Notifier<Set<String>> {
     await process(id);
   }
 
+  /// Translates the transcript of [id] into English and keeps it with
+  /// the recording. Returns why it failed, or null once it's saved.
+  Future<String?> translate(String id) async {
+    final text = _repo.byId(id)?.transcript?.trim();
+    if (text == null || text.isEmpty) return null;
+    final l = ref.read(l10nProvider);
+    try {
+      final english = await ref
+          .read(aiServiceProvider)
+          .rewrite(text, 'english');
+      if (!ref.mounted) return null;
+      // Unless it was transcribed again meanwhile.
+      if (_repo.byId(id)?.transcript?.trim() != text) return null;
+      _repo.update(id, (r) => r.copyWith(translation: english.trim()));
+      return null;
+    } on AiFailure catch (e) {
+      return e.localized(l);
+    } on Object catch (e, st) {
+      debugPrint('Translating $id failed: $e\n$st');
+      return l.translateFailed;
+    }
+  }
+
   void _set(String id, AiStatus status) =>
       _repo.update(id, (r) => r.copyWith(aiStatus: status, clearError: true));
 

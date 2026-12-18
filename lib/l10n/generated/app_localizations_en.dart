@@ -982,6 +982,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showConverted => 'Converted';
 
   @override
+  String get translateToEnglish => 'Translate to English';
+
+  @override
+  String get translating => 'Translating to English…';
+
+  @override
+  String get showEnglish => 'English';
+
+  @override
+  String get translateFailed => 'Couldn\'t translate it. Try again.';
+
+  @override
   String get transcribeAgain => 'Transcribe again';
 
   @override

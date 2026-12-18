@@ -969,6 +969,18 @@ class AppLocalizationsUr extends AppLocalizations {
   String get showConverted => 'تبدیل شدہ';
 
   @override
+  String get translateToEnglish => 'انگریزی میں ترجمہ کریں';
+
+  @override
+  String get translating => 'انگریزی میں ترجمہ ہو رہا ہے…';
+
+  @override
+  String get showEnglish => 'انگریزی';
+
+  @override
+  String get translateFailed => 'ترجمہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
   String get transcribeAgain => 'دوبارہ ٹرانسکرائب کریں';
 
   @override

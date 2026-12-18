@@ -134,6 +134,7 @@ List<(SearchField, String)> _fields(Recording r) {
     ],
     if (r.transcript case final t?) (SearchField.transcript, t),
     if (r.originalTranscript case final t?) (SearchField.transcript, t),
+    if (r.translation case final t?) (SearchField.transcript, t),
   ];
 }
 

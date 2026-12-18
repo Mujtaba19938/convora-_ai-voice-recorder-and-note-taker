@@ -27,6 +27,7 @@ class Recording {
     this.filePath,
     this.transcript,
     this.originalTranscript,
+    this.translation,
     this.summary,
     this.aiStatus = AiStatus.none,
     this.aiError,
@@ -55,6 +56,7 @@ class Recording {
       filePath: json['filePath'] as String?,
       transcript: json['transcript'] as String?,
       originalTranscript: json['originalTranscript'] as String?,
+      translation: json['translation'] as String?,
       summary: summary is Map<String, Object?>
           ? AiSummary.fromJson(summary)
           : null,
@@ -98,6 +100,9 @@ class Recording {
   /// The transcriber's own text, when [transcript] was rewritten from it
   /// (e.g. into Roman Urdu).
   final String? originalTranscript;
+
+  /// The transcript in English, when the user had an Urdu one translated.
+  final String? translation;
   final AiSummary? summary;
   final AiStatus aiStatus;
 
@@ -166,6 +171,7 @@ class Recording {
     String? name,
     String? transcript,
     String? originalTranscript,
+    String? translation,
     AiSummary? summary,
     AiStatus? aiStatus,
     String? aiError,
@@ -193,6 +199,7 @@ class Recording {
     transcript: transcript ?? (clearAi ? null : this.transcript),
     originalTranscript:
         originalTranscript ?? (clearAi ? null : this.originalTranscript),
+    translation: translation ?? (clearAi ? null : this.translation),
     summary: summary ?? (clearAi ? null : this.summary),
     aiStatus: aiStatus ?? this.aiStatus,
     aiError: clearError ? null : aiError ?? this.aiError,
@@ -216,6 +223,7 @@ class Recording {
     'filePath': filePath,
     'transcript': transcript,
     'originalTranscript': originalTranscript,
+    'translation': ?translation,
     'summary': summary?.toJson(),
     'aiStatus': aiStatus.name,
     'aiError': aiError,
