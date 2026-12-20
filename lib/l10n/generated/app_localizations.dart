@@ -3487,6 +3487,18 @@ abstract class AppLocalizations {
   /// **'Keeps the mic quiet until you speak.'**
   String get reduceRoomNoiseHint;
 
+  /// No description provided for @iphonePhoneAudioNote.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone doesn’t let apps record other apps’ sound, so Convora records the microphone.'**
+  String get iphonePhoneAudioNote;
+
+  /// No description provided for @reduceRoomNoiseIphoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses iPhone’s voice processing to cut background noise. Best for one voice up close; turn it off for lectures or a whole room.'**
+  String get reduceRoomNoiseIphoneHint;
+
   /// No description provided for @phoneAudioAllowNote.
   ///
   /// In en, this message translates to:

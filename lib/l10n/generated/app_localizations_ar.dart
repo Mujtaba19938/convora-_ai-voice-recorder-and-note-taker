@@ -1980,6 +1980,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reduceRoomNoiseHint => 'يبقى الميكروفون صامتًا حتى تتكلم.';
 
   @override
+  String get iphonePhoneAudioNote =>
+      'لا يسمح iPhone للتطبيقات بتسجيل صوت التطبيقات الأخرى، لذا يسجّل Convora من الميكروفون.';
+
+  @override
+  String get reduceRoomNoiseIphoneHint =>
+      'يستخدم معالجة الصوت في iPhone لتقليل الضوضاء في الخلفية. الأفضل لصوت واحد قريب؛ أوقفه للمحاضرات أو لغرفة كاملة.';
+
+  @override
   String get phoneAudioAllowNote =>
       'يطلب Android إذنك في كل مرة، على شاشته «البدء الآن».';
 

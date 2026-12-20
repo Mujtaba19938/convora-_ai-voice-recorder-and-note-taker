@@ -1983,6 +1983,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reduceRoomNoiseHint => 'Keeps the mic quiet until you speak.';
 
   @override
+  String get iphonePhoneAudioNote =>
+      'iPhone doesn’t let apps record other apps’ sound, so Convora records the microphone.';
+
+  @override
+  String get reduceRoomNoiseIphoneHint =>
+      'Uses iPhone’s voice processing to cut background noise. Best for one voice up close; turn it off for lectures or a whole room.';
+
+  @override
   String get phoneAudioAllowNote =>
       'Android asks you to allow this each time, on its own “Start now” screen.';
 
