@@ -43,6 +43,25 @@ void main() {
       ..updates.release = release35,
   );
 
+  group('WHATS_NEW.md', () {
+    final file = File('WHATS_NEW.md').readAsStringSync();
+
+    test('is for this version, so an update never shows old notes', () {
+      final version = RegExp(
+        '^version: *([0-9.]+)',
+        multiLine: true,
+      ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
+      expect(file, contains('<!-- version: $version '));
+    });
+
+    test('fits the update screen whole', () {
+      final shown = releaseNotes(file);
+      expect(shown, isNotEmpty);
+      expect(releaseNotes(file, lines: 100), shown);
+      expect(shown, isNot(contains('<!--')));
+    });
+  });
+
   group('parseRelease', () {
     test('reads the version, build and APK', () {
       final release = parseRelease(githubRelease())!;

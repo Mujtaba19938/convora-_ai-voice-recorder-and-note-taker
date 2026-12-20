@@ -131,6 +131,7 @@ jobs:
           grep -q 'FOREGROUND_SERVICE_MEDIA_PROJECTION' "$manifest"
           grep -rq 'PhoneAudioChannel.attach' android/app/src/main/kotlin
           grep -q 'class NoiseGate' android/app/src/main/kotlin/com/convora/convora/NoiseGate.kt
+          grep -q 'class SilenceSkipper' android/app/src/main/kotlin/com/convora/convora/SilenceSkipper.kt
 
       # Videos shared in or picked from Files: their sound, re-encoded small
       # for the transcriber, and stills for the AI (MediaCodec, no libraries).
@@ -224,9 +225,15 @@ jobs:
             convora.aab
 
       # What's new first: the app's update screen shows the release's first
-      # lines, so WHATS_NEW.md is updated with each version.
+      # lines, so WHATS_NEW.md is updated with each version. Its version
+      # line must match pubspec.yaml, so a new version can't ship with the
+      # last one's notes.
       - name: Write the release notes
         run: |
+          grep -q "<!-- version: ${{ steps.version.outputs.app }} " WHATS_NEW.md || {
+            echo "::error::WHATS_NEW.md is for another version: update it for ${{ steps.version.outputs.app }}"
+            exit 1
+          }
           {
             cat WHATS_NEW.md
             echo
