@@ -3397,35 +3397,11 @@ abstract class AppLocalizations {
   /// **'Open-source licences'**
   String get licenses;
 
-  /// No description provided for @phoneAudioTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Record phone audio too?'**
-  String get phoneAudioTitle;
-
-  /// No description provided for @phoneAudioBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.'**
-  String get phoneAudioBody;
-
   /// No description provided for @phoneAudioRestart.
   ///
   /// In en, this message translates to:
   /// **'Recording will start over. What has been recorded so far will be discarded.'**
   String get phoneAudioRestart;
-
-  /// No description provided for @phoneAudioOffTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Record only your mic?'**
-  String get phoneAudioOffTitle;
-
-  /// No description provided for @phoneAudioTurnOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get phoneAudioTurnOn;
 
   /// No description provided for @phoneAudioDeclined.
   ///
@@ -3451,23 +3427,11 @@ abstract class AppLocalizations {
   /// **'Mic'**
   String get sourceMic;
 
-  /// No description provided for @sourceMicHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your voice and the room'**
-  String get sourceMicHint;
-
   /// No description provided for @sourcePhoneAndMic.
   ///
   /// In en, this message translates to:
   /// **'Phone + mic'**
   String get sourcePhoneAndMic;
-
-  /// No description provided for @sourcePhoneAndMicHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What the phone plays, plus your voice'**
-  String get sourcePhoneAndMicHint;
 
   /// No description provided for @sourcePhone.
   ///
@@ -3475,23 +3439,65 @@ abstract class AppLocalizations {
   /// **'Phone only'**
   String get sourcePhone;
 
-  /// No description provided for @sourcePhoneHint.
+  /// No description provided for @startAction.
   ///
   /// In en, this message translates to:
-  /// **'Only what the phone plays, like a screen recording'**
-  String get sourcePhoneHint;
+  /// **'Start'**
+  String get startAction;
 
-  /// No description provided for @phoneOnlyTitle.
+  /// No description provided for @applyAction.
   ///
   /// In en, this message translates to:
-  /// **'Record only phone audio?'**
-  String get phoneOnlyTitle;
+  /// **'Apply'**
+  String get applyAction;
 
-  /// No description provided for @phoneOnlyBody.
+  /// No description provided for @recordPhoneAudio.
   ///
   /// In en, this message translates to:
-  /// **'Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.'**
-  String get phoneOnlyBody;
+  /// **'Record phone audio'**
+  String get recordPhoneAudio;
+
+  /// No description provided for @recordPhoneAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos, music and most apps. Taken straight from the phone, so no room noise.'**
+  String get recordPhoneAudioHint;
+
+  /// No description provided for @recordMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Record microphone'**
+  String get recordMicrophone;
+
+  /// No description provided for @recordMicrophoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your voice and the room around you.'**
+  String get recordMicrophoneHint;
+
+  /// No description provided for @reduceRoomNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce room noise'**
+  String get reduceRoomNoise;
+
+  /// No description provided for @reduceRoomNoiseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the mic quiet until you speak.'**
+  String get reduceRoomNoiseHint;
+
+  /// No description provided for @phoneAudioAllowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Android asks you to allow this each time, on its own “Start now” screen.'**
+  String get phoneAudioAllowNote;
+
+  /// No description provided for @micOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the microphone records. Turn on phone audio to record videos and apps without the room.'**
+  String get micOnlyNote;
 
   /// No description provided for @checkForUpdates.
   ///
@@ -3582,12 +3588,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.'**
   String get phoneAudioCallsNote;
-
-  /// No description provided for @phoneOnlyCallsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.'**
-  String get phoneOnlyCallsNote;
 
   /// No description provided for @muteMic.
   ///

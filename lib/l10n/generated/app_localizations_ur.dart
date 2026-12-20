@@ -1904,21 +1904,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get licenses => 'اوپن سورس لائسنس';
 
   @override
-  String get phoneAudioTitle => 'فون کی آواز بھی ریکارڈ کریں؟';
-
-  @override
-  String get phoneAudioBody =>
-      'Convora آپ کے مائیک کے ساتھ وہ آواز بھی ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
-
-  @override
   String get phoneAudioRestart =>
       'ریکارڈنگ دوبارہ شروع ہوگی۔ اب تک کی ریکارڈنگ ضائع ہو جائے گی۔';
-
-  @override
-  String get phoneAudioOffTitle => 'صرف مائیک ریکارڈ کریں؟';
-
-  @override
-  String get phoneAudioTurnOn => 'آن کریں';
 
   @override
   String get phoneAudioDeclined => 'صرف آپ کا مائیک ریکارڈ ہو رہا ہے';
@@ -1935,27 +1922,43 @@ class AppLocalizationsUr extends AppLocalizations {
   String get sourceMic => 'مائیک';
 
   @override
-  String get sourceMicHint => 'آپ کی آواز اور اردگرد کی آوازیں';
-
-  @override
   String get sourcePhoneAndMic => 'فون + مائیک';
-
-  @override
-  String get sourcePhoneAndMicHint => 'فون پر چلنے والی آواز، ساتھ آپ کی آواز';
 
   @override
   String get sourcePhone => 'صرف فون';
 
   @override
-  String get sourcePhoneHint =>
-      'صرف فون پر چلنے والی آواز، اسکرین ریکارڈنگ کی طرح';
+  String get startAction => 'شروع کریں';
 
   @override
-  String get phoneOnlyTitle => 'صرف فون کی آواز ریکارڈ کریں؟';
+  String get applyAction => 'لاگو کریں';
 
   @override
-  String get phoneOnlyBody =>
-      'Convora صرف وہ آواز ریکارڈ کرے گا جو آپ کا فون چلاتا ہے، جیسے ویڈیوز، موسیقی، براؤزر ٹیبز اور زیادہ تر ایپس، چاہے وہ اسپیکر سے آئے یا ہیڈفون سے۔ اردگرد کی کوئی آواز ریکارڈ نہیں ہوتی۔ Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
+  String get recordPhoneAudio => 'فون کی آواز ریکارڈ کریں';
+
+  @override
+  String get recordPhoneAudioHint =>
+      'ویڈیوز، موسیقی اور زیادہ تر ایپس۔ آواز سیدھی فون سے لی جاتی ہے، اس لیے کمرے کا شور نہیں آتا۔';
+
+  @override
+  String get recordMicrophone => 'مائیک ریکارڈ کریں';
+
+  @override
+  String get recordMicrophoneHint => 'آپ کی آواز اور آپ کے آس پاس کا ماحول۔';
+
+  @override
+  String get reduceRoomNoise => 'کمرے کا شور کم کریں';
+
+  @override
+  String get reduceRoomNoiseHint => 'جب تک آپ بولیں نہیں، مائیک خاموش رہتا ہے۔';
+
+  @override
+  String get phoneAudioAllowNote =>
+      'Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
+
+  @override
+  String get micOnlyNote =>
+      'صرف مائیک ریکارڈ ہوتا ہے۔ کمرے کے شور کے بغیر ویڈیوز اور ایپس ریکارڈ کرنے کے لیے فون کی آواز آن کریں۔';
 
   @override
   String get checkForUpdates => 'اپ ڈیٹس چیک کریں';
@@ -2012,10 +2015,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get phoneAudioCallsNote =>
-      'Android پر WhatsApp، Zoom اور Meet جیسی کالز اور میٹنگ ایپس کو دوسری ایپس ریکارڈ نہیں کر سکتیں۔ میٹنگ محفوظ کرنے کے لیے اسی کی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
-
-  @override
-  String get phoneOnlyCallsNote =>
       'Android پر WhatsApp، Zoom اور Meet جیسی کالز اور میٹنگ ایپس کو دوسری ایپس ریکارڈ نہیں کر سکتیں۔ میٹنگ محفوظ کرنے کے لیے اسی کی ریکارڈنگ استعمال کریں اور فائل Convora میں شیئر کریں۔';
 
   @override

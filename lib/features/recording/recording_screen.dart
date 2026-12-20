@@ -9,6 +9,7 @@ import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/consent_notice.dart';
 import 'package:convora/features/recording/phone_audio.dart';
+import 'package:convora/features/recording/record_source_sheet.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/recording/save_recording_sheet.dart';
@@ -60,6 +61,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await showConsentNoticeOnce(context, ref);
+      if (!mounted) return;
+      await _chooseSourceOnce();
       if (mounted) unawaited(_controller.start());
     });
   }
@@ -194,60 +197,58 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     }
   }
 
-  /// Switches what is recorded, explaining the phone options first and
-  /// warning when a recording under way would start over.
-  Future<void> _pickSource(RecordSource source) async {
-    if (source == ref.read(settingsProvider).recordSource) return;
+  /// The very first time phone audio can be recorded, lets the user choose
+  /// what to record before anything starts. After that the chip opens it.
+  Future<void> _chooseSourceOnce() async {
+    if (ref.read(settingsProvider).recordSourceChosen) return;
+    final bool supported;
+    try {
+      supported = await ref.read(phoneAudioSupportedProvider.future);
+    } on Object {
+      return;
+    }
+    if (!supported || !mounted) return;
+    final settings = ref.read(settingsProvider);
+    final choice = await showRecordSourceSheet(
+      context,
+      source: settings.recordSource,
+      reduceNoise: settings.reduceRoomNoise,
+      firstTime: true,
+    );
+    if (!mounted) return;
+    final notifier = ref.read(settingsProvider.notifier)
+      ..markRecordSourceChosen();
+    if (choice != null) {
+      notifier
+        ..setRecordSource(choice.source)
+        ..setReduceRoomNoise(enabled: choice.reduceNoise);
+    }
+  }
+
+  /// Opens the "Record from" sheet. A change to what is recorded starts a
+  /// recording under way over; the sheet says so first.
+  Future<void> _openSourceSheet() async {
+    final settings = ref.read(settingsProvider);
     final state = ref.read(recordingControllerProvider);
     // A few seconds in, starting over loses little; past that, say so.
     final startsOver =
         state.isActive &&
         (state.elapsed >= const Duration(seconds: 5) || state.marks.isNotEmpty);
-    if (source.isPhone || startsOver) {
-      final l = context.l10n;
-      final (title, body, note) = switch (source) {
-        RecordSource.phone => (
-          l.phoneOnlyTitle,
-          l.phoneOnlyBody,
-          l.phoneOnlyCallsNote,
-        ),
-        RecordSource.phoneAndMic => (
-          l.phoneAudioTitle,
-          l.phoneAudioBody,
-          l.phoneAudioCallsNote,
-        ),
-        RecordSource.mic => (l.phoneAudioOffTitle, null, null),
-      };
-      final ok = await showAppDialog<bool>(
-        context,
-        title: title,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (body != null) ...[
-              Text(body),
-              const SizedBox(height: Space.md),
-              Text(note!),
-            ],
-            if (startsOver) ...[
-              if (body != null) const SizedBox(height: Space.md),
-              Text(l.phoneAudioRestart),
-            ],
-          ],
-        ),
-        choices: [
-          DialogChoice(l.cancel, false),
-          DialogChoice(
-            source.isPhone ? l.phoneAudioTurnOn : l.switchAction,
-            true,
-            primary: true,
-          ),
-        ],
-      );
-      if (!(ok ?? false) || !mounted) return;
+    final choice = await showRecordSourceSheet(
+      context,
+      source: settings.recordSource,
+      reduceNoise: settings.reduceRoomNoise,
+      restarts: startsOver,
+    );
+    if (choice == null || !mounted) return;
+    final notifier = ref.read(settingsProvider.notifier)
+      ..markRecordSourceChosen();
+    final noiseChanged = choice.reduceNoise != settings.reduceRoomNoise;
+    notifier.setReduceRoomNoise(enabled: choice.reduceNoise);
+    if (choice.source != settings.recordSource ||
+        (noiseChanged && choice.source == RecordSource.phoneAndMic)) {
+      await _controller.setSource(choice.source, force: true);
     }
-    await _controller.setSource(source);
   }
 
   @override
@@ -306,7 +307,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
                 if (phoneAudioOffered)
                   _SourceChip(
                     source: source,
-                    onSelected: (s) => unawaited(_pickSource(s)),
+                    onPressed: () => unawaited(_openSourceSheet()),
                   ),
               ],
             ),
@@ -577,23 +578,16 @@ class _CallBanner extends StatelessWidget {
 
 /// Picks what to record: the mic, the phone with the mic, or the phone only.
 class _SourceChip extends StatelessWidget {
-  const new({required this.source, required this.onSelected});
+  const new({required this.source, required this.onPressed});
 
   final RecordSource source;
-  final ValueChanged<RecordSource> onSelected;
+  final VoidCallback onPressed;
 
   static String label(BuildContext context, RecordSource source) =>
       switch (source) {
         RecordSource.mic => context.l10n.sourceMic,
         RecordSource.phoneAndMic => context.l10n.sourcePhoneAndMic,
         RecordSource.phone => context.l10n.sourcePhone,
-      };
-
-  static String hint(BuildContext context, RecordSource source) =>
-      switch (source) {
-        RecordSource.mic => context.l10n.sourceMicHint,
-        RecordSource.phoneAndMic => context.l10n.sourcePhoneAndMicHint,
-        RecordSource.phone => context.l10n.sourcePhoneHint,
       };
 
   static IconData icon(RecordSource source) => switch (source) {
@@ -608,73 +602,43 @@ class _SourceChip extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final on = source.isPhone;
     final foreground = on ? Colors.white : tokens.ink;
-    return PopupMenuButton<RecordSource>(
-      tooltip: context.l10n.recordFromNamed(label(context, source)),
-      onSelected: onSelected,
-      position: PopupMenuPosition.under,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      color: tokens.surfaceCard,
-      itemBuilder: (context) => [
-        for (final s in RecordSource.values)
-          PopupMenuItem(
-            value: s,
-            child: Row(
-              children: [
-                Icon(icon(s), size: 20, color: tokens.ink),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label(context, s), style: text.bodyMedium),
-                      Text(
-                        hint(context, s),
-                        style: text.bodySmall?.copyWith(color: tokens.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (s == source) ...[
-                  const SizedBox(width: Space.sm),
-                  Icon(Icons.check_rounded, size: 20, color: tokens.brand),
-                ],
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        constraints: const BoxConstraints(minHeight: kMinTap - 6),
-        padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
-        decoration: BoxDecoration(
+    return Tooltip(
+      message: context.l10n.recordFromNamed(label(context, source)),
+      child: Semantics(
+        button: true,
+        child: Material(
           color: on ? tokens.brand : tokens.surfaceCard,
           borderRadius: BorderRadius.circular(Radii.pill),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
+          shadowColor: Colors.black.withValues(alpha: 0.2),
+          elevation: 3,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.pill),
+            onTap: onPressed,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: kMinTap - 6),
+              padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon(source), size: 16, color: foreground),
+                  const SizedBox(width: 6),
+                  Text(
+                    label(context, source),
+                    style: text.bodySmall?.copyWith(
+                      color: foreground,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 18,
+                    color: foreground,
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon(source), size: 16, color: foreground),
-            const SizedBox(width: 6),
-            Text(
-              label(context, source),
-              style: text.bodySmall?.copyWith(color: foreground, fontSize: 13),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: foreground,
-            ),
-          ],
+          ),
         ),
       ),
     );

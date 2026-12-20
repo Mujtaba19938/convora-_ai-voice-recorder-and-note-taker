@@ -15,6 +15,8 @@ CI generates the Android project with `flutter create`, so this adds:
 - PhoneAudio.kt: the method channel com.convora.convora/phone_audio, the
   consent request, and PhoneAudioService, which mixes the two sources and
   encodes AAC with MediaCodec + MediaMuxer;
+- NoiseGate.kt (from tool/android/), which keeps the mic silent between
+  words in Phone + mic when "Reduce room noise" is on;
 - a MainActivity patch that attaches the channel and forwards the consent
   result;
 - the service and FOREGROUND_SERVICE_MEDIA_PROJECTION in the manifest;
@@ -50,6 +52,12 @@ def write(path, text):
 
 
 # --- Kotlin -----------------------------------------------------------------
+
+# The noise gate is plain Kotlin, kept in its own file so
+# tool/android/NoiseGateTest.kt can test it on a desktop JVM.
+gate_source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                'android', 'NoiseGate.kt')).read()
+write(os.path.join(kotlin_dir, 'NoiseGate.kt'), f'package {package}\n\n' + gate_source)
 
 write(os.path.join(kotlin_dir, 'PhoneAudio.kt'), f'''package {package}
 
@@ -196,6 +204,7 @@ object PhoneAudioChannel {{
             .putExtra(PhoneAudioService.EXTRA_BIT_RATE, (args["bitRate"] as Number).toInt())
             .putExtra(PhoneAudioService.EXTRA_SAMPLE_RATE, (args["sampleRate"] as Number).toInt())
             .putExtra(PhoneAudioService.EXTRA_MIC, args["mic"] as? Boolean ?: true)
+            .putExtra(PhoneAudioService.EXTRA_GATE, args["gate"] as? Boolean ?: false)
         try {{
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {{
                 host.startForegroundService(service)
@@ -222,6 +231,7 @@ class PhoneAudioService : Service() {{
         const val EXTRA_BIT_RATE = "bitRate"
         const val EXTRA_SAMPLE_RATE = "sampleRate"
         const val EXTRA_MIC = "mic"
+        const val EXTRA_GATE = "gate"
         private const val CHANNEL = "phone_audio"
         private const val NOTIFICATION = 7402
 
@@ -300,6 +310,7 @@ class PhoneAudioService : Service() {{
             intent.getIntExtra(EXTRA_BIT_RATE, 64000),
             intent.getIntExtra(EXTRA_SAMPLE_RATE, 44100),
             withMic,
+            withMic && intent.getBooleanExtra(EXTRA_GATE, false),
         )
         c.begin()
         capture = c
@@ -387,10 +398,14 @@ class PhoneAudioCapture(
     bitRate: Int,
     private val rate: Int,
     withMic: Boolean,
+    reduceNoise: Boolean,
 ) {{
     @Volatile var paused = false
     @Volatile var level = 0f
     @Volatile var projectionStopped = false
+
+    /** Keeps the mic silent between words (see NoiseGate.kt). */
+    private val gate: NoiseGate? = if (reduceNoise) NoiseGate(rate) else null
 
     /** Leaves the mic out of the mix; its reads still keep time. */
     @Volatile var micMuted = false
@@ -532,6 +547,9 @@ class PhoneAudioCapture(
         // What the phone played since the last read; silence if none.
         val p = if (projectionStopped) 0 else
             playback.read(playPcm, 0, n, AudioRecord.READ_NON_BLOCKING)
+        if (withMic && gate != null) {{
+            gate.process(micPcm, n, if (p > 0) NoiseGate.rms(playPcm, p) else 0.0)
+        }}
         var peak = 0
         for (i in 0 until n) {{
             var s = (if (withMic) micPcm[i].toInt() else 0) +

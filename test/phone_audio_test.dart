@@ -1,10 +1,12 @@
 import 'package:convora/app.dart';
 import 'package:convora/features/recording/phone_audio.dart';
+import 'package:convora/features/recording/record_source_sheet.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
@@ -118,7 +120,7 @@ void main() {
         expect(fakes.phoneAudio.calls, ['start', 'mute', 'unmute']);
 
         ctrl().toggleMicMuted();
-        await ctrl().setSource(RecordSource.phoneAndMic);
+        await ctrl().setSource(RecordSource.phoneAndMic, force: true);
         expect(state().micMuted, isFalse);
       },
     );
@@ -129,6 +131,23 @@ void main() {
       ctrl().toggleMicMuted();
       expect(state().micMuted, isFalse);
       expect(fakes.phoneAudio.calls, ['start']);
+    });
+
+    test('Phone + mic reduces room noise unless turned off', () async {
+      pick(RecordSource.phoneAndMic);
+      await ctrl().start();
+      expect(fakes.phoneAudio.startedWithGate, [true]);
+      container
+          .read(settingsProvider.notifier)
+          .setReduceRoomNoise(enabled: false);
+      await ctrl().setSource(RecordSource.phoneAndMic, force: true);
+      expect(fakes.phoneAudio.startedWithGate, [true, false]);
+    });
+
+    test('picking the same source again changes nothing', () async {
+      await ctrl().start();
+      await ctrl().setSource(RecordSource.mic);
+      expect(fakes.recorder.calls, ['start']);
     });
 
     test('switching before recording only changes the setting', () async {
@@ -145,6 +164,20 @@ void main() {
       expect(AppSettings.fromJson(settings.toJson()).recordSource, source);
     }
     expect(const AppSettings().recordSource, RecordSource.mic);
+    const saved = AppSettings(reduceRoomNoise: false, recordSourceChosen: true);
+    final back = AppSettings.fromJson(saved.toJson());
+    expect(back.reduceRoomNoise, isFalse);
+    expect(back.recordSourceChosen, isTrue);
+    // Room noise is reduced, and the sheet not yet shown, until changed.
+    expect(const AppSettings().reduceRoomNoise, isTrue);
+    expect(const AppSettings().recordSourceChosen, isFalse);
+  });
+
+  test('the two switches map onto the three sources, never neither', () {
+    expect(sourceFor(phone: false, mic: true), RecordSource.mic);
+    expect(sourceFor(phone: true, mic: true), RecordSource.phoneAndMic);
+    expect(sourceFor(phone: true, mic: false), RecordSource.phone);
+    expect(sourceFor(phone: false, mic: false), RecordSource.mic);
   });
 
   test("1.4.0's Phone audio switch becomes Phone + mic", () {
@@ -210,7 +243,7 @@ void main() {
   });
 
   group('recording screen', () {
-    Future<void> pumpRecorder(WidgetTester tester) async {
+    Future<void> pumpRecorder(WidgetTester tester, {bool chosen = true}) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -218,75 +251,190 @@ void main() {
       addTearDown(
         tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
       );
+      if (chosen) {
+        fakes.settings.saved = fakes.settings.saved.copyWith(
+          recordSourceChosen: true,
+        );
+      }
       await tester.pumpWidget(
         ProviderScope(overrides: fakes.overrides, child: const ConvoraApp()),
       );
+      if (chosen) {
+        await tester.pumpAndSettle();
+      } else {
+        // Nothing records behind the first-time sheet, so the screen's
+        // "getting ready" spinner keeps turning: pump, don't settle.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+    }
+
+    Future<void> settle(WidgetTester tester) =>
+        tester.pump(const Duration(milliseconds: 500));
+
+    Finder switchFor(String title) => find.ancestor(
+      of: find.text(title),
+      matching: find.byWidgetPredicate((w) => w is SwitchListTile),
+    );
+
+    Future<void> openSheet(WidgetTester tester, String current) async {
+      await tester.tap(find.byTooltip('Record from: $current'));
       await tester.pumpAndSettle();
     }
 
-    Future<void> choose(WidgetTester tester, String option) async {
-      await tester.tap(find.text('Mic'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(option).last);
+    Future<void> toggle(WidgetTester tester, String title) async {
+      await tester.tap(switchFor(title));
       await tester.pumpAndSettle();
     }
+
+    Future<void> press(WidgetTester tester, String button) async {
+      await tester.tap(find.widgetWithText(FilledButton, button));
+      await tester.pumpAndSettle();
+    }
+
+    bool isOn(WidgetTester tester, String title) =>
+        tester.widget<SwitchListTile>(switchFor(title)).value;
 
     testWidgets("hidden where phone audio can't be recorded", (tester) async {
       fakes.phoneAudio.supported = false;
-      await pumpRecorder(tester);
+      await pumpRecorder(tester, chosen: false);
       expect(find.byTooltip('Record from: Mic'), findsNothing);
+      // No sheet either, and recording starts straight away.
+      expect(find.text('Record phone audio'), findsNothing);
+      expect(fakes.recorder.calls, ['start']);
     });
 
-    testWidgets('offers the three sources, each explained', (tester) async {
-      await pumpRecorder(tester);
-      await tester.tap(find.byTooltip('Record from: Mic'));
+    testWidgets('the first time, the sheet comes before recording starts', (
+      tester,
+    ) async {
+      await pumpRecorder(tester, chosen: false);
+      expect(find.text('Record phone audio'), findsOneWidget);
+      expect(fakes.recorder.calls, isEmpty);
+      expect(fakes.phoneAudio.calls, isEmpty);
+
+      await tester.tap(switchFor('Record phone audio'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Start'));
       await tester.pumpAndSettle();
-      expect(find.text('Your voice and the room'), findsOneWidget);
-      expect(
-        find.text('What the phone plays, plus your voice'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Only what the phone plays, like a screen recording'),
-        findsOneWidget,
-      );
+      expect(fakes.phoneAudio.startedWithMic, [true]);
+      expect(fakes.phoneAudio.startedWithGate, [true]);
+      expect(fakes.recorder.calls, isEmpty);
+      expect(find.byTooltip('Record from: Phone + mic'), findsOneWidget);
     });
 
-    testWidgets('phone only: explains it, then records without the mic', (
+    testWidgets('only the first time', (tester) async {
+      fakes.settings.saved = fakes.settings.saved.copyWith(
+        recordSourceChosen: true,
+      );
+      await pumpRecorder(tester, chosen: false);
+      expect(find.text('Record phone audio'), findsNothing);
+      expect(fakes.recorder.calls, ['start']);
+    });
+
+    testWidgets('dismissing the first-time sheet records the mic', (
+      tester,
+    ) async {
+      await pumpRecorder(tester, chosen: false);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(fakes.recorder.calls, ['start']);
+      // Shown once: it doesn't come back.
+      expect(fakes.settings.saved.recordSourceChosen, isTrue);
+    });
+
+    testWidgets('the chip opens two switches, mic on by default', (
       tester,
     ) async {
       await pumpRecorder(tester);
-      expect(fakes.recorder.calls, ['start']);
+      await openSheet(tester, 'Mic');
+      expect(isOn(tester, 'Record phone audio'), isFalse);
+      expect(isOn(tester, 'Record microphone'), isTrue);
+      // Room noise only matters with both on.
+      expect(find.text('Reduce room noise'), findsNothing);
+      expect(
+        find.textContaining('Only the microphone records'),
+        findsOneWidget,
+      );
+    });
 
-      await choose(tester, 'Phone only');
-      expect(find.text('Record only phone audio?'), findsOneWidget);
-      expect(find.textContaining('Nothing from the room'), findsOneWidget);
+    testWidgets('phone only: records without the mic', (tester) async {
+      await pumpRecorder(tester);
+      expect(fakes.recorder.calls, ['start']);
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
+      await toggle(tester, 'Record microphone');
       expect(find.textContaining('WhatsApp, Zoom and Meet'), findsOneWidget);
+      expect(find.textContaining('“Start now”'), findsOneWidget);
       // Only a moment in, so nothing worth warning about is lost.
       expect(find.textContaining('will start over'), findsNothing);
-
-      await tester.tap(find.text('Turn on'));
-      await tester.pumpAndSettle();
+      await press(tester, 'Start');
       expect(fakes.recorder.calls, ['start', 'cancel']);
       expect(fakes.phoneAudio.startedWithMic, [false]);
       expect(find.byTooltip('Record from: Phone only'), findsOneWidget);
     });
 
-    testWidgets('phone + mic: records the phone with the mic', (tester) async {
+    testWidgets("can't turn both off", (tester) async {
       await pumpRecorder(tester);
-      await choose(tester, 'Phone + mic');
-      expect(find.text('Record phone audio too?'), findsOneWidget);
-      await tester.tap(find.text('Turn on'));
-      await tester.pumpAndSettle();
+      await openSheet(tester, 'Mic');
+      // Turning the mic off with phone audio off turns phone audio on.
+      await toggle(tester, 'Record microphone');
+      expect(isOn(tester, 'Record phone audio'), isTrue);
+      expect(isOn(tester, 'Record microphone'), isFalse);
+      // And the other way round.
+      await toggle(tester, 'Record phone audio');
+      expect(isOn(tester, 'Record microphone'), isTrue);
+      expect(isOn(tester, 'Record phone audio'), isFalse);
+    });
+
+    testWidgets('phone + mic: reduce room noise, on by default', (
+      tester,
+    ) async {
+      await pumpRecorder(tester);
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
+      expect(isOn(tester, 'Reduce room noise'), isTrue);
+      expect(find.text('Keeps the mic quiet until you speak.'), findsOneWidget);
+      await toggle(tester, 'Reduce room noise');
+      await press(tester, 'Start');
       expect(fakes.phoneAudio.startedWithMic, [true]);
+      expect(fakes.phoneAudio.startedWithGate, [false]);
+      expect(fakes.settings.saved.reduceRoomNoise, isFalse);
+    });
+
+    testWidgets('changing only room noise in phone + mic starts over', (
+      tester,
+    ) async {
+      fakes.settings.saved = fakes.settings.saved.copyWith(
+        recordSource: RecordSource.phoneAndMic,
+      );
+      await pumpRecorder(tester);
+      expect(fakes.phoneAudio.startedWithGate, [true]);
+      await openSheet(tester, 'Phone + mic');
+      await toggle(tester, 'Reduce room noise');
+      await press(tester, 'Start');
+      expect(fakes.phoneAudio.startedWithGate, [true, false]);
+    });
+
+    testWidgets('a long recording warns, inside the sheet, that it starts '
+        'over', (tester) async {
+      await pumpRecorder(tester);
+      fakes.clock.advance(const Duration(seconds: 6));
+      // The elapsed time is read on the recorder's next level.
+      fakes.recorder.emit(0.3);
+      await tester.pump();
+      await openSheet(tester, 'Mic');
+      expect(find.textContaining('will start over'), findsNothing);
+      await toggle(tester, 'Record phone audio');
+      expect(find.textContaining('will start over'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Apply'), findsOneWidget);
     });
 
     testWidgets('Mute mic shows only in Phone + mic', (tester) async {
       await pumpRecorder(tester);
       expect(find.text('Mute mic'), findsNothing);
-      await choose(tester, 'Phone + mic');
-      await tester.tap(find.text('Turn on'));
-      await tester.pumpAndSettle();
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
+      await press(tester, 'Start');
       await tester.tap(find.text('Mute mic'));
       await tester.pumpAndSettle();
       expect(find.text('Unmute mic'), findsOneWidget);
@@ -308,17 +456,19 @@ void main() {
       expect(find.textContaining('A call or meeting is on'), findsNothing);
     });
 
-    testWidgets("the source notes don't suggest speakerphone", (tester) async {
+    testWidgets("the notes don't suggest speakerphone", (tester) async {
       await pumpRecorder(tester);
-      await choose(tester, 'Phone + mic');
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
       expect(find.textContaining('on speaker'), findsNothing);
       expect(find.textContaining('share the file to Convora'), findsOneWidget);
     });
 
-    testWidgets('cancel leaves the recording alone', (tester) async {
+    testWidgets('closing the sheet leaves the recording alone', (tester) async {
       await pumpRecorder(tester);
-      await choose(tester, 'Phone only');
-      await tester.tap(find.text('Cancel'));
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
+      await tester.tapAt(const Offset(20, 20));
       await tester.pumpAndSettle();
       expect(fakes.recorder.calls, ['start']);
       expect(fakes.phoneAudio.calls, isEmpty);
@@ -330,10 +480,13 @@ void main() {
     ) async {
       fakes.phoneAudio.decline = true;
       await pumpRecorder(tester);
-      await choose(tester, 'Phone only');
-      await tester.tap(find.text('Turn on'));
+      await openSheet(tester, 'Mic');
+      await toggle(tester, 'Record phone audio');
+      await toggle(tester, 'Record microphone');
+      await tester.tap(find.widgetWithText(FilledButton, 'Start'));
       await tester.pump();
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Recording your mic only'), findsOneWidget);
       expect(fakes.recorder.calls, ['start', 'cancel', 'start']);
       // Let the toast go away.

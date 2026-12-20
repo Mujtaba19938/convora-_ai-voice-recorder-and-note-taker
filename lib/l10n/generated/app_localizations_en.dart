@@ -1934,21 +1934,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get licenses => 'Open-source licences';
 
   @override
-  String get phoneAudioTitle => 'Record phone audio too?';
-
-  @override
-  String get phoneAudioBody =>
-      'Convora will record what your phone plays, like videos, music, browser tabs and most apps, together with your mic. Android asks you to allow this each time, on its own “Start now” screen.';
-
-  @override
   String get phoneAudioRestart =>
       'Recording will start over. What has been recorded so far will be discarded.';
-
-  @override
-  String get phoneAudioOffTitle => 'Record only your mic?';
-
-  @override
-  String get phoneAudioTurnOn => 'Turn on';
 
   @override
   String get phoneAudioDeclined => 'Recording your mic only';
@@ -1965,27 +1952,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceMic => 'Mic';
 
   @override
-  String get sourceMicHint => 'Your voice and the room';
-
-  @override
   String get sourcePhoneAndMic => 'Phone + mic';
-
-  @override
-  String get sourcePhoneAndMicHint => 'What the phone plays, plus your voice';
 
   @override
   String get sourcePhone => 'Phone only';
 
   @override
-  String get sourcePhoneHint =>
-      'Only what the phone plays, like a screen recording';
+  String get startAction => 'Start';
 
   @override
-  String get phoneOnlyTitle => 'Record only phone audio?';
+  String get applyAction => 'Apply';
 
   @override
-  String get phoneOnlyBody =>
-      'Convora will record only what your phone plays, like videos, music, browser tabs and most apps, whether it comes out of the speaker or your headphones. Nothing from the room is recorded. Android asks you to allow this each time, on its own “Start now” screen.';
+  String get recordPhoneAudio => 'Record phone audio';
+
+  @override
+  String get recordPhoneAudioHint =>
+      'Videos, music and most apps. Taken straight from the phone, so no room noise.';
+
+  @override
+  String get recordMicrophone => 'Record microphone';
+
+  @override
+  String get recordMicrophoneHint => 'Your voice and the room around you.';
+
+  @override
+  String get reduceRoomNoise => 'Reduce room noise';
+
+  @override
+  String get reduceRoomNoiseHint => 'Keeps the mic quiet until you speak.';
+
+  @override
+  String get phoneAudioAllowNote =>
+      'Android asks you to allow this each time, on its own “Start now” screen.';
+
+  @override
+  String get micOnlyNote =>
+      'Only the microphone records. Turn on phone audio to record videos and apps without the room.';
 
   @override
   String get checkForUpdates => 'Check for updates';
@@ -2042,10 +2045,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAudioCallsNote =>
-      'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.';
-
-  @override
-  String get phoneOnlyCallsNote =>
       'Calls and meeting apps such as WhatsApp, Zoom and Meet can’t be recorded by other apps on Android. To keep a meeting, use its own recording and share the file to Convora.';
 
   @override

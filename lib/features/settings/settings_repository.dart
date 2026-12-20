@@ -142,6 +142,8 @@ class AppSettings {
     this.lastSaveFolder,
     this.playbackSpeed = 1,
     this.recordSource = RecordSource.mic,
+    this.reduceRoomNoise = true,
+    this.recordSourceChosen = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -209,6 +211,8 @@ class AppSettings {
         ((json['phoneAudio'] as bool?) ?? false
             ? RecordSource.phoneAndMic
             : RecordSource.mic),
+    reduceRoomNoise: (json['reduceRoomNoise'] as bool?) ?? true,
+    recordSourceChosen: (json['recordSourceChosen'] as bool?) ?? false,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -284,6 +288,14 @@ class AppSettings {
   /// What the recorder captures; the phone options need Android 10+.
   final RecordSource recordSource;
 
+  /// Whether Phone + mic keeps the mic silent between words, so steady
+  /// room noise stays out.
+  final bool reduceRoomNoise;
+
+  /// Whether the "Record from" sheet has been shown, so it opens by itself
+  /// only the first time.
+  final bool recordSourceChosen;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -313,6 +325,8 @@ class AppSettings {
     bool clearLastSaveFolder = false,
     double? playbackSpeed,
     RecordSource? recordSource,
+    bool? reduceRoomNoise,
+    bool? recordSourceChosen,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -341,6 +355,8 @@ class AppSettings {
         : lastSaveFolder ?? this.lastSaveFolder,
     playbackSpeed: playbackSpeed ?? this.playbackSpeed,
     recordSource: recordSource ?? this.recordSource,
+    reduceRoomNoise: reduceRoomNoise ?? this.reduceRoomNoise,
+    recordSourceChosen: recordSourceChosen ?? this.recordSourceChosen,
   );
 
   Map<String, Object?> toJson() => {
@@ -369,6 +385,8 @@ class AppSettings {
     'lastSaveFolder': ?lastSaveFolder,
     'playbackSpeed': playbackSpeed,
     'recordSource': recordSource.name,
+    'reduceRoomNoise': reduceRoomNoise,
+    'recordSourceChosen': recordSourceChosen,
   };
 }
 
@@ -411,6 +429,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'playbackSpeed': prefs.getDouble('${_prefix}playbackSpeed'),
       'recordSource': prefs.getString('${_prefix}recordSource'),
       'phoneAudio': prefs.getBool('${_prefix}phoneAudio'),
+      'reduceRoomNoise': prefs.getBool('${_prefix}reduceRoomNoise'),
+      'recordSourceChosen': prefs.getBool('${_prefix}recordSourceChosen'),
     });
   }
 
@@ -466,6 +486,11 @@ class SharedPrefsSettingsStore implements SettingsStore {
     }
     await prefs.setDouble('${_prefix}playbackSpeed', settings.playbackSpeed);
     await prefs.setString('${_prefix}recordSource', settings.recordSource.name);
+    await prefs.setBool('${_prefix}reduceRoomNoise', settings.reduceRoomNoise);
+    await prefs.setBool(
+      '${_prefix}recordSourceChosen',
+      settings.recordSourceChosen,
+    );
   }
 }
 
@@ -520,6 +545,12 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setRecordSource(RecordSource source) =>
       _set(state.copyWith(recordSource: source));
+
+  void setReduceRoomNoise({required bool enabled}) =>
+      _set(state.copyWith(reduceRoomNoise: enabled));
+
+  void markRecordSourceChosen() =>
+      _set(state.copyWith(recordSourceChosen: true));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));
