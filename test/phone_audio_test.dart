@@ -494,4 +494,75 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+
+  group('Settings "Record from" row', () {
+    Future<void> pumpSettings(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 3200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(overrides: fakes.overrides, child: const ConvoraApp()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.pumpAndSettle();
+    }
+
+    Finder row() => find.widgetWithText(ListTile, 'Record from');
+
+    testWidgets('is hidden where phone audio is not supported', (tester) async {
+      fakes.phoneAudio.supported = false;
+      await pumpSettings(tester);
+      expect(row(), findsNothing);
+    });
+
+    testWidgets('shows the current choice and saves a new one', (tester) async {
+      await pumpSettings(tester);
+      expect(row(), findsOneWidget);
+      expect(
+        find.descendant(of: row(), matching: find.text('Mic')),
+        findsOneWidget,
+      );
+
+      await tester.tap(row());
+      await tester.pumpAndSettle();
+      // Settings saves for the next recording; it doesn't start one.
+      expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+      expect(find.text('Start'), findsNothing);
+
+      await tester.tap(
+        find.ancestor(
+          of: find.text('Record phone audio'),
+          matching: find.byWidgetPredicate((w) => w is SwitchListTile),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = fakes.settings.saved;
+      expect(saved.recordSource, RecordSource.phoneAndMic);
+      expect(saved.reduceRoomNoise, isTrue);
+      expect(saved.recordSourceChosen, isTrue);
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.text('Phone + mic · Reduce room noise'),
+        ),
+        findsOneWidget,
+      );
+      // Nothing was recorded.
+      expect(fakes.phoneAudio.startedWithGate, isEmpty);
+    });
+
+    testWidgets('closing the sheet changes nothing', (tester) async {
+      await pumpSettings(tester);
+      await tester.tap(row());
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(fakes.settings.saved.recordSource, RecordSource.mic);
+      expect(fakes.settings.saved.recordSourceChosen, isFalse);
+    });
+  });
 }

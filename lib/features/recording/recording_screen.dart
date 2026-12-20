@@ -584,11 +584,7 @@ class _SourceChip extends StatelessWidget {
   final VoidCallback onPressed;
 
   static String label(BuildContext context, RecordSource source) =>
-      switch (source) {
-        RecordSource.mic => context.l10n.sourceMic,
-        RecordSource.phoneAndMic => context.l10n.sourcePhoneAndMic,
-        RecordSource.phone => context.l10n.sourcePhone,
-      };
+      recordSourceLabel(context.l10n, source);
 
   static IconData icon(RecordSource source) => switch (source) {
     RecordSource.mic => Icons.mic_rounded,

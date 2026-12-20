@@ -3,6 +3,14 @@ import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The short name of [source], as on the recorder's chip and in Settings.
+String recordSourceLabel(AppLocalizations l, RecordSource source) =>
+    switch (source) {
+      RecordSource.mic => l.sourceMic,
+      RecordSource.phoneAndMic => l.sourcePhoneAndMic,
+      RecordSource.phone => l.sourcePhone,
+    };
+
 /// What the "Record from" sheet settled on.
 typedef RecordSourceChoice = ({RecordSource source, bool reduceNoise});
 
@@ -10,13 +18,15 @@ typedef RecordSourceChoice = ({RecordSource source, bool reduceNoise});
 /// switch for the phone's sound, one for the microphone. Null if dismissed.
 ///
 /// [restarts] says a recording is under way, so a change starts it over;
-/// [firstTime] labels the button Start, before anything is recorded.
+/// [firstTime] labels the button Start, before anything is recorded;
+/// [inSettings] labels it Save, for the next recording.
 Future<RecordSourceChoice?> showRecordSourceSheet(
   BuildContext context, {
   required RecordSource source,
   required bool reduceNoise,
   bool restarts = false,
   bool firstTime = false,
+  bool inSettings = false,
 }) => showModalBottomSheet<RecordSourceChoice>(
   context: context,
   isScrollControlled: true,
@@ -26,6 +36,7 @@ Future<RecordSourceChoice?> showRecordSourceSheet(
     reduceNoise: reduceNoise,
     restarts: restarts,
     firstTime: firstTime,
+    inSettings: inSettings,
   ),
 );
 
@@ -38,6 +49,7 @@ class RecordSourceSheet extends StatefulWidget {
     required this.reduceNoise,
     this.restarts = false,
     this.firstTime = false,
+    this.inSettings = false,
     super.key,
   });
 
@@ -45,6 +57,7 @@ class RecordSourceSheet extends StatefulWidget {
   final bool reduceNoise;
   final bool restarts;
   final bool firstTime;
+  final bool inSettings;
 
   @override
   State<RecordSourceSheet> createState() => _RecordSourceSheetState();
@@ -159,7 +172,9 @@ class _RecordSourceSheetState extends State<RecordSourceSheet> {
                 textStyle: text.labelLarge,
               ),
               child: Text(
-                widget.firstTime || !widget.restarts
+                widget.inSettings
+                    ? l.save
+                    : widget.firstTime || !widget.restarts
                     ? l.startAction
                     : l.applyAction,
               ),

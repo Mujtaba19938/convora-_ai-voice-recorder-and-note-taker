@@ -14,6 +14,8 @@ import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/recording/phone_audio.dart';
+import 'package:convora/features/recording/record_source_sheet.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminder_check.dart';
@@ -208,6 +210,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     if (picked != null && mounted) {
       ref.read(settingsProvider.notifier).setTranscriptScript(picked);
     }
+  }
+
+  /// Opens the recorder's "Record from" sheet; the choice is used from
+  /// the next recording on.
+  Future<void> _pickRecordSource(AppSettings settings) async {
+    final choice = await showRecordSourceSheet(
+      context,
+      source: settings.recordSource,
+      reduceNoise: settings.reduceRoomNoise,
+      inSettings: true,
+    );
+    if (choice == null || !mounted) return;
+    ref.read(settingsProvider.notifier)
+      ..markRecordSourceChosen()
+      ..setReduceRoomNoise(enabled: choice.reduceNoise)
+      ..setRecordSource(choice.source);
   }
 
   /// Turns the app lock on only once the phone's lock has let the user
@@ -599,6 +617,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   ],
                 ),
               ),
+              if (ref.watch(phoneAudioSupportedProvider).value ?? false) ...[
+                const _Divider(),
+                ListTile(
+                  leading: const Icon(Icons.phone_android_rounded),
+                  title: Text(l.recordFrom),
+                  subtitle: Text(
+                    settings.recordSource == RecordSource.phoneAndMic &&
+                            settings.reduceRoomNoise
+                        ? '${recordSourceLabel(l, settings.recordSource)} · '
+                              '${l.reduceRoomNoise}'
+                        : recordSourceLabel(l, settings.recordSource),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => unawaited(_pickRecordSource(settings)),
+                ),
+              ],
               const _Divider(),
               _MicTile(status: mic),
               if (ref.read(backgroundPermissionsProvider).isNeeded) ...[
