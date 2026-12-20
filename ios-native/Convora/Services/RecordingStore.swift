@@ -27,6 +27,9 @@ final class AppSettings {
     var morningSummaryMinutes: Int { didSet { defaults.set(morningSummaryMinutes, forKey: "morningSummaryMinutes") } }
     /// Ask for Face ID or the passcode when Convora opens.
     var appLock: Bool { didSet { defaults.set(appLock, forKey: "appLock") } }
+    /// Record with iPhone's voice processing, which cuts background noise.
+    /// Off by default: it suits one voice up close, not a lecture hall.
+    var reduceRoomNoise: Bool { didSet { defaults.set(reduceRoomNoise, forKey: "reduceRoomNoise") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -42,6 +45,7 @@ final class AppSettings {
         morningSummary = defaults.bool(forKey: "morningSummary")
         morningSummaryMinutes = defaults.object(forKey: "morningSummaryMinutes") as? Int ?? 8 * 60
         appLock = defaults.bool(forKey: "appLock")
+        reduceRoomNoise = defaults.bool(forKey: "reduceRoomNoise")
     }
 
     static let summaryStyles = ["balanced", "brief", "detailed", "actionFocused"]

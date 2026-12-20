@@ -1241,3 +1241,27 @@ struct TranslateTests {
         #expect(!store.translating.contains(r.id))
     }
 }
+
+@MainActor
+struct RecordSourceTests {
+    @Test func reduceRoomNoiseIsOffByDefaultAndSaved() throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.reduceRoomNoise == false)
+        settings.reduceRoomNoise = true
+        #expect(AppSettings(defaults: defaults).reduceRoomNoise)
+    }
+
+    @Test func reduceRoomNoiseTurnsOnVoiceProcessing() {
+        #expect(Recorder.sessionMode(reduceNoise: true) == .voiceChat)
+        #expect(Recorder.sessionMode(reduceNoise: false) == .default)
+    }
+
+    @Test func settingsRowNamesTheChoice() {
+        let plain = RecordSourceSheet.summary(reduceNoise: false)
+        let reduced = RecordSourceSheet.summary(reduceNoise: true)
+        #expect(!plain.isEmpty)
+        #expect(reduced.hasPrefix(plain))
+        #expect(reduced != plain)
+    }
+}

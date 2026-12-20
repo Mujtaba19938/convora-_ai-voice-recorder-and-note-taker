@@ -111,7 +111,7 @@ struct RecorderView: View {
             denied = true
             return
         }
-        recorder.start(to: store.newAudioURL())
+        recorder.start(to: store.newAudioURL(), reduceNoise: settings.reduceRoomNoise)
     }
 
     private func save() {

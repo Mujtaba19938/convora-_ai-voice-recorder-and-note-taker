@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
     @State private var deleteError: String?
+    @State private var choosingSource = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -104,6 +105,18 @@ struct SettingsView: View {
                     }
                 }
 
+                Section(tr("sectionRecording")) {
+                    Button { choosingSource = true } label: {
+                        HStack {
+                            LabeledContent(tr("recordFrom"), value: RecordSourceSheet.summary(reduceNoise: settings.reduceRoomNoise))
+                            Image(systemName: "chevron.forward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .foregroundStyle(Brand.ink)
+                }
+
                 Section(tr("sectionSecurity")) {
                     Toggle(isOn: Binding(get: { settings.appLock }, set: { on in Task { await lock.setEnabled(on) } })) {
                         VStack(alignment: .leading) {
@@ -156,6 +169,10 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Brand.homeGradient.ignoresSafeArea())
             .navigationTitle(tr("tabSettings"))
+            .sheet(isPresented: $choosingSource) {
+                RecordSourceSheet(reduceNoise: settings.reduceRoomNoise) { settings.reduceRoomNoise = $0 }
+                    .presentationDetents([.medium, .large])
+            }
             .alert(tr("yourName"), isPresented: $editingName) {
                 TextField(tr("nameField"), text: $name)
                 Button(tr("cancel"), role: .cancel) {}
@@ -228,5 +245,69 @@ struct SettingsView: View {
 extension Bundle {
     var appVersion: String {
         infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    }
+}
+
+/// "Record from", as on Android. iPhone only lets an app record its
+/// microphone, so phone audio is shown off with the reason; the one real
+/// choice is iPhone's voice processing.
+struct RecordSourceSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var reduceNoise: Bool
+    let onSave: (Bool) -> Void
+
+    init(reduceNoise: Bool, onSave: @escaping (Bool) -> Void) {
+        _reduceNoise = State(initialValue: reduceNoise)
+        self.onSave = onSave
+    }
+
+    /// What the Settings row shows for the current choice.
+    static func summary(reduceNoise: Bool) -> String {
+        reduceNoise ? "\(tr("sourceMic")) · \(tr("reduceRoomNoise"))" : tr("sourceMic")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle(isOn: .constant(false)) {
+                        row("iphone", tr("recordPhoneAudio"), tr("iphonePhoneAudioNote"))
+                    }
+                    .disabled(true)
+                    Toggle(isOn: .constant(true)) {
+                        row("mic.fill", tr("recordMicrophone"), tr("recordMicrophoneHint"))
+                    }
+                    .disabled(true)
+                    Toggle(isOn: $reduceNoise) {
+                        row("waveform", tr("reduceRoomNoise"), tr("reduceRoomNoiseIphoneHint"))
+                    }
+                    .tint(Brand.brand)
+                }
+            }
+            .navigationTitle(tr("recordFrom"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("save")) {
+                        onSave(reduceNoise)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ icon: String, _ title: String, _ detail: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.footnote).foregroundStyle(Brand.inkMuted)
+            }
+        } icon: {
+            Image(systemName: icon).foregroundStyle(Brand.ink)
+        }
     }
 }

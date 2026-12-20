@@ -29,11 +29,21 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
         await AVAudioApplication.requestRecordPermission()
     }
 
-    func start(to url: URL) {
+    /// The session mode for a recording: voice chat turns on iPhone's
+    /// voice processing (noise suppression and echo cancelling).
+    nonisolated static func sessionMode(reduceNoise: Bool) -> AVAudioSession.Mode {
+        reduceNoise ? .voiceChat : .default
+    }
+
+    func start(to url: URL, reduceNoise: Bool = false) {
         errorMessage = nil
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
+            try session.setCategory(
+                .playAndRecord,
+                mode: Self.sessionMode(reduceNoise: reduceNoise),
+                options: [.defaultToSpeaker, .allowBluetoothHFP]
+            )
             try session.setActive(true)
             let settings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
