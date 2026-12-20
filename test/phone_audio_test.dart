@@ -58,6 +58,33 @@ void main() {
       expect(fakes.phoneAudio.calls, ['start', 'pause', 'resume', 'stop']);
     });
 
+    test('phone only: length and marks follow the file once silences are '
+        'left out', () async {
+      pick(RecordSource.phone);
+      await ctrl().start();
+      fakes.clock.advance(const Duration(seconds: 10));
+      ctrl().mark(); // 10 s, after the 7 s gap at the start
+      fakes.clock.advance(const Duration(seconds: 27));
+      fakes.phoneAudio.gaps = const [
+        (at: Duration.zero, length: Duration(seconds: 7)),
+        (at: Duration(seconds: 32), length: Duration(seconds: 5)),
+      ];
+      final done = await ctrl().stop();
+      expect(done.duration, const Duration(seconds: 25));
+      expect(done.marks, [const Duration(seconds: 3)]);
+    });
+
+    test('phone + mic keeps every second, so nothing moves', () async {
+      pick(RecordSource.phoneAndMic);
+      await ctrl().start();
+      fakes.clock.advance(const Duration(seconds: 12));
+      fakes.phoneAudio.gaps = const [
+        (at: Duration.zero, length: Duration(seconds: 7)),
+      ];
+      final done = await ctrl().stop();
+      expect(done.duration, const Duration(seconds: 12));
+    });
+
     test('phone only: the capture leaves the mic out', () async {
       pick(RecordSource.phone);
       await ctrl().start();
@@ -239,6 +266,31 @@ void main() {
       );
       expect(await recorder.stop(), '/data/rec.m4a');
       recorder.dispose();
+    });
+  });
+
+  group('fileTime', () {
+    const gaps = [
+      (at: Duration(seconds: 2), length: Duration(seconds: 3)),
+      (at: Duration(seconds: 10), length: Duration(seconds: 4)),
+    ];
+    Duration t(int s) => fileTime(Duration(seconds: s), gaps);
+
+    test('before, inside and after the gaps', () {
+      expect(t(1), const Duration(seconds: 1));
+      expect(t(2), const Duration(seconds: 2));
+      expect(t(4), const Duration(seconds: 2)); // inside: where the gap was
+      expect(t(5), const Duration(seconds: 2));
+      expect(t(8), const Duration(seconds: 5));
+      expect(t(12), const Duration(seconds: 7));
+      expect(t(20), const Duration(seconds: 13));
+    });
+
+    test('no gaps changes nothing', () {
+      expect(
+        fileTime(const Duration(seconds: 9), const []),
+        const Duration(seconds: 9),
+      );
     });
   });
 

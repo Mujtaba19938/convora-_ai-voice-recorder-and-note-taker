@@ -36,6 +36,26 @@ abstract interface class PhoneAudioRecorder implements RecorderService {
 
   /// Leaves the mic out of a Phone + mic recording, or back in.
   Future<void> setMicMuted({required bool muted});
+
+  /// The silences the last Phone only recording left out of its file, in
+  /// recording time (pauses excluded), oldest first. Empty for Phone + mic.
+  Future<List<SkippedGap>> skippedGaps();
+}
+
+/// A stretch of silence a Phone only recording left out of its file: it
+/// began `at` into the recording and lasted `length`.
+typedef SkippedGap = ({Duration at, Duration length});
+
+/// Where [t], a time in the recording as it happened, falls in the file
+/// once [gaps] are left out. A time inside a gap lands where the gap was.
+Duration fileTime(Duration t, List<SkippedGap> gaps) {
+  var cut = Duration.zero;
+  for (final g in gaps) {
+    if (g.at >= t) break;
+    final end = g.at + g.length;
+    cut += (end < t ? end : t) - g.at;
+  }
+  return t - cut;
 }
 
 /// The Android implementation, over the channel that
@@ -123,6 +143,18 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
   }
 
   @override
+  Future<List<SkippedGap>> skippedGaps() async {
+    final ms = await _channel.invokeListMethod<int>('gaps') ?? const [];
+    return [
+      for (var i = 0; i + 1 < ms.length; i += 2)
+        (
+          at: Duration(milliseconds: ms[i]),
+          length: Duration(milliseconds: ms[i + 1]),
+        ),
+    ];
+  }
+
+  @override
   Future<void> cancel() async {
     _poll?.cancel();
     await _channel.invokeMethod<void>('cancel');
@@ -206,6 +238,9 @@ class UnsupportedPhoneAudioRecorder implements PhoneAudioRecorder {
   Future<void> setMicMuted({required bool muted}) async {}
 
   @override
+  Future<List<SkippedGap>> skippedGaps() async => const [];
+
+  @override
   Stream<double> get levels => const Stream.empty();
 }
 
@@ -230,6 +265,12 @@ class FakePhoneAudioRecorder extends FakeRecorderService
 
   /// Whether [start] acts as if the user turned down Android's screen.
   bool decline;
+
+  /// What [skippedGaps] answers.
+  List<SkippedGap> gaps = const [];
+
+  @override
+  Future<List<SkippedGap>> skippedGaps() async => gaps;
 
   @override
   Future<bool> isSupported() async => supported;

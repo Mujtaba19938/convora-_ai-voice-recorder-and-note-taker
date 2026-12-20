@@ -17,6 +17,9 @@ CI generates the Android project with `flutter create`, so this adds:
   encodes AAC with MediaCodec + MediaMuxer;
 - NoiseGate.kt (from tool/android/), which keeps the mic silent between
   words in Phone + mic when "Reduce room noise" is on;
+- SilenceSkipper.kt (from tool/android/), which leaves long silences out
+  of Phone only recordings, so speech recognition doesn't make words up
+  in them; the "gaps" method tells the app what was left out;
 - a MainActivity patch that attaches the channel and forwards the consent
   result;
 - the service and FOREGROUND_SERVICE_MEDIA_PROJECTION in the manifest;
@@ -58,6 +61,10 @@ def write(path, text):
 gate_source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 'android', 'NoiseGate.kt')).read()
 write(os.path.join(kotlin_dir, 'NoiseGate.kt'), f'package {package}\n\n' + gate_source)
+skipper_source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   'android', 'SilenceSkipper.kt')).read()
+write(os.path.join(kotlin_dir, 'SilenceSkipper.kt'),
+      f'package {package}\n\n' + skipper_source)
 
 write(os.path.join(kotlin_dir, 'PhoneAudio.kt'), f'''package {package}
 
@@ -144,6 +151,9 @@ object PhoneAudioChannel {{
                         else result.error("stop_failed", error, null)
                     }}
                 }}
+                // What the last Phone only recording left out, in ms:
+                // [start, length, start, length, ...].
+                "gaps" -> result.success(PhoneAudioService.lastGapsMs.toList())
                 "cancel" -> PhoneAudioService.finish(keep = false) {{ _, _ ->
                     main.post {{ result.success(null) }}
                 }}
@@ -244,6 +254,9 @@ class PhoneAudioService : Service() {{
 
         private var instance: PhoneAudioService? = null
 
+        /** The silences the last recording left out, in ms (see "gaps"). */
+        @Volatile var lastGapsMs: LongArray = LongArray(0)
+
         /** Ends the recording; [done] gets the file's path or an error. */
         fun finish(keep: Boolean, done: (String?, String?) -> Unit) {{
             val c = capture
@@ -254,6 +267,7 @@ class PhoneAudioService : Service() {{
             capture = null
             Thread {{
                 val error = c.finish()
+                lastGapsMs = c.gapsMs()
                 val file = File(c.path)
                 if (!keep || error != null) file.delete()
                 Handler(Looper.getMainLooper()).post {{ instance?.shutDown() }}
@@ -404,6 +418,9 @@ class PhoneAudioCapture(
     @Volatile var level = 0f
     @Volatile var projectionStopped = false
 
+    /** Leaves long silences out of Phone only (see SilenceSkipper.kt). */
+    private val skipper: SilenceSkipper? = if (withMic) null else SilenceSkipper(rate)
+
     /** Keeps the mic silent between words (see NoiseGate.kt). */
     private val gate: NoiseGate? = if (reduceNoise) NoiseGate(rate) else null
 
@@ -503,10 +520,23 @@ class PhoneAudioCapture(
     private val micPcm = ShortArray(FRAMES)
     private val playPcm = ShortArray(FRAMES)
     private val mixed = ByteArray(FRAMES * 2)
+    private val silence = ByteArray(FRAMES * 2)
+
+    /** What [skipper] left out, in ms: [start, length, ...]. */
+    fun gapsMs(): LongArray {{
+        val gaps = skipper?.gaps() ?: return LongArray(0)
+        val out = LongArray(gaps.size * 2)
+        for ((i, g) in gaps.withIndex()) {{
+            out[2 * i] = g[0] * 1000 / rate
+            out[2 * i + 1] = g[1] * 1000 / rate
+        }}
+        return out
+    }}
 
     private fun loop() {{
         try {{
             if (mic != null) withMicLoop(mic) else phoneOnlyLoop()
+            skipper?.finish()
             endOfStream()
         }} catch (e: Exception) {{
             failure = e.toString()
@@ -525,8 +555,8 @@ class PhoneAudioCapture(
 
     /**
      * The clock sets the pace: when the phone plays nothing, playback
-     * capture may deliver nothing either, and the gap becomes silence so
-     * the file keeps real time.
+     * capture may deliver nothing either, and the gap reads as silence,
+     * which [skipper] then leaves out of the file beyond a second.
      */
     private fun phoneOnlyLoop() {{
         val started = System.nanoTime()
@@ -561,6 +591,16 @@ class PhoneAudioCapture(
         }}
         level = peak / 32768f
         if (paused) return
+        if (skipper != null) {{
+            val before = skipper.next(peak, n)
+            if (before == SilenceSkipper.SKIP) return
+            var left = before
+            while (left > 0) {{
+                val count = minOf(left, FRAMES)
+                feed(silence, count * 2)
+                left -= count
+            }}
+        }}
         feed(mixed, n * 2)
         drain(false)
     }}

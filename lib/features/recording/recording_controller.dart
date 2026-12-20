@@ -325,13 +325,25 @@ class RecordingController extends Notifier<RecordingState> {
       elapsed: _accumulated,
     );
     String? path;
+    var duration = _accumulated;
+    var marks = state.marks;
     try {
       _recorderOpen = false;
-      path = await _active.stop();
+      final recorder = _active;
+      path = await recorder.stop();
+      // Phone only leaves long silences out of the file: the length and
+      // the marks follow the file, so a mark still plays its moment.
+      if (path != null && recorder is PhoneAudioRecorder && !recorder.withMic) {
+        final gaps = await recorder.skippedGaps();
+        if (gaps.isNotEmpty) {
+          duration = fileTime(_accumulated, gaps);
+          marks = [for (final m in marks) fileTime(m, gaps)];
+        }
+      }
     } on Object catch (e) {
       if (ref.mounted) _fail(ref.read(l10nProvider).recErrSave('$e'));
     }
-    return (path: path, duration: _accumulated, marks: state.marks);
+    return (path: path, duration: duration, marks: marks);
   }
 
   /// Abandons the current recording and deletes its file.

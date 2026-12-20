@@ -5,7 +5,9 @@
 //        field "language" (ISO 639-1; omit to detect; a Hindi guess is
 //        redone as Urdu)
 //        -> { text, language, durationSec, segments: [{ start, end, text }] }
-//        (segments: Whisper's timed pieces in seconds, for tap-to-play)
+//        (segments: Whisper's timed pieces in seconds, for tap-to-play;
+//        "music" labels and runs of a repeated line, which Whisper makes up
+//        in silence, are dropped: see transcript_clean.ts)
 //   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
 //        useCases?, frames? } -> { title, overview, keyPoints, tasks: [{ text,
 //        due }], actionItems } (actionItems: the task texts, for apps before
@@ -71,6 +73,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { cleanTranscript } from "./transcript_clean.ts";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
 const MAX_BACKUP_AUDIO_BYTES = 50 * 1024 * 1024; // the bucket's file limit
@@ -1077,11 +1080,13 @@ async function transcribe(
   // length: it's counted (Groq was paid) but not handed over. A minute of
   // slack covers rounding in how phones measure length.
   if (seconds > limits.maxMinutes * 60 + 60) return planLimit("length", plan);
+  // Without the "music" and repeated lines Whisper makes up in silence.
+  const clean = cleanTranscript(result.text ?? "", timedSegments(result.segments));
   return json({
-    text: (result.text ?? "").trim(),
+    text: clean.text,
     language: result.language ?? null,
     durationSec: result.duration ?? null,
-    segments: timedSegments(result.segments),
+    segments: clean.segments,
   });
 }
 
