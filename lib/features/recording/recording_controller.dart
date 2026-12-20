@@ -175,7 +175,9 @@ class RecordingController extends Notifier<RecordingState> {
         final phone = ref.read(phoneAudioRecorderProvider);
         if (await phone.isSupported()) {
           try {
-            phone.withMic = settings.recordSource == RecordSource.phoneAndMic;
+            phone
+              ..withMic = settings.recordSource == RecordSource.phoneAndMic
+              ..reduceNoise = settings.reduceRoomNoise;
             await phone.start(quality: settings.audioQuality);
             _active = phone;
             source = settings.recordSource;
@@ -240,8 +242,13 @@ class RecordingController extends Notifier<RecordingState> {
 
   /// Picks what to record. A recording under way starts over, as different
   /// sources can't be joined into one file mid-way.
-  Future<void> setSource(RecordSource source) async {
+  ///
+  /// [force] starts over even when [source] is the same, for a change of
+  /// "Reduce room noise" in Phone + mic.
+  Future<void> setSource(RecordSource source, {bool force = false}) async {
+    final same = ref.read(settingsProvider).recordSource == source;
     ref.read(settingsProvider.notifier).setRecordSource(source);
+    if (same && !force) return;
     if (!state.isActive && state.status != RecordingStatus.error) return;
     discard();
     await start();

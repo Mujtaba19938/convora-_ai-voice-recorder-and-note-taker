@@ -130,6 +130,7 @@ jobs:
           grep -q 'PhoneAudioService' "$manifest"
           grep -q 'FOREGROUND_SERVICE_MEDIA_PROJECTION' "$manifest"
           grep -rq 'PhoneAudioChannel.attach' android/app/src/main/kotlin
+          grep -q 'class NoiseGate' android/app/src/main/kotlin/com/convora/convora/NoiseGate.kt
 
       # Videos shared in or picked from Files: their sound, re-encoded small
       # for the transcriber, and stills for the AI (MediaCodec, no libraries).

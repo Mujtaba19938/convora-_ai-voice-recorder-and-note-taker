@@ -30,6 +30,10 @@ abstract interface class PhoneAudioRecorder implements RecorderService {
   /// what the phone plays.
   abstract bool withMic;
 
+  /// Whether the next Phone + mic [start] keeps the mic silent between
+  /// words (a noise gate), so steady room noise stays out.
+  abstract bool reduceNoise;
+
   /// Leaves the mic out of a Phone + mic recording, or back in.
   Future<void> setMicMuted({required bool muted});
 }
@@ -49,6 +53,9 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
 
   @override
   bool withMic = true;
+
+  @override
+  bool reduceNoise = true;
 
   @override
   Future<bool> isSupported() async {
@@ -88,6 +95,7 @@ class ChannelPhoneAudioRecorder implements PhoneAudioRecorder {
         'bitRate': quality.bitRate,
         'sampleRate': quality.sampleRate,
         'mic': withMic,
+        'gate': withMic && reduceNoise,
       });
     } on PlatformException catch (e) {
       if (e.code == 'declined') throw const PhoneAudioDeclined();
@@ -159,6 +167,9 @@ class UnsupportedPhoneAudioRecorder implements PhoneAudioRecorder {
   bool withMic = true;
 
   @override
+  bool reduceNoise = true;
+
+  @override
   Future<bool> isSupported() async => false;
 
   @override
@@ -208,8 +219,14 @@ class FakePhoneAudioRecorder extends FakeRecorderService
   @override
   bool withMic = true;
 
+  @override
+  bool reduceNoise = true;
+
   /// [withMic] at each [start], oldest first.
   final startedWithMic = <bool>[];
+
+  /// [reduceNoise] at each [start], oldest first.
+  final startedWithGate = <bool>[];
 
   /// Whether [start] acts as if the user turned down Android's screen.
   bool decline;
@@ -227,6 +244,7 @@ class FakePhoneAudioRecorder extends FakeRecorderService
       throw const PhoneAudioDeclined();
     }
     startedWithMic.add(withMic);
+    startedWithGate.add(reduceNoise);
     await super.start(device: device, quality: quality);
   }
 

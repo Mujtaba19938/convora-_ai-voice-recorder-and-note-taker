@@ -1931,21 +1931,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get licenses => 'تراخيص المصادر المفتوحة';
 
   @override
-  String get phoneAudioTitle => 'تسجيل صوت الهاتف أيضًا؟';
-
-  @override
-  String get phoneAudioBody =>
-      'سيسجّل Convora ما يشغّله هاتفك، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، مع الميكروفون. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
-
-  @override
   String get phoneAudioRestart =>
       'سيبدأ التسجيل من جديد. وسيتم تجاهل ما سُجّل حتى الآن.';
-
-  @override
-  String get phoneAudioOffTitle => 'تسجيل الميكروفون فقط؟';
-
-  @override
-  String get phoneAudioTurnOn => 'تشغيل';
 
   @override
   String get phoneAudioDeclined => 'يُسجَّل الميكروفون فقط';
@@ -1962,26 +1949,43 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourceMic => 'الميكروفون';
 
   @override
-  String get sourceMicHint => 'صوتك وأصوات المكان';
-
-  @override
   String get sourcePhoneAndMic => 'الهاتف + الميكروفون';
-
-  @override
-  String get sourcePhoneAndMicHint => 'ما يشغّله الهاتف، مع صوتك';
 
   @override
   String get sourcePhone => 'الهاتف فقط';
 
   @override
-  String get sourcePhoneHint => 'ما يشغّله الهاتف فقط، كتسجيل الشاشة';
+  String get startAction => 'ابدأ';
 
   @override
-  String get phoneOnlyTitle => 'تسجيل صوت الهاتف فقط؟';
+  String get applyAction => 'تطبيق';
 
   @override
-  String get phoneOnlyBody =>
-      'سيسجّل Convora ما يشغّله هاتفك فقط، مثل الفيديو والموسيقى وعلامات تبويب المتصفح ومعظم التطبيقات، سواء خرج من مكبّر الصوت أو من سماعاتك. لا يُسجَّل أي صوت من المكان. يطلب Android إذنك في كل مرة عبر شاشة “البدء الآن” الخاصة به.';
+  String get recordPhoneAudio => 'تسجيل صوت الهاتف';
+
+  @override
+  String get recordPhoneAudioHint =>
+      'الفيديو والموسيقى ومعظم التطبيقات. يُؤخذ الصوت من الهاتف مباشرة، فلا تدخل ضوضاء الغرفة.';
+
+  @override
+  String get recordMicrophone => 'تسجيل الميكروفون';
+
+  @override
+  String get recordMicrophoneHint => 'صوتك والغرفة من حولك.';
+
+  @override
+  String get reduceRoomNoise => 'تقليل ضوضاء الغرفة';
+
+  @override
+  String get reduceRoomNoiseHint => 'يبقى الميكروفون صامتًا حتى تتكلم.';
+
+  @override
+  String get phoneAudioAllowNote =>
+      'يطلب Android إذنك في كل مرة، على شاشته «البدء الآن».';
+
+  @override
+  String get micOnlyNote =>
+      'يسجّل الميكروفون فقط. شغّل صوت الهاتف لتسجيل الفيديو والتطبيقات دون صوت الغرفة.';
 
   @override
   String get checkForUpdates => 'التحقق من التحديثات';
@@ -2036,10 +2040,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get phoneAudioCallsNote =>
-      'لا يمكن للتطبيقات الأخرى على Android تسجيل المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet. لحفظ اجتماع، استخدم تسجيله الخاص وشارك الملف مع Convora.';
-
-  @override
-  String get phoneOnlyCallsNote =>
       'لا يمكن للتطبيقات الأخرى على Android تسجيل المكالمات وتطبيقات الاجتماعات مثل WhatsApp وZoom وMeet. لحفظ اجتماع، استخدم تسجيله الخاص وشارك الملف مع Convora.';
 
   @override
