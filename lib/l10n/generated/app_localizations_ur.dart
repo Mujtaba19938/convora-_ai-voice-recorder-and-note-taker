@@ -1953,6 +1953,14 @@ class AppLocalizationsUr extends AppLocalizations {
   String get reduceRoomNoiseHint => 'جب تک آپ بولیں نہیں، مائیک خاموش رہتا ہے۔';
 
   @override
+  String get iphonePhoneAudioNote =>
+      'iPhone ایپس کو دوسری ایپس کی آواز ریکارڈ کرنے نہیں دیتا، اس لیے Convora مائیک سے ریکارڈ کرتا ہے۔';
+
+  @override
+  String get reduceRoomNoiseIphoneHint =>
+      'پس منظر کا شور کم کرنے کے لیے iPhone کی آواز کی پروسیسنگ استعمال کرتا ہے۔ قریب سے ایک آواز کے لیے بہترین؛ لیکچر یا پورے کمرے کے لیے اسے بند کریں۔';
+
+  @override
   String get phoneAudioAllowNote =>
       'Android ہر بار اپنی “ابھی شروع کریں” اسکرین پر اجازت مانگتا ہے۔';
 
