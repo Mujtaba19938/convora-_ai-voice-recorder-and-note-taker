@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/pill_button.dart';
 import 'package:convora/features/auth/apple_button.dart';
 import 'package:convora/features/auth/auth_service.dart';
@@ -194,22 +195,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
               const SizedBox(height: Space.xl),
-              SegmentedButton<AuthMode>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  backgroundColor: tokens.surfaceCard.withValues(alpha: 0.7),
-                  selectedBackgroundColor: tokens.inkButton,
-                  selectedForegroundColor: tokens.onInkButton,
-                  foregroundColor: tokens.ink,
-                  side: BorderSide(color: tokens.cardBorder),
-                  minimumSize: const Size.fromHeight(kMinTap),
-                ),
-                segments: [
-                  ButtonSegment(value: AuthMode.signUp, label: Text(l.signUp)),
-                  ButtonSegment(value: AuthMode.logIn, label: Text(l.logIn)),
+              GlassSegments<AuthMode>(
+                choices: [
+                  GlassChoice(AuthMode.signUp, l.signUp),
+                  GlassChoice(AuthMode.logIn, l.logIn),
                 ],
-                selected: {_mode},
-                onSelectionChanged: _busy ? null : (s) => _setMode(s.first),
+                selected: _mode,
+                onSelected: _busy ? null : _setMode,
               ),
               const SizedBox(height: Space.lg),
               GlassSurface(

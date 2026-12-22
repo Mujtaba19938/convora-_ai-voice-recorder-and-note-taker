@@ -1,4 +1,5 @@
 import 'package:convora/app.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/record_source_sheet.dart';
 import 'package:convora/features/recording/recording_controller.dart';
@@ -321,12 +322,9 @@ void main() {
       }
     }
 
-    Future<void> settle(WidgetTester tester) =>
-        tester.pump(const Duration(milliseconds: 500));
-
     Finder switchFor(String title) => find.ancestor(
       of: find.text(title),
-      matching: find.byWidgetPredicate((w) => w is SwitchListTile),
+      matching: find.byWidgetPredicate((w) => w is GlassSwitchTile),
     );
 
     Future<void> openSheet(WidgetTester tester, String current) async {
@@ -345,7 +343,7 @@ void main() {
     }
 
     bool isOn(WidgetTester tester, String title) =>
-        tester.widget<SwitchListTile>(switchFor(title)).value;
+        tester.widget<GlassSwitchTile>(switchFor(title)).value;
 
     testWidgets("hidden where phone audio can't be recorded", (tester) async {
       fakes.phoneAudio.supported = false;
@@ -365,7 +363,10 @@ void main() {
       expect(fakes.phoneAudio.calls, isEmpty);
 
       await tester.tap(switchFor('Record phone audio'));
-      await settle(tester);
+      // The sheet slides open, then grows for the room-noise switch.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       await tester.tap(find.widgetWithText(FilledButton, 'Start'));
       await tester.pumpAndSettle();
       expect(fakes.phoneAudio.startedWithMic, [true]);
@@ -585,7 +586,7 @@ void main() {
       await tester.tap(
         find.ancestor(
           of: find.text('Record phone audio'),
-          matching: find.byWidgetPredicate((w) => w is SwitchListTile),
+          matching: find.byWidgetPredicate((w) => w is GlassSwitchTile),
         ),
       );
       await tester.pumpAndSettle();

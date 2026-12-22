@@ -1,4 +1,5 @@
 import 'package:convora/app.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/lock/app_lock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,7 +106,9 @@ void main() {
     }
 
     bool lockOn(WidgetTester tester) => tester
-        .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'App lock'))
+        .widget<GlassSwitchTile>(
+          find.widgetWithText(GlassSwitchTile, 'App lock'),
+        )
         .value;
 
     testWidgets('turning it on needs an unlock first', (tester) async {

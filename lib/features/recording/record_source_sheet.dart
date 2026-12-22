@@ -1,3 +1,4 @@
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
@@ -27,10 +28,8 @@ Future<RecordSourceChoice?> showRecordSourceSheet(
   bool restarts = false,
   bool firstTime = false,
   bool inSettings = false,
-}) => showModalBottomSheet<RecordSourceChoice>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
+}) => showAppSheet<RecordSourceChoice>(
+  context,
   builder: (_) => RecordSourceSheet(
     source: source,
     reduceNoise: reduceNoise,
@@ -204,12 +203,11 @@ class _Switch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    return SwitchListTile.adaptive(
+    return GlassSwitchTile(
       secondary: Icon(icon, color: tokens.ink),
       title: Text(title),
       subtitle: Text(subtitle),
       value: value,
-      activeThumbColor: tokens.brand,
       onChanged: onChanged,
     );
   }

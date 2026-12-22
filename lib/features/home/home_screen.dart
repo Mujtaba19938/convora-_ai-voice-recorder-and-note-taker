@@ -11,6 +11,7 @@ import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The "Record" tab: greeting, the big mic CTA and weekly activity.
@@ -193,41 +194,24 @@ class _RecordCta extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.sm),
-            Semantics(
-              button: true,
+            GlassButton.custom(
               label: context.l10n.startRecording,
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => context.push('/record'),
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: tokens.surfaceCard.withValues(alpha: 0.6),
-                    border: Border.all(color: tokens.surfaceCard),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.brand.withValues(alpha: 0.12),
-                        blurRadius: 30,
-                        spreadRadius: 6,
-                      ),
-                    ],
-                  ),
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tokens.brand,
-                    ),
-                    child: const Icon(
-                      Icons.mic_none_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
+              width: 96,
+              height: 96,
+              useOwnLayer: true,
+              quality: GlassQuality.premium,
+              onTap: () => context.push('/record'),
+              child: Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tokens.brand,
+                ),
+                child: const Icon(
+                  Icons.mic_none_rounded,
+                  color: Colors.white,
+                  size: 28,
                 ),
               ),
             ),

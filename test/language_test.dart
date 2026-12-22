@@ -5,6 +5,7 @@ import 'package:convora/app.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -91,7 +92,7 @@ void main() {
     }
 
     TextDirection direction(WidgetTester tester) =>
-        Directionality.of(tester.element(find.byType(Scaffold).first));
+        Directionality.of(tester.element(find.byType(AppShell).first));
 
     testWidgets('English by default, left to right', (tester) async {
       await pumpApp(tester);
@@ -138,6 +139,8 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Language you speak'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Language you speak'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('العربية'));

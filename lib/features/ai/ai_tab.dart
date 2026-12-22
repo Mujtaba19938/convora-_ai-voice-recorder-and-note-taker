@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_status_chip.dart';
 import 'package:convora/features/ai/chat_controller.dart';
@@ -85,23 +86,13 @@ class AiTab extends ConsumerWidget {
               Space.lg,
               Space.sm,
             ),
-            child: SegmentedButton<AiTabMode>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: AiTabMode.chat,
-                  label: Text(l.chat),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                ),
-                ButtonSegment(
-                  value: AiTabMode.summaries,
-                  label: Text(l.summaries),
-                  icon: const Icon(Icons.auto_awesome),
-                ),
+            child: GlassSegments<AiTabMode>(
+              choices: [
+                GlassChoice(AiTabMode.chat, l.chat),
+                GlassChoice(AiTabMode.summaries, l.summaries),
               ],
-              selected: {mode},
-              onSelectionChanged: (s) =>
-                  ref.read(aiTabModeProvider.notifier).select(s.first),
+              selected: mode,
+              onSelected: (v) => ref.read(aiTabModeProvider.notifier).select(v),
             ),
           ),
           Expanded(

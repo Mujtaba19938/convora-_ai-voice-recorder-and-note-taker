@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
@@ -29,10 +30,8 @@ String audioMimeType(String path) =>
 
 /// Lets the user pick what to export and how, then opens the share sheet.
 Future<void> showExportSheet(BuildContext context, Recording recording) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
+    showAppSheet<void>(
+      context,
       builder: (context) => _ExportSheet(recording: recording),
     );
 
@@ -137,52 +136,27 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
             if (canDoc) ...[
               if (_hasSummary && _hasTranscript) ...[
                 label(l.exportInclude),
-                SegmentedButton<ExportContent>(
-                  segments: [
-                    ButtonSegment(
-                      value: ExportContent.summary,
-                      label: Text(l.summary),
-                    ),
-                    ButtonSegment(
-                      value: ExportContent.transcript,
-                      label: Text(l.transcript),
-                    ),
-                    ButtonSegment(
-                      value: ExportContent.both,
-                      label: Text(l.exportBoth),
-                    ),
+                GlassSegments<ExportContent>(
+                  choices: [
+                    GlassChoice(ExportContent.summary, l.summary),
+                    GlassChoice(ExportContent.transcript, l.transcript),
+                    GlassChoice(ExportContent.both, l.exportBoth),
                   ],
-                  selected: {_content},
-                  showSelectedIcon: false,
-                  onSelectionChanged: _busy
+                  selected: _content,
+                  onSelected: _busy
                       ? null
-                      : (s) => setState(() => _content = s.first),
+                      : (v) => setState(() => _content = v),
                 ),
               ],
               label(l.exportFormat),
-              SegmentedButton<ExportFormat>(
-                segments: [
-                  ButtonSegment(
-                    value: ExportFormat.pdf,
-                    label: Text(l.formatPdf),
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                  ),
-                  ButtonSegment(
-                    value: ExportFormat.word,
-                    label: Text(l.formatWord),
-                    icon: const Icon(Icons.description_outlined),
-                  ),
-                  ButtonSegment(
-                    value: ExportFormat.text,
-                    label: Text(l.formatText),
-                    icon: const Icon(Icons.notes_rounded),
-                  ),
+              GlassSegments<ExportFormat>(
+                choices: [
+                  GlassChoice(ExportFormat.pdf, l.formatPdf),
+                  GlassChoice(ExportFormat.word, l.formatWord),
+                  GlassChoice(ExportFormat.text, l.formatText),
                 ],
-                selected: {_format},
-                showSelectedIcon: false,
-                onSelectionChanged: _busy
-                    ? null
-                    : (s) => setState(() => _format = s.first),
+                selected: _format,
+                onSelected: _busy ? null : (v) => setState(() => _format = v),
               ),
               const SizedBox(height: Space.lg),
               FilledButton.icon(
