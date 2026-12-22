@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
-import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,27 +58,16 @@ class _BackgroundPermissionPromptState
 
 /// Explains why, before Android's own prompts. True when the user agrees.
 Future<bool> showBackgroundPermissionDialog(BuildContext context) async {
-  final yes = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      final l = context.l10n;
-      final tokens = AppTokens.of(context);
-      return AlertDialog(
-        icon: Icon(Icons.lock_clock_outlined, color: tokens.brand),
-        title: Text(l.bgSheetTitle),
-        content: Text(l.bgSheetBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.notNow),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.bgAllow),
-          ),
-        ],
-      );
-    },
+  final l = context.l10n;
+  final yes = await showAppDialog<bool>(
+    context,
+    icon: Icons.lock_clock_outlined,
+    title: l.bgSheetTitle,
+    message: l.bgSheetBody,
+    choices: [
+      DialogChoice(l.notNow, false),
+      DialogChoice(l.bgAllow, true, primary: true),
+    ],
   );
   return yes ?? false;
 }

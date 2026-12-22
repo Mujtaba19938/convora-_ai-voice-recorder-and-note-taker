@@ -1,4 +1,5 @@
 import 'package:convora/app.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,7 +91,14 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.textContaining('Pick your Google account'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(GlassAlert),
+            matching: find.text('Delete account'),
+          )
+          .last,
+    );
     await tester.pumpAndSettle();
     expect(fakes.auth.calls, ['delete']);
     expect(find.text('Every Word Is\nCarefully Captured'), findsOneWidget);

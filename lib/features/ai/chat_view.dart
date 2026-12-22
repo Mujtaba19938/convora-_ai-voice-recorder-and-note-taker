@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
+import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_report.dart';
@@ -163,10 +164,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
   }
 
   Future<void> _pickScope(List<Recording> recordings) async {
-    final picked = await showModalBottomSheet<_Scope>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppTokens.of(context).surfaceCard,
+    final picked = await showAppSheet<_Scope>(
+      context,
       builder: (context) => _ScopeSheet(
         recordings: recordings,
         current: ref.read(chatProvider).scopeId,

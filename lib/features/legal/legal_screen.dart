@@ -327,10 +327,12 @@ class _RunsState extends State<_Runs> {
             TextSpan(
               text: run.text,
               style: TextStyle(
-                fontWeight: run.bold ? FontWeight.w600 : null,
+                // Links stand out by colour and weight, not an underline.
+                fontWeight: run.bold || run.href != null
+                    ? FontWeight.w600
+                    : null,
                 fontStyle: run.italic ? FontStyle.italic : null,
                 color: run.href != null ? tokens.brand : null,
-                decoration: run.href != null ? TextDecoration.underline : null,
               ),
               recognizer: switch (run.href) {
                 final href? =>

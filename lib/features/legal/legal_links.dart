@@ -79,9 +79,8 @@ class _LegalNoticeState extends ConsumerState<LegalNotice> {
     final text = Theme.of(context).textTheme;
     final base = text.bodySmall?.copyWith(color: tokens.inkMuted);
     final link = base?.copyWith(
-      color: tokens.ink,
+      color: tokens.brand,
       fontWeight: FontWeight.w600,
-      decoration: TextDecoration.underline,
     );
     // The sentence is translated whole; the two names are cut back in.
     const termsMark = '\u{E000}';
