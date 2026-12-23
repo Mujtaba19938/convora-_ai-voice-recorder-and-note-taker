@@ -127,6 +127,8 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
           .redo(widget.id, language: language);
     } on CloudSyncFailure {
       unawaited(toast.show(failed, kind: ToastKind.error));
+    } on AiNetworkFailure {
+      unawaited(toast.show(l.redoOffline, kind: ToastKind.error));
     }
   }
 
@@ -1373,6 +1375,7 @@ class _Progress extends ConsumerWidget {
       AiStatus.transcribing => (l.transcribingRecording, true),
       AiStatus.rewriting => (l.rewritingTranscript, true),
       AiStatus.summarizing => (l.writingSummary, true),
+      AiStatus.waiting => (l.waitingForInternet, false),
       AiStatus.failed => (aiErrorText(l, recording.aiError), false),
       AiStatus.none || AiStatus.done => (l.noAiResults, false),
     };
@@ -1385,12 +1388,16 @@ class _Progress extends ConsumerWidget {
           )
         else
           Icon(
-            recording.aiStatus == AiStatus.failed
-                ? Icons.error_outline_rounded
-                : Icons.auto_awesome,
-            color: recording.aiStatus == AiStatus.failed
-                ? tokens.recordDot
-                : tokens.brand,
+            switch (recording.aiStatus) {
+              AiStatus.failed => Icons.error_outline_rounded,
+              AiStatus.waiting => Icons.cloud_off_rounded,
+              _ => Icons.auto_awesome,
+            },
+            color: switch (recording.aiStatus) {
+              AiStatus.failed => tokens.recordDot,
+              AiStatus.waiting => tokens.inkMuted,
+              _ => tokens.brand,
+            },
             size: 32,
           ),
         const SizedBox(height: Space.md),
@@ -1400,11 +1407,11 @@ class _Progress extends ConsumerWidget {
           FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded),
-            label: Text(
-              recording.aiStatus == AiStatus.failed
-                  ? l.tryAgain
-                  : l.transcribeAndSummarize,
-            ),
+            label: Text(switch (recording.aiStatus) {
+              AiStatus.failed => l.tryAgain,
+              AiStatus.waiting => l.tryNow,
+              _ => l.transcribeAndSummarize,
+            }),
             style: FilledButton.styleFrom(
               backgroundColor: tokens.inkButton,
               foregroundColor: tokens.onInkButton,

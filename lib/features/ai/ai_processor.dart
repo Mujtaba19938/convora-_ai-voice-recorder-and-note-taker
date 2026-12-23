@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/ai/connection.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -19,6 +20,15 @@ class AiProcessor extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
 
+  /// How often each recording's request was lost although the service could
+  /// be reached. Past [maxDrops] it stops trying by itself, so a recording
+  /// that always times out doesn't go round forever.
+  final _drops = <String, int>{};
+  static const maxDrops = 3;
+
+  /// The language picked for a recording that is waiting for the internet.
+  final _languages = <String, SpokenLanguage>{};
+
   RecordingsRepository get _repo => ref.read(recordingsProvider.notifier);
 
   /// Transcribes and summarizes [id], skipping a transcript it already has.
@@ -34,6 +44,7 @@ class AiProcessor extends Notifier<Set<String>> {
       return;
     }
 
+    if (language != null) _languages[id] = language;
     state = {...state, id};
     final ai = ref.read(aiServiceProvider);
     try {
@@ -43,7 +54,8 @@ class AiProcessor extends Notifier<Set<String>> {
         final heard = await ai.transcribe(
           path,
           language:
-              (language ?? ref.read(settingsProvider).spokenLanguage).code,
+              (_languages[id] ?? ref.read(settingsProvider).spokenLanguage)
+                  .code,
           duration: recording.duration,
         );
         if (!ref.mounted) return;
@@ -99,6 +111,10 @@ class AiProcessor extends Notifier<Set<String>> {
           clearError: true,
         ),
       );
+      _drops.remove(id);
+      _languages.remove(id);
+    } on AiNetworkFailure catch (e) {
+      if (ref.mounted) await _waitOrFail(id, e);
     } on AiFailure catch (e) {
       if (ref.mounted) _fail(id, e.localized(ref.read(l10nProvider)));
     } on Object catch (e, st) {
@@ -116,11 +132,16 @@ class AiProcessor extends Notifier<Set<String>> {
   /// [language] is what was spoken in this one, instead of the setting.
   ///
   /// Throws [CloudSyncFailure] when the audio has to come back from the
-  /// backup and can't.
+  /// backup and can't, and [AiNetworkFailure] when there's no internet: what
+  /// is there already is kept then.
   Future<void> redo(String id, {SpokenLanguage? language}) async {
     if (state.contains(id)) return;
     await _repo.ensureAudio(id);
     if (!ref.mounted) return;
+    if (!await ref.read(connectionProvider).online()) {
+      throw const AiNetworkFailure();
+    }
+    if (!ref.mounted || state.contains(id)) return;
     _repo.update(id, (r) => r.copyWith(clearAi: true, aiStatus: AiStatus.none));
     await process(id, language: language);
   }
@@ -150,6 +171,24 @@ class AiProcessor extends Notifier<Set<String>> {
 
   void _set(String id, AiStatus status) =>
       _repo.update(id, (r) => r.copyWith(aiStatus: status, clearError: true));
+
+  /// The connection went: the recording waits for it, and `CatchUp` goes on
+  /// from there. When the service can be reached after all, it's only given
+  /// [maxDrops] tries.
+  Future<void> _waitOrFail(String id, AiNetworkFailure e) async {
+    final online = await ref.read(connectionProvider).online();
+    if (!ref.mounted) return;
+    if (online) {
+      final drops = (_drops[id] ?? 0) + 1;
+      if (drops >= maxDrops) {
+        _drops.remove(id);
+        _fail(id, e.localized(ref.read(l10nProvider)));
+        return;
+      }
+      _drops[id] = drops;
+    }
+    _set(id, AiStatus.waiting);
+  }
 
   void _fail(String id, String message) => _repo.update(
     id,

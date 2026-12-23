@@ -106,6 +106,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusFailed => 'فشلت المعالجة';
 
   @override
+  String get statusWaiting => 'بانتظار الإنترنت';
+
+  @override
+  String get waitingForInternet =>
+      'تسجيلك محفوظ على هذا الهاتف. سيُنسخ ويُلخَّص تلقائيًا عند عودة الاتصال بالإنترنت.';
+
+  @override
+  String get tryNow => 'جرّب الآن';
+
+  @override
+  String get redoOffline => 'لا يوجد اتصال بالإنترنت. لم يتغيّر النص.';
+
+  @override
   String get historyEmpty =>
       'لا توجد تسجيلات بعد.\nاضغط على الميكروفون في تبويب التسجيل للبدء.';
 

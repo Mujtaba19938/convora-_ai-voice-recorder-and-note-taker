@@ -1,6 +1,7 @@
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/ai/connection.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/billing/billing_service.dart';
@@ -85,6 +86,7 @@ class Fakes {
   final store = InMemoryRecordingsStore();
   final playback = FakePlaybackService();
   final ai = FakeAiService();
+  final connection = FakeConnection();
   final InMemorySettingsStore settings;
   final chat = InMemoryChatStore();
   final cloud = FakeCloudSync();
@@ -133,6 +135,7 @@ class Fakes {
     recordingsStoreProvider.overrideWithValue(store),
     playbackServiceProvider.overrideWithValue(playback),
     aiServiceProvider.overrideWithValue(ai),
+    connectionProvider.overrideWithValue(connection),
     attachmentFilesProvider.overrideWithValue(files),
     attachmentPickerProvider.overrideWithValue(picker),
     settingsStoreProvider.overrideWithValue(settings),

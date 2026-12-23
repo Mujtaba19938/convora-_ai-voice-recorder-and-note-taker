@@ -107,6 +107,19 @@ class AppLocalizationsUr extends AppLocalizations {
   String get statusFailed => 'اے آئی ناکام';
 
   @override
+  String get statusWaiting => 'انٹرنیٹ کا انتظار';
+
+  @override
+  String get waitingForInternet =>
+      'آپ کی ریکارڈنگ اس فون پر محفوظ ہے۔ انٹرنیٹ آتے ہی یہ خود بخود ٹرانسکرائب ہو جائے گی اور اس کا خلاصہ بن جائے گا۔';
+
+  @override
+  String get tryNow => 'ابھی کوشش کریں';
+
+  @override
+  String get redoOffline => 'انٹرنیٹ نہیں ہے۔ آپ کا ٹرانسکرپٹ ویسا ہی ہے۔';
+
+  @override
   String get historyEmpty =>
       'ابھی کوئی ریکارڈنگ نہیں۔\nشروع کرنے کے لیے ریکارڈ ٹیب پر مائیک دبائیں۔';
 

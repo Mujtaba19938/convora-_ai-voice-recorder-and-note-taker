@@ -277,6 +277,30 @@ abstract class AppLocalizations {
   /// **'AI failed'**
   String get statusFailed;
 
+  /// No description provided for @statusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for internet'**
+  String get statusWaiting;
+
+  /// No description provided for @waitingForInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recording is safe on this phone. It will be transcribed and summarized by itself when you\'re back online.'**
+  String get waitingForInternet;
+
+  /// No description provided for @tryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get tryNow;
+
+  /// No description provided for @redoOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Your transcript is unchanged.'**
+  String get redoOffline;
+
   /// No description provided for @historyEmpty.
   ///
   /// In en, this message translates to:

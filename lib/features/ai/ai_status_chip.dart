@@ -10,6 +10,7 @@ String aiStatusLabel(AppLocalizations l, Recording r) => switch (r.aiStatus) {
   AiStatus.transcribing => l.statusTranscribing,
   AiStatus.rewriting => l.statusRewriting,
   AiStatus.summarizing => l.statusSummarizing,
+  AiStatus.waiting => l.statusWaiting,
   AiStatus.done => l.statusDone,
   AiStatus.failed => l.statusFailed,
 };
@@ -26,7 +27,11 @@ class AiStatusChip extends StatelessWidget {
     final text = Theme.of(context).textTheme.labelSmall;
     final status = recording.aiStatus;
     if (status == AiStatus.none) return const SizedBox.shrink();
-    final color = status == AiStatus.failed ? tokens.recordDot : tokens.brand;
+    final color = switch (status) {
+      AiStatus.failed => tokens.recordDot,
+      AiStatus.waiting => tokens.inkMuted,
+      _ => tokens.brand,
+    };
     final icon = switch (status) {
       AiStatus.transcribing ||
       AiStatus.rewriting ||
@@ -37,8 +42,9 @@ class AiStatusChip extends StatelessWidget {
           valueColor: AlwaysStoppedAnimation(color),
         ),
       ),
-      AiStatus.done =>
-        Icon(Icons.auto_awesome, size: 12, color: color) as Widget,
+      AiStatus.waiting =>
+        Icon(Icons.cloud_off_rounded, size: 12, color: color) as Widget,
+      AiStatus.done => Icon(Icons.auto_awesome, size: 12, color: color),
       _ => Icon(Icons.error_outline_rounded, size: 12, color: color),
     };
     return Row(

@@ -117,8 +117,10 @@ class _SummariesView extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final all = ref.watch(recordingsProvider);
     final items = [
-      ...all.where((r) => r.isProcessing || r.aiStatus == AiStatus.failed),
-      ...all.where((r) => r.summary != null && !r.isProcessing),
+      ...all.where(
+        (r) => r.isProcessing || r.isWaiting || r.aiStatus == AiStatus.failed,
+      ),
+      ...all.where((r) => r.summary != null && !r.isProcessing && !r.isWaiting),
     ];
     if (items.isEmpty) {
       return Center(

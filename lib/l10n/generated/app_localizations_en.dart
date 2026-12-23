@@ -107,6 +107,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'AI failed';
 
   @override
+  String get statusWaiting => 'Waiting for internet';
+
+  @override
+  String get waitingForInternet =>
+      'Your recording is safe on this phone. It will be transcribed and summarized by itself when you\'re back online.';
+
+  @override
+  String get tryNow => 'Try now';
+
+  @override
+  String get redoOffline => 'You\'re offline. Your transcript is unchanged.';
+
+  @override
   String get historyEmpty =>
       'No recordings yet.\nTap the mic on Record to start.';
 
