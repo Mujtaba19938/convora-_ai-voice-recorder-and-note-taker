@@ -15,7 +15,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Compiling the offline speech engine takes some minutes of this.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -216,6 +217,13 @@ jobs:
           grep -rq 'UpdatesChannel.attach' android/app/src/main/kotlin
           flutter build apk --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY" --dart-define=SELF_UPDATE=true --dart-define=BUILD_NUMBER=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk convora.apk
+          # Offline mode's engine, and its code for old and new phones.
+          for lib in liboffline_speech libwhisper libggml libggml-base \
+              libggml-cpu-android_armv8.0_1 libggml-cpu-android_armv8.2_2 \
+              libggml-cpu-android_armv8.6_1 libggml-cpu-android_armv9.0_1; do
+            unzip -l convora.apk | grep -q "lib/arm64-v8a/$lib.so"
+            unzip -l convora.aab | grep -q "base/lib/arm64-v8a/$lib.so"
+          done
 
       - uses: actions/upload-artifact@v4
         with:

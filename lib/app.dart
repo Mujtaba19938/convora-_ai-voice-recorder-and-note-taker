@@ -15,6 +15,7 @@ import 'package:convora/features/legal/legal_screen.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
@@ -122,6 +123,7 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
         ref.read(reminderKeeperProvider.notifier)
           ..recheckExact()
           ..refresh();
+        unawaited(ref.read(offlineModeProvider.notifier).resume());
         // Recordings made without internet.
         unawaited(ref.read(catchUpProvider.notifier).run());
         // A plan bought, renewed or cancelled meanwhile.

@@ -16,6 +16,8 @@ import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/offline/offline_mode.dart';
+import 'package:convora/features/offline/offline_mode_section.dart';
 import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/record_source_sheet.dart';
 import 'package:convora/features/recording/recorder_service.dart';
@@ -342,6 +344,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
       knownPlanProvider.select((p) => p?.limits.backup),
     );
     final mic = ref.watch(micStatusProvider);
+    final offline = ref.watch(offlineModeProvider.select((o) => o.supported));
     final l = context.l10n;
 
     return SafeArea(
@@ -437,6 +440,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
             ],
           ),
+
+          if (offline) ...[
+            _SectionTitle(l.sectionOffline),
+            const _Card(children: [OfflineModeRows(divider: _Divider())]),
+          ],
 
           _SectionTitle(l.sectionReminders),
           _Card(

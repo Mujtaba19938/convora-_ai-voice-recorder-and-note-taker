@@ -7,6 +7,8 @@ import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/offline/offline_mode.dart';
+import 'package:convora/features/offline/phone_speech.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -207,7 +209,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 }
 
 /// One plan: its price, what it includes, and the button to get it.
-class PlanCard extends StatelessWidget {
+class PlanCard extends ConsumerWidget {
   const new({
     required this.plan,
     required this.yearly,
@@ -226,10 +228,11 @@ class PlanCard extends StatelessWidget {
   final VoidCallback? onBuy;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final text = Theme.of(context).textTheme;
     final tokens = AppTokens.of(context);
+    final hasOffline = ref.watch(phoneSpeechProvider).isSupported;
     final limits = PlanLimits.of(plan);
     final number = NumberFormat.decimalPattern(l.localeName);
     final price = offer?.price ?? _listPrices[(plan, yearly)];
@@ -276,6 +279,8 @@ class PlanCard extends StatelessWidget {
             l.featSummaries,
             l.featMessages(number.format(limits.messages)),
             l.featFiles(limits.files),
+            if (hasOffline && plan.isAtLeast(OfflineMode.minPlan))
+              l.featOffline,
             if (limits.backup == BackupLevel.text) l.featBackupText,
             if (limits.backup == BackupLevel.all) l.featBackupAll,
             if (limits.beta) l.featBeta,

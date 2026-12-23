@@ -1262,5 +1262,100 @@
   "openChat": "Open now",
   "@openChat": {
     "description": "Marks the chat that's open in the AI tab, in the chat history."
-  }
+  },
+  "statusOnPhone": "Transcribing on this phone · {percent}%",
+  "@statusOnPhone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "transcribingOnPhone": "Transcribing on this phone, without internet · {percent}%",
+  "@transcribingOnPhone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryWaiting": "Transcribed. The summary will be added by itself when you're back online.",
+  "sectionOffline": "Offline mode",
+  "offlineTitle": "Transcribe without internet",
+  "offlineBody": "One download of {size}. Then Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.",
+  "@offlineBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlinePlan": "Part of Pro and Ultra. Urdu and English recordings made without internet are transcribed on your phone.",
+  "offlinePlanUnknown": "Couldn't check your plan. Try again when you're online.",
+  "featOffline": "Transcribing without internet, on your phone",
+  "offlineReady": "Ready. Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.",
+  "offlineDownloading": "Downloading: {done} of {size}",
+  "@offlineDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineChecking": "Checking the download…",
+  "offlinePaused": "Download stopped at {done} of {size}",
+  "@offlinePaused": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineContinue": "Continue",
+  "offlineTooSmall": "This phone doesn't have enough memory for it. About 4 GB is needed.",
+  "offlineNoSpace": "Not enough free space. Free up about {size} and try again.",
+  "@offlineNoSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineMobileTitle": "Use mobile data?",
+  "offlineMobileBody": "You're not on Wi-Fi. The download is {size}.",
+  "@offlineMobileBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDownload": "Download",
+  "offlineDelete": "Delete the download",
+  "offlineDeleteBody": "Frees {size}. You can download it again any time.",
+  "@offlineDeleteBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLastRun": "Last time: {sound} of sound took {took}",
+  "@offlineLastRun": {
+    "placeholders": {
+      "sound": {
+        "type": "String"
+      },
+      "took": {
+        "type": "String"
+      }
+    }
+  },
+  "bgDownloadingOffline": "Downloading offline mode"
 }

@@ -22,6 +22,7 @@ import 'package:convora/features/library/search.dart';
 import 'package:convora/features/library/styled_notes.dart';
 import 'package:convora/features/library/urdu_text.dart';
 import 'package:convora/features/library/video_frames_strip.dart';
+import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
@@ -1371,10 +1372,21 @@ class _Progress extends ConsumerWidget {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final l = context.l10n;
+    final here = ref.watch(
+      offlineModeProvider.select((o) => o.working[recording.id]),
+    );
     final (String label, bool busy) = switch (recording.aiStatus) {
+      AiStatus.transcribing when here != null => (
+        l.transcribingOnPhone(here),
+        true,
+      ),
       AiStatus.transcribing => (l.transcribingRecording, true),
       AiStatus.rewriting => (l.rewritingTranscript, true),
       AiStatus.summarizing => (l.writingSummary, true),
+      AiStatus.waiting when recording.transcript != null => (
+        l.summaryWaiting,
+        false,
+      ),
       AiStatus.waiting => (l.waitingForInternet, false),
       AiStatus.failed => (aiErrorText(l, recording.aiError), false),
       AiStatus.none || AiStatus.done => (l.noAiResults, false),

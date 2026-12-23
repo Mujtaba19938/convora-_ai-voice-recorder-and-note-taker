@@ -3870,6 +3870,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open now'**
   String get openChat;
+
+  /// No description provided for @statusOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing on this phone · {percent}%'**
+  String statusOnPhone(int percent);
+
+  /// No description provided for @transcribingOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing on this phone, without internet · {percent}%'**
+  String transcribingOnPhone(int percent);
+
+  /// No description provided for @summaryWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribed. The summary will be added by itself when you\'re back online.'**
+  String get summaryWaiting;
+
+  /// No description provided for @sectionOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode'**
+  String get sectionOffline;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe without internet'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One download of {size}. Then Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.'**
+  String offlineBody(String size);
+
+  /// No description provided for @offlinePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of Pro and Ultra. Urdu and English recordings made without internet are transcribed on your phone.'**
+  String get offlinePlan;
+
+  /// No description provided for @offlinePlanUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your plan. Try again when you\'re online.'**
+  String get offlinePlanUnknown;
+
+  /// No description provided for @featOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing without internet, on your phone'**
+  String get featOffline;
+
+  /// No description provided for @offlineReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.'**
+  String get offlineReady;
+
+  /// No description provided for @offlineDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading: {done} of {size}'**
+  String offlineDownloading(String done, String size);
+
+  /// No description provided for @offlineChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get offlineChecking;
+
+  /// No description provided for @offlinePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download stopped at {done} of {size}'**
+  String offlinePaused(String done, String size);
+
+  /// No description provided for @offlineContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get offlineContinue;
+
+  /// No description provided for @offlineTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone doesn\'t have enough memory for it. About 4 GB is needed.'**
+  String get offlineTooSmall;
+
+  /// No description provided for @offlineNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space. Free up about {size} and try again.'**
+  String offlineNoSpace(String size);
+
+  /// No description provided for @offlineMobileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data?'**
+  String get offlineMobileTitle;
+
+  /// No description provided for @offlineMobileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not on Wi-Fi. The download is {size}.'**
+  String offlineMobileBody(String size);
+
+  /// No description provided for @offlineDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get offlineDownload;
+
+  /// No description provided for @offlineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the download'**
+  String get offlineDelete;
+
+  /// No description provided for @offlineDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Frees {size}. You can download it again any time.'**
+  String offlineDeleteBody(String size);
+
+  /// No description provided for @offlineLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time: {sound} of sound took {took}'**
+  String offlineLastRun(String sound, String took);
+
+  /// No description provided for @bgDownloadingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading offline mode'**
+  String get bgDownloadingOffline;
 }
 
 class _AppLocalizationsDelegate

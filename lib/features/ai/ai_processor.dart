@@ -7,6 +7,8 @@ import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/video_frames.dart';
+import 'package:convora/features/offline/offline_mode.dart';
+import 'package:convora/features/offline/phone_speech.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +30,31 @@ class AiProcessor extends Notifier<Set<String>> {
 
   /// The language picked for a recording that is waiting for the internet.
   final _languages = <String, SpokenLanguage>{};
+
+  /// Recordings this phone couldn't transcribe by itself: they wait for the
+  /// internet instead of being tried here over and over.
+  final _notHere = <String>{};
+
+  /// Whether `CatchUp` can transcribe [recording] on the phone meanwhile.
+  bool canTranscribeHere(Recording recording) =>
+      ref.read(offlineModeProvider).isReady &&
+      recording.transcript == null &&
+      recording.filePath != null &&
+      _offlineHears(_languageOf(recording.id)) &&
+      !_notHere.contains(recording.id);
+
+  SpokenLanguage _languageOf(String id) =>
+      _languages[id] ?? ref.read(settingsProvider).spokenLanguage;
+
+  /// Whether the phone's model knows [language]. It would write Arabic as
+  /// Urdu without noticing, so someone using the app in Arabic has to say
+  /// that it's Urdu or English.
+  bool _offlineHears(SpokenLanguage language) => switch (language) {
+    SpokenLanguage.urdu || SpokenLanguage.english => true,
+    SpokenLanguage.auto =>
+      ref.read(l10nProvider).localeName.split('_').first != 'ar',
+    _ => false,
+  };
 
   RecordingsRepository get _repo => ref.read(recordingsProvider.notifier);
 
@@ -51,19 +78,29 @@ class AiProcessor extends Notifier<Set<String>> {
       var transcript = recording.transcript ?? (path == null ? '' : null);
       if (transcript == null && path != null) {
         _set(id, AiStatus.transcribing);
-        final heard = await ai.transcribe(
-          path,
-          language:
-              (_languages[id] ?? ref.read(settingsProvider).spokenLanguage)
-                  .code,
-          duration: recording.duration,
-        );
+        final language = _languageOf(id);
+        final spoken = language.code;
+        final here = _offlineHears(language) && await _offline();
         if (!ref.mounted) return;
+        final heard = here
+            ? await _transcribeHere(id, path, spoken, recording.duration)
+            : await ai.transcribe(
+                path,
+                language: spoken,
+                duration: recording.duration,
+              );
+        if (!ref.mounted || heard == null) return;
         transcript = heard.text;
         _repo.update(
           id,
           (r) => r.copyWith(transcript: heard.text, segments: heard.segments),
         );
+        // The rest needs the internet.
+        if (here && heard.text.isNotEmpty && await _offline()) {
+          if (ref.mounted) _set(id, AiStatus.waiting);
+          return;
+        }
+        if (!ref.mounted) return;
       }
       transcript ??= '';
       if (transcript.trim().isEmpty && recording.frames.isEmpty) {
@@ -127,6 +164,42 @@ class AiProcessor extends Notifier<Set<String>> {
     }
   }
 
+  /// Whether there's no internet and this phone can transcribe without it.
+  Future<bool> _offline() async =>
+      ref.read(offlineModeProvider).isReady &&
+      !await ref.read(connectionProvider).online();
+
+  /// Transcribes [id] on the phone. When that can't be done it waits for the
+  /// internet, and this returns null.
+  Future<Transcription?> _transcribeHere(
+    String id,
+    String path,
+    String? language,
+    Duration duration,
+  ) async {
+    final offline = ref.read(offlineModeProvider.notifier);
+    // Deleted meanwhile: no point in going on.
+    final gone = ref.listen(recordingsProvider, (_, all) {
+      if (!all.any((r) => r.id == id)) offline.cancel(id);
+    });
+    try {
+      return await offline.transcribe(
+        id,
+        path,
+        duration: duration,
+        language: language,
+      );
+    } on SpeechException catch (e) {
+      debugPrint('Transcribing $id on the phone failed: $e');
+      if (!ref.mounted) return null;
+      if (e.error != SpeechError.cancelled) _notHere.add(id);
+      _set(id, AiStatus.waiting);
+      return null;
+    } finally {
+      gone.close();
+    }
+  }
+
   /// Drops the transcript and summary of [id] and makes them again, e.g.
   /// after changing the spoken language or how transcripts are written.
   /// [language] is what was spoken in this one, instead of the setting.
@@ -138,7 +211,13 @@ class AiProcessor extends Notifier<Set<String>> {
     if (state.contains(id)) return;
     await _repo.ensureAudio(id);
     if (!ref.mounted) return;
-    if (!await ref.read(connectionProvider).online()) {
+    // Without internet, only a transcript this phone can make again goes,
+    // never a summary.
+    final here =
+        ref.read(offlineModeProvider).isReady &&
+        _offlineHears(language ?? _languageOf(id)) &&
+        _repo.byId(id)?.summary == null;
+    if (!await ref.read(connectionProvider).online() && !here) {
       throw const AiNetworkFailure();
     }
     if (!ref.mounted || state.contains(id)) return;

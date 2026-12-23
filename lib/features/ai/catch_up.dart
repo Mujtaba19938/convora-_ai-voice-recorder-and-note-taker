@@ -4,13 +4,16 @@ import 'package:convora/features/ai/ai_processor.dart';
 import 'package:convora/features/ai/connection.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/offline/offline_mode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Finishes recordings that were waiting for the internet, by itself.
 ///
 /// While any are waiting it checks every [every] whether the AI service can
 /// be reached, and also right away when the app opens or comes back to the
-/// front. They're done one at a time, oldest first.
+/// front. They're done one at a time, oldest first. In offline mode the
+/// ones without a transcript don't wait: the phone transcribes them, and
+/// only their summary is left for later.
 class CatchUp extends Notifier<void> {
   static const every = Duration(seconds: 15);
 
@@ -25,7 +28,11 @@ class CatchUp extends Notifier<void> {
         recordingsProvider.select((all) => all.any((r) => r.isWaiting)),
         (_, waiting) => _watch(waiting: waiting),
         fireImmediately: true,
-      );
+      )
+      // Offline mode is ready to use now.
+      ..listen(offlineModeProvider.select((o) => o.isReady), (_, ready) {
+        if (ready) unawaited(run());
+      });
     unawaited(_onLoaded());
   }
 
@@ -57,12 +64,17 @@ class CatchUp extends Notifier<void> {
             .where((r) => r.isWaiting && !tried.contains(r.id))
             .toList();
         if (next.isEmpty) return;
-        if (!await ref.read(connectionProvider).online()) return;
+        final online = await ref.read(connectionProvider).online();
         if (!ref.mounted) return;
+        final processor = ref.read(aiProcessorProvider.notifier);
+        final can = online
+            ? next
+            : next.where(processor.canTranscribeHere).toList();
+        if (can.isEmpty) return;
         // Newest first in the library.
-        final id = next.last.id;
+        final id = can.last.id;
         tried.add(id);
-        await ref.read(aiProcessorProvider.notifier).process(id);
+        await processor.process(id);
       }
     } finally {
       _running = false;

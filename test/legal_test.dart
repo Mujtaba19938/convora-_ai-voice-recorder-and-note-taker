@@ -62,6 +62,7 @@ void main() {
         'Google Play',
         'RevenueCat',
         'Google Firebase',
+        'GitHub',
         'Supabase',
       ]);
 
