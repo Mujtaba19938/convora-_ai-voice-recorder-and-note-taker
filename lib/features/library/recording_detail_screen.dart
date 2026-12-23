@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:convora/core/audio/playback_service.dart';
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
@@ -104,11 +105,26 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
   void _retry() =>
       unawaited(ref.read(aiProcessorProvider.notifier).process(widget.id));
 
+  /// Transcribes again in the language picked for this recording: a wrong
+  /// guess is the usual reason to do it.
   Future<void> _redo() async {
     final toast = Toaster.of(context);
-    final failed = context.l10n.audioDownloadFailed;
+    final l = context.l10n;
+    final failed = l.audioDownloadFailed;
+    final current = ref.read(settingsProvider).spokenLanguage;
+    final language = await showChoiceSheet<SpokenLanguage>(
+      context,
+      title: l.whichLanguageSpoken,
+      choices: [
+        for (final s in SpokenLanguage.values)
+          SheetChoice(s.label(l), s, selected: s == current),
+      ],
+    );
+    if (language == null || !mounted) return;
     try {
-      await ref.read(aiProcessorProvider.notifier).redo(widget.id);
+      await ref
+          .read(aiProcessorProvider.notifier)
+          .redo(widget.id, language: language);
     } on CloudSyncFailure {
       unawaited(toast.show(failed, kind: ToastKind.error));
     }

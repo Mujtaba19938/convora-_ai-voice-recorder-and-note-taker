@@ -988,6 +988,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get transcribeAgain => 'إعادة النسخ';
 
   @override
+  String get whichLanguageSpoken => 'ما اللغة المستخدمة في التسجيل؟';
+
+  @override
   String get bgRecordingTitle => 'جارٍ التسجيل';
 
   @override
@@ -1359,6 +1362,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shareAudio => 'مشاركة الصوت';
+
+  @override
+  String get saveAudio => 'حفظ الصوت في الملفات';
+
+  @override
+  String get audioSaved => 'تم حفظ الصوت في ملفاتك.';
+
+  @override
+  String get audioSaveFailed => 'تعذّر حفظ الصوت. حاول مرة أخرى.';
 
   @override
   String get exportFailed => 'تعذّر إنشاء الملف. حاول مرة أخرى.';

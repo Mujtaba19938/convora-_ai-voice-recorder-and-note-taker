@@ -997,6 +997,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcribeAgain => 'Transcribe again';
 
   @override
+  String get whichLanguageSpoken => 'Which language was spoken?';
+
+  @override
   String get bgRecordingTitle => 'Recording';
 
   @override
@@ -1367,6 +1370,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareAudio => 'Share the audio';
+
+  @override
+  String get saveAudio => 'Save audio to Files';
+
+  @override
+  String get audioSaved => 'Audio saved to your files.';
+
+  @override
+  String get audioSaveFailed => 'Couldn\'t save the audio. Please try again.';
 
   @override
   String get exportFailed => 'Couldn\'t make the file. Please try again.';

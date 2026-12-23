@@ -23,7 +23,9 @@ class AiProcessor extends Notifier<Set<String>> {
 
   /// Transcribes and summarizes [id], skipping a transcript it already has.
   /// Never throws: failures end up on the recording.
-  Future<void> process(String id) async {
+  ///
+  /// [language] is what was spoken, when it's not the one in Settings.
+  Future<void> process(String id, {SpokenLanguage? language}) async {
     if (state.contains(id)) return;
     final recording = _repo.byId(id);
     final path = recording?.filePath;
@@ -40,7 +42,8 @@ class AiProcessor extends Notifier<Set<String>> {
         _set(id, AiStatus.transcribing);
         final heard = await ai.transcribe(
           path,
-          language: ref.read(settingsProvider).spokenLanguage.code,
+          language:
+              (language ?? ref.read(settingsProvider).spokenLanguage).code,
           duration: recording.duration,
         );
         if (!ref.mounted) return;
@@ -110,15 +113,16 @@ class AiProcessor extends Notifier<Set<String>> {
 
   /// Drops the transcript and summary of [id] and makes them again, e.g.
   /// after changing the spoken language or how transcripts are written.
+  /// [language] is what was spoken in this one, instead of the setting.
   ///
   /// Throws [CloudSyncFailure] when the audio has to come back from the
   /// backup and can't.
-  Future<void> redo(String id) async {
+  Future<void> redo(String id, {SpokenLanguage? language}) async {
     if (state.contains(id)) return;
     await _repo.ensureAudio(id);
     if (!ref.mounted) return;
     _repo.update(id, (r) => r.copyWith(clearAi: true, aiStatus: AiStatus.none));
-    await process(id);
+    await process(id, language: language);
   }
 
   /// Translates the transcript of [id] into English and keeps it with

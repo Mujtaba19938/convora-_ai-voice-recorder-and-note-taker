@@ -204,6 +204,52 @@ void main() {
       expect(fakes.share.shared.last.mimeType, 'audio/mp4');
     });
 
+    testWidgets('saves the audio to Files under its title', (tester) async {
+      fakes.store.saved = [rec()];
+      await openSheet(tester);
+
+      // Backing out of the save screen leaves the sheet open.
+      fakes.share.saves = false;
+      await tester.tap(find.text('Save audio to Files'));
+      await tester.pumpAndSettle();
+      expect(find.text('Export or share'), findsOneWidget);
+      expect(find.text('Audio saved to your files.'), findsNothing);
+
+      fakes.share.saves = true;
+      await tester.tap(find.text('Save audio to Files'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(fakes.share.saved.single, (
+        path: '/audio/r1.m4a',
+        name: 'Budget review.m4a',
+        mimeType: 'audio/mp4',
+      ));
+      expect(find.text('Audio saved to your files.'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(find.text('Export or share'), findsNothing);
+    });
+
+    testWidgets('transcribing again asks which language was spoken', (
+      tester,
+    ) async {
+      fakes.store.saved = [rec()];
+      await openSheet(tester);
+      await tester.tapAt(const Offset(195, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transcript'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transcribe again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Which language was spoken?'), findsOneWidget);
+      expect(fakes.ai.transcribeLanguages, isEmpty);
+
+      await tester.tap(find.text('اردو'));
+      await tester.pumpAndSettle();
+      expect(fakes.ai.transcribeLanguages, ['ur']);
+      // The setting itself is left alone.
+      expect(fakes.settings.saved.spokenLanguage.code, isNull);
+    });
+
     testWidgets('no content choice when there is only a transcript', (
       tester,
     ) async {

@@ -56,18 +56,21 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
   ExportFormat _format = ExportFormat.pdf;
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() work) async {
+  /// Runs [work] and closes the sheet, unless it answers false: then the
+  /// person backed out and may want another choice. [failed] is what to say
+  /// when it goes wrong.
+  Future<void> _run(Future<bool> Function() work, {String? failed}) async {
     final toast = Toaster.of(context);
     final l = context.l10n;
     setState(() => _busy = true);
     try {
-      await work();
-      if (mounted) Navigator.pop(context);
+      final done = await work();
+      if (done && mounted) Navigator.pop(context);
     } on CloudSyncFailure {
       unawaited(toast.show(l.audioDownloadFailed, kind: ToastKind.error));
     } on Exception catch (e) {
       debugPrint('Export failed: $e');
-      unawaited(toast.show(l.exportFailed, kind: ToastKind.error));
+      unawaited(toast.show(failed ?? l.exportFailed, kind: ToastKind.error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,6 +95,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
         exportFileName(doc.title, format),
         format.mimeType,
       );
+      return true;
     });
   }
 
@@ -104,7 +108,32 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
       if (path != null) {
         await share.shareFile(path, mimeType: audioMimeType(path));
       }
+      return true;
     });
+  }
+
+  /// Saves a copy of the audio where the person picks, named after the
+  /// recording.
+  Future<void> _saveAudio() async {
+    final repo = ref.read(recordingsProvider.notifier);
+    final share = ref.read(shareServiceProvider);
+    final toast = Toaster.of(context);
+    final l = context.l10n;
+    final r = widget.recording;
+    await _run(() async {
+      final path = await repo.ensureAudio(r.id);
+      if (path == null) {
+        unawaited(toast.show(l.audioSaveFailed, kind: ToastKind.error));
+        return false;
+      }
+      final saved = await share.saveFile(
+        path,
+        '${safeFileName(r.summary?.title ?? r.name)}.${path.split('.').last}',
+        audioMimeType(path),
+      );
+      if (saved) unawaited(toast.show(l.audioSaved));
+      return saved;
+    }, failed: l.audioSaveFailed);
   }
 
   @override
@@ -178,6 +207,14 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
             ],
             if (widget.recording.hasAudio) ...[
               const SizedBox(height: Space.sm),
+              TextButton.icon(
+                onPressed: _busy ? null : () => unawaited(_saveAudio()),
+                icon: const Icon(Icons.download_rounded),
+                label: Text(l.saveAudio),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(kMinTap),
+                ),
+              ),
               TextButton.icon(
                 onPressed: _busy ? null : () => unawaited(_shareAudio()),
                 icon: const Icon(Icons.audio_file_outlined),

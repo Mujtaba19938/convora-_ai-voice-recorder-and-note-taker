@@ -74,6 +74,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { cleanTranscript } from "./transcript_clean.ts";
+import { doubtfulEnglish, urduIsBetter } from "./language_check.ts";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // Groq's upload limit
 const MAX_BACKUP_AUDIO_BYTES = 50 * 1024 * 1024; // the bucket's file limit
@@ -1064,6 +1065,20 @@ async function transcribe(
     const urdu = await whisper(groqKey, audio, "ur").catch(() => null);
     if (urdu && !(urdu instanceof Response)) result = { ...urdu, language: "urdu" };
   }
+  // Quiet or far-away Urdu can be taken for English and come back as
+  // made-up English; when Whisper wasn't sure, the surer of the two is kept.
+  if (
+    !(result instanceof Response) && !language &&
+    doubtfulEnglish(result.language, result.segments)
+  ) {
+    const urdu = await whisper(groqKey, audio, "ur").catch(() => null);
+    if (
+      urdu && !(urdu instanceof Response) &&
+      urduIsBetter(result.segments, urdu.segments)
+    ) {
+      result = { ...urdu, language: "urdu" };
+    }
+  }
   if (result instanceof Response) {
     await refund();
     return result;
@@ -1090,7 +1105,13 @@ async function transcribe(
   });
 }
 
-type WhisperSegment = { start?: number; end?: number; text?: string };
+type WhisperSegment = {
+  start?: number;
+  end?: number;
+  text?: string;
+  avg_logprob?: number;
+  compression_ratio?: number;
+};
 type WhisperResult = {
   text?: string;
   language?: string;

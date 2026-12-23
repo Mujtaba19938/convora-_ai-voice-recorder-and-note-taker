@@ -193,6 +193,10 @@ class GlassSegments<T> extends StatelessWidget {
       useOwnLayer: true,
       enabled: onSelected != null,
       backgroundColor: tokens.ink.withValues(alpha: 0.07),
+      // The usual grey pill is too light for the green label in dark mode.
+      indicatorColor: Theme.of(context).brightness == Brightness.dark
+          ? tokens.brand.withValues(alpha: 0.2)
+          : null,
       selectedTextStyle: style?.copyWith(
         color: tokens.brand,
         fontWeight: FontWeight.w600,
