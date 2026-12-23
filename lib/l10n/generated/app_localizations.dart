@@ -1867,6 +1867,12 @@ abstract class AppLocalizations {
   /// **'Transcribe again'**
   String get transcribeAgain;
 
+  /// No description provided for @whichLanguageSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Which language was spoken?'**
+  String get whichLanguageSpoken;
+
   /// No description provided for @bgRecordingTitle.
   ///
   /// In en, this message translates to:
@@ -2508,6 +2514,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share the audio'**
   String get shareAudio;
+
+  /// No description provided for @saveAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Save audio to Files'**
+  String get saveAudio;
+
+  /// No description provided for @audioSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio saved to your files.'**
+  String get audioSaved;
+
+  /// No description provided for @audioSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the audio. Please try again.'**
+  String get audioSaveFailed;
 
   /// No description provided for @exportFailed.
   ///

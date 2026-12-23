@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/generated/app_localizations.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,13 +128,17 @@ bool isRtlText(String text) {
 }
 
 /// A name the file systems on both ends accept, from [name].
-String exportFileName(String name, ExportFormat format) {
+String exportFileName(String name, ExportFormat format) =>
+    '${safeFileName(name)}.${format.extension}';
+
+/// [name] without the characters file names can't have, cut to fit.
+String safeFileName(String name) {
   final safe = name
       .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final cut = safe.length > 60 ? safe.substring(0, 60).trim() : safe;
-  return '${cut.isEmpty ? 'Convora' : cut}.${format.extension}';
+  return cut.isEmpty ? 'Convora' : cut;
 }
 
 /// The document as plain text.
@@ -363,6 +368,10 @@ abstract interface class ShareService {
 
   /// Shares the file at [path].
   Future<void> shareFile(String path, {String? mimeType});
+
+  /// Asks where to save a copy of the file at [path], called [fileName].
+  /// False when the person backs out.
+  Future<bool> saveFile(String path, String fileName, String mimeType);
 }
 
 class SharePlusShareService implements ShareService {
@@ -389,6 +398,24 @@ class SharePlusShareService implements ShareService {
       ShareParams(files: [XFile(path, mimeType: mimeType)]),
     );
   }
+
+  @override
+  Future<bool> saveFile(String path, String fileName, String mimeType) async {
+    final file = XFile(path);
+    // In pieces where possible: an hour of audio is a lot to hold at once.
+    final saved = FilePicker.supportsSaveFileFromStream
+        ? await FilePicker.saveFileFromStream(
+            fileName: fileName,
+            data: file.openRead(),
+            mimeType: mimeType,
+          )
+        : await FilePicker.saveFile(
+            fileName: fileName,
+            bytes: await file.readAsBytes(),
+            mimeType: mimeType,
+          );
+    return saved != null;
+  }
 }
 
 /// Test double that records what was shared.
@@ -405,6 +432,17 @@ class FakeShareService implements ShareService {
   @override
   Future<void> shareFile(String path, {String? mimeType}) async =>
       shared.add((name: path, bytes: null, mimeType: mimeType));
+
+  final saved = <({String path, String name, String mimeType})>[];
+
+  /// What [saveFile] answers: false is backing out of the save screen.
+  bool saves = true;
+
+  @override
+  Future<bool> saveFile(String path, String fileName, String mimeType) async {
+    if (saves) saved.add((path: path, name: fileName, mimeType: mimeType));
+    return saves;
+  }
 }
 
 final shareServiceProvider = Provider<ShareService>(

@@ -984,6 +984,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get transcribeAgain => 'دوبارہ ٹرانسکرائب کریں';
 
   @override
+  String get whichLanguageSpoken => 'کون سی زبان بولی گئی تھی؟';
+
+  @override
   String get bgRecordingTitle => 'ریکارڈنگ جاری ہے';
 
   @override
@@ -1353,6 +1356,15 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get shareAudio => 'آڈیو شیئر کریں';
+
+  @override
+  String get saveAudio => 'آڈیو فائلز میں محفوظ کریں';
+
+  @override
+  String get audioSaved => 'آڈیو آپ کی فائلز میں محفوظ ہو گئی۔';
+
+  @override
+  String get audioSaveFailed => 'آڈیو محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
 
   @override
   String get exportFailed => 'فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔';
