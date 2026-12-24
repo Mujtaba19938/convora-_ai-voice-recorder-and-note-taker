@@ -193,7 +193,7 @@ void main() {
       expect(fakes.ai.transcribeLanguages, [null]);
     });
 
-    test('HttpAiService sends the language form field', () async {
+    test('HttpAiService sends the language and purpose form fields', () async {
       final dir = await Directory.systemTemp.createTemp('convora');
       addTearDown(() => dir.delete(recursive: true));
       final audio = File('${dir.path}/a.m4a')..writeAsBytesSync([1, 2, 3]);
@@ -215,9 +215,13 @@ void main() {
         'سلام',
       );
       await service.transcribe(audio.path);
+      await service.transcribe(audio.path, question: true);
 
       expect(bodies[0], contains('name="language"\r\n\r\nur\r\n'));
       expect(bodies[1], isNot(contains('name="language"')));
+      // Only a question spoken in the chat says so: it's counted differently.
+      expect(bodies[1], isNot(contains('name="purpose"')));
+      expect(bodies[2], contains('name="purpose"\r\n\r\nchat\r\n'));
     });
   });
 }

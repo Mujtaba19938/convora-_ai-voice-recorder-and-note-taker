@@ -21,11 +21,13 @@ import 'package:http/http.dart' as http;
 abstract interface class AiService {
   /// Transcribes the audio at [audioPath]. [language] is an ISO 639-1 code
   /// for the spoken language, or null to detect it. [duration] lets the
-  /// server check the plan's limits before it starts.
+  /// server check the plan's limits before it starts. A [question] spoken in
+  /// the chat doesn't use up a transcription.
   Future<Transcription> transcribe(
     String audioPath, {
     String? language,
     Duration? duration,
+    bool question = false,
   });
 
   /// Summarizes [transcript]. [recordedAt] lets the AI turn "Friday" or
@@ -147,6 +149,7 @@ class HttpAiService implements AiService {
     String audioPath, {
     String? language,
     Duration? duration,
+    bool question = false,
   }) async {
     final bytes = await _readAudio(audioPath);
     final request = http.MultipartRequest('POST', _route('transcribe'))
@@ -154,6 +157,7 @@ class HttpAiService implements AiService {
       ..fields.addAll({
         'language': ?language,
         if (duration != null) 'durationSec': '${duration.inSeconds}',
+        if (question) 'purpose': 'chat',
       })
       ..files.add(
         http.MultipartFile.fromBytes(
@@ -388,6 +392,7 @@ class UnconfiguredAiService implements AiService {
     String audioPath, {
     String? language,
     Duration? duration,
+    bool question = false,
   }) => Future.error(const AiNotConfigured());
 
   @override
@@ -463,15 +468,20 @@ class FakeAiService implements AiService {
   /// The length each transcribe call was given.
   final transcribeDurations = <Duration?>[];
 
+  /// Whether each transcribe call was for a question spoken in the chat.
+  final transcribeQuestions = <bool>[];
+
   @override
   Future<Transcription> transcribe(
     String audioPath, {
     String? language,
     Duration? duration,
+    bool question = false,
   }) async {
     calls.add('transcribe:$audioPath');
     transcribeLanguages.add(language);
     transcribeDurations.add(duration);
+    transcribeQuestions.add(question);
     await gate?.future;
     final error = transcribeError;
     if (error != null) {

@@ -387,6 +387,7 @@ void main() {
           'What did we decide?',
         );
         expect(fakes.ai.transcribeDurations.single!.inSeconds, 2);
+        expect(fakes.ai.transcribeQuestions, [true]);
         expect(phase(tester), VoicePhase.idle);
         expect(glowing(tester), isFalse);
 

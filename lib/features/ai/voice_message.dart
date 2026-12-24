@@ -202,6 +202,7 @@ class VoiceMessage extends Notifier<VoiceState> {
             path,
             language: ref.read(settingsProvider).spokenLanguage.code,
             duration: _length,
+            question: true,
           );
       text = heard.text.trim();
     } on Object catch (e) {
