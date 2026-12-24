@@ -7,7 +7,10 @@ as the Android app, so cloud backups move between the two.
 ## Build and run
 
 Open `Convora.xcodeproj` in Xcode 26 or later, pick an iPhone simulator, and
-press Run. No package installs: the project uses only Apple's frameworks.
+press Run. The first time, Xcode downloads the one package the app uses,
+VoiceGlowKit from https://github.com/Jakubantalik/Libraries.dev (MIT): the
+glow on the recorder. It's pinned to a commit we've read; read the changes
+before moving it.
 
 From Terminal:
 

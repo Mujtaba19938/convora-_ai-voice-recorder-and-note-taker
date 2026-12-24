@@ -123,6 +123,12 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
         level = max(0, min(1, (power + 50) / 50))
     }
 
+    /// How strongly the recorder's glow shows a `level`: back from decibels
+    /// to plain loudness, times the gain the glow was tuned with.
+    nonisolated static func glowLevel(_ level: Double) -> Double {
+        level <= 0 ? 0 : min(1, pow(10, (level * 50 - 50) / 20) * 15.5)
+    }
+
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
         let text = error?.localizedDescription ?? ""
         Task { @MainActor in

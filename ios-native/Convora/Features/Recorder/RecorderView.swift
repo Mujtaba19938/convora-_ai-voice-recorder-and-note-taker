@@ -1,4 +1,5 @@
 import SwiftUI
+import VoiceGlowKit
 
 /// The recorder, full screen: time, a live level, and Pause / Mark / Stop.
 struct RecorderView: View {
@@ -75,7 +76,7 @@ struct RecorderView: View {
             }
             .padding(24)
             .frame(maxWidth: .infinity)
-            .background(Brand.recordingGradient.ignoresSafeArea())
+            .background { glow }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("cancel"), systemImage: "xmark") {
@@ -103,6 +104,24 @@ struct RecorderView: View {
                 levels.append(level)
             }
         }
+    }
+
+    /// The background, with a glow that rises with the voice.
+    ///
+    /// It follows the recorder's own level. The package's `VoiceMeter` would
+    /// open the microphone a second time and change the audio session under
+    /// the recording.
+    private var glow: some View {
+        VoiceGlow(
+            type: .mobile,
+            levelProvider: { Recorder.glowLevel(recorder.level) },
+            active: recorder.state == .recording,
+            theme: .dark,
+            cornerRadius: 55
+        ) {
+            Brand.recordingGradient
+        }
+        .ignoresSafeArea()
     }
 
     private func begin() async {
