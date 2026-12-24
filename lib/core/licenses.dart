@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Adds the bundled fonts' licences to the app's licence page, which lists
-/// the packages' licences on its own.
-void registerFontLicenses() {
+/// Adds the licences of the bundled fonts and of ported code to the app's
+/// licence page, which lists the packages' licences on its own.
+void registerLicenses() {
   LicenseRegistry.addLicense(() async* {
-    for (final (font, asset) in const [
+    for (final (name, asset) in const [
       ('Outfit', 'assets/fonts/OFL.txt'),
       ('Noto Naskh Arabic', 'assets/fonts/NotoNaskhArabic-OFL.txt'),
+      ('Voice (Libraries.dev)', 'assets/licenses/VoiceGlow.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
-        font,
+        name,
       ], await rootBundle.loadString(asset));
     }
   });

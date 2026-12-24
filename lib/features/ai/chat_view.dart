@@ -7,6 +7,7 @@ import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_report.dart';
+import 'package:convora/features/ai/answer_glow.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/attachment_widgets.dart';
@@ -39,8 +40,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
   /// chat turns to it once it's ready.
   String? _awaiting;
 
+  /// Runs from the end of an answer until the tab bar goes.
+  Timer? _hideNavBar;
+
   @override
   void dispose() {
+    _hideNavBar?.cancel();
     _input.dispose();
     super.dispose();
   }
@@ -157,6 +162,37 @@ class _ChatViewState extends ConsumerState<ChatView> {
     unawaited(toast.show(l.voiceNoteReady));
   }
 
+  /// Puts the tab bar away once an answer is complete and its glow has faded.
+  void _onChat(ChatState? was, ChatState now) {
+    if (now.streaming) {
+      _hideNavBar?.cancel();
+      return;
+    }
+    final answered =
+        (was?.streaming ?? false) &&
+        now.error == null &&
+        now.messages.isNotEmpty &&
+        !now.messages.last.isUser;
+    if (!answered) {
+      // A failed answer, or another chat.
+      if (now.error != null || now.messages.isEmpty) _showNavBar();
+      return;
+    }
+    // A screen reader's user couldn't tell where the tabs went.
+    if (MediaQuery.accessibleNavigationOf(context)) return;
+    _hideNavBar?.cancel();
+    _hideNavBar = Timer(AnswerGlow.fadeOut, () {
+      if (mounted && ref.read(selectedTabProvider) == AppTab.ai) {
+        ref.read(navBarHiddenProvider.notifier).hide();
+      }
+    });
+  }
+
+  void _showNavBar() {
+    _hideNavBar?.cancel();
+    ref.read(navBarHiddenProvider.notifier).show();
+  }
+
   void _removePending(Attachment a) {
     final id = _pendingFor;
     if (id != null) ref.read(recordingsProvider.notifier).detach(id, a.id);
@@ -178,7 +214,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(recordingsProvider, _onRecordings);
+    ref
+      ..listen(recordingsProvider, _onRecordings)
+      ..listen(chatProvider, _onChat);
     final chat = ref.watch(chatProvider);
     final all = ref.watch(recordingsProvider);
     final recordings = chatReadyRecordings(all);
@@ -191,15 +229,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
       if (r.id == chat.scopeId) scope = r;
     }
     final canAsk = recordings.isNotEmpty;
-    // Rides on the keyboard as it animates in; otherwise clears the nav pill.
-    final bottom = math.max(
-      MediaQuery.viewInsetsOf(context).bottom + Space.sm,
-      MediaQuery.paddingOf(context).bottom + navPillClearance,
-    );
+    final navHidden = ref.watch(navBarHiddenProvider);
     final count = chat.messages.length;
     final hasError = chat.error != null;
 
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (canAsk)
@@ -224,7 +258,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       ? () => unawaited(_addVoiceNotes())
                       : null,
                 )
-              : RepaintBoundary(
+              : _TouchDetector(
+                  onTouch: _showNavBar,
                   // Reversed, so the newest message stays in view while the
                   // keyboard opens and while an answer streams in.
                   child: ListView.builder(
@@ -264,8 +299,26 @@ class _ChatViewState extends ConsumerState<ChatView> {
               waiting: awaited.isWaiting,
             ),
           ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, bottom),
+        // Moves down into the tab bar's place when that is away.
+        TweenAnimationBuilder(
+          tween: Tween<double>(end: navHidden ? Space.md : navPillClearance),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : navBarMotion,
+          curve: Curves.easeInOutCubic,
+          builder: (context, clearance, child) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.xs,
+              Space.lg,
+              // Rides on the keyboard as it animates in.
+              math.max(
+                MediaQuery.viewInsetsOf(context).bottom + Space.sm,
+                MediaQuery.paddingOf(context).bottom + clearance,
+              ),
+            ),
+            child: child,
+          ),
           child: _InputBar(
             controller: _input,
             enabled: canAsk,
@@ -278,6 +331,22 @@ class _ChatViewState extends ConsumerState<ChatView> {
             onRemove: _removePending,
           ),
         ),
+      ],
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Behind everything, and above the keyboard.
+        Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: AnswerGlow(
+            active: chat.streaming,
+            progress: chat.streaming ? chat.messages.last.text.length : 0,
+          ),
+        ),
+        column,
       ],
     );
   }
@@ -735,6 +804,22 @@ class _ErrorRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Calls [onTouch] when the conversation is tapped or scrolled by hand.
+class _TouchDetector extends StatelessWidget {
+  const new({required this.onTouch, required this.child});
+
+  final VoidCallback onTouch;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: (_) => onTouch(),
+    onPointerSignal: (_) => onTouch(),
+    child: RepaintBoundary(child: child),
+  );
 }
 
 /// The pill at the bottom: add files, type, send.

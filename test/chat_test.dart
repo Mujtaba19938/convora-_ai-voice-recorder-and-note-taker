@@ -5,8 +5,11 @@ import 'package:convora/app.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
+import 'package:convora/features/ai/answer_glow.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/ai/chat_models.dart';
+import 'package:convora/features/ai/chat_view.dart';
+import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -303,6 +306,79 @@ void main() {
       expect(find.text('Key notes from my last recording'), findsOneWidget);
       expect(find.text('Key notes:\n• Beta ships Friday'), findsOneWidget);
       expect(find.byTooltip('Copy answer'), findsOneWidget);
+    });
+
+    group('the tab bar', () {
+      bool hidden(WidgetTester tester) =>
+          ProviderScope.containerOf(tester.element(find.byType(ChatView)))
+              .read(navBarHiddenProvider);
+
+      double inputBottom(WidgetTester tester) =>
+          tester.getRect(find.byType(TextField)).bottom;
+
+      Future<void> ask(WidgetTester tester) async {
+        await tester.tap(find.text('Key notes from my last recording'));
+        await tester.pumpAndSettle();
+        // The glow goes first, then the bar.
+        await tester.pump(AnswerGlow.fadeOut);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('goes after an answer and comes back on a touch', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        final before = inputBottom(tester);
+        await ask(tester);
+        expect(hidden(tester), isTrue);
+        expect(find.semantics.byLabel('History'), findsNothing);
+        expect(inputBottom(tester), greaterThan(before + 50));
+
+        await tester.tap(find.text('Key notes:\n• Beta ships Friday'));
+        await tester.pumpAndSettle();
+        expect(hidden(tester), isFalse);
+        expect(find.semantics.byLabel('History'), findsOne);
+        expect(inputBottom(tester), before);
+      });
+
+      testWidgets('comes back with the back button, not leaving the app', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await ask(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(hidden(tester), isFalse);
+        expect(find.byType(ChatView), findsOneWidget);
+      });
+
+      testWidgets('comes back for the summaries', (tester) async {
+        await pumpApp(tester);
+        await ask(tester);
+        await tester.tap(find.text('Summaries'));
+        await tester.pumpAndSettle();
+        expect(find.semantics.byLabel('History'), findsOne);
+      });
+
+      testWidgets('stays after a failed answer', (tester) async {
+        fakes.ai
+          ..chatReply = []
+          ..chatError = const AiNetworkFailure();
+        await pumpApp(tester);
+        await ask(tester);
+        expect(hidden(tester), isFalse);
+      });
+
+      testWidgets('stays for a screen reader', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(accessibleNavigation: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await pumpApp(tester);
+        await ask(tester);
+        expect(hidden(tester), isFalse);
+      });
     });
 
     testWidgets('typing a question and sending it', (tester) async {
