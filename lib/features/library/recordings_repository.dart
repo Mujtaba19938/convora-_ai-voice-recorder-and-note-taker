@@ -167,6 +167,9 @@ class Recording {
       aiStatus == AiStatus.rewriting ||
       aiStatus == AiStatus.summarizing;
 
+  /// Whether it goes on by itself once there's internet.
+  bool get isWaiting => aiStatus == AiStatus.waiting;
+
   Recording copyWith({
     String? name,
     String? transcript,
@@ -688,7 +691,8 @@ class RecordingsRepository extends Notifier<List<Recording>> {
         try {
           final r = Recording.fromCloud(c);
           added.add(
-            r.isProcessing
+            // Another phone's unfinished work.
+            r.isProcessing || r.isWaiting
                 ? r.copyWith(aiStatus: AiStatus.failed, aiError: 'Interrupted.')
                 : r,
           );

@@ -3,6 +3,8 @@ import 'dart:ui' show Color;
 
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
+import 'package:convora/features/offline/offline_mode.dart';
+import 'package:convora/features/offline/speech_model.dart';
 import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -407,10 +409,11 @@ final FutureProvider<bool> backgroundAllowedProvider =
     );
 
 /// What the notification is for right now.
-enum BackgroundJob { none, recording, paused, processing }
+enum BackgroundJob { none, recording, paused, processing, downloading }
 
 /// The only owner of [BackgroundService]: shows the notification while a
-/// recording runs or any recording is being transcribed, and hides it after.
+/// recording runs, any recording is being transcribed or offline mode is
+/// downloading, and hides it after.
 class BackgroundKeeper extends Notifier<BackgroundJob> {
   /// How long the notification stays after the work ends, so processing
   /// that starts right after a recording keeps the same notification.
@@ -443,6 +446,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
     _service = ref.read(backgroundServiceProvider);
     ref
       ..listen(recordingsProvider, (_, _) => _refresh())
+      ..listen(offlineModeProvider, (_, _) => _refresh())
       ..onDispose(() {
         _stopTimer?.cancel();
         _retryTimer?.cancel();
@@ -472,6 +476,7 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
   void _refresh() {
     final l = ref.read(l10nProvider);
     final recording = _recording;
+    final offline = ref.read(offlineModeProvider);
     final busy = ref
         .read(recordingsProvider)
         .where((r) => r.isProcessing)
@@ -507,7 +512,21 @@ class BackgroundKeeper extends Notifier<BackgroundJob> {
       };
       notice = (
         title: busy.length == 1 ? step : l.bgWorkingMany(busy.length),
-        text: busy.length == 1 ? first.name : '${first.name} · $step',
+        text: [
+          first.name,
+          if (busy.length > 1) step,
+          if (offline.working[first.id] case final percent?) '$percent%',
+        ].join(' · '),
+        toggle: null,
+        markLabel: null,
+        stopLabel: null,
+      );
+    } else if (offline.downloading) {
+      job = BackgroundJob.downloading;
+      final size = ref.read(speechModelStoreProvider).size;
+      notice = (
+        title: l.bgDownloadingOffline,
+        text: '${offline.bytes * 100 ~/ size}%',
         toggle: null,
         markLabel: null,
         stopLabel: null,

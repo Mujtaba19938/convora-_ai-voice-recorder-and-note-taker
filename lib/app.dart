@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
+import 'package:convora/features/ai/catch_up.dart';
 import 'package:convora/features/auth/auth_screen.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/billing/billing_service.dart';
@@ -14,6 +15,7 @@ import 'package:convora/features/legal/legal_screen.dart';
 import 'package:convora/features/library/recording_detail_screen.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
 import 'package:convora/features/recording/recording_screen.dart';
@@ -121,6 +123,9 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
         ref.read(reminderKeeperProvider.notifier)
           ..recheckExact()
           ..refresh();
+        unawaited(ref.read(offlineModeProvider.notifier).resume());
+        // Recordings made without internet.
+        unawaited(ref.read(catchUpProvider.notifier).run());
         // A plan bought, renewed or cancelled meanwhile.
         if (ref.read(authProvider) != null) {
           unawaited(ref.read(planProvider.notifier).refresh());
@@ -129,6 +134,7 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
     );
     ref
       ..listenManual(authProvider, (_, _) => _refresh.value++)
+      ..listenManual(catchUpProvider, (_, _) {})
       // A plan that now includes backup starts it.
       ..listenManual(knownPlanProvider.select((p) => p?.limits.backup), (
         before,

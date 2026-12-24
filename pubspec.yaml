@@ -1,7 +1,7 @@
 name: convora
 description: "Convora — AI-powered voice recorder and note taker."
 publish_to: 'none'
-version: 1.9.1+1
+version: 1.11.0+1
 
 environment:
   sdk: ^3.14.0
@@ -9,6 +9,7 @@ environment:
 dependencies:
   archive: ^4.7.1
   audioplayers: ^6.8.1
+  crypto: ^3.0.8
   cupertino_ui: ^1.1.8
   file_picker: ^13.6.1
   firebase_auth: ^7.1.0
@@ -30,6 +31,8 @@ dependencies:
   liquid_glass_widgets: ^1.32.1
   local_auth: ^3.0.2
   material_ui: ^1.13.0
+  offline_speech:
+    path: packages/offline_speech
   path_provider: ^2.1.6
   pdf: ^3.13.1
   permission_handler: ^13.1.1
@@ -60,6 +63,7 @@ flutter:
     - assets/fonts/NotoNaskhArabic-Bold.ttf
     - assets/fonts/OFL.txt
     - assets/fonts/NotoNaskhArabic-OFL.txt
+    - assets/licenses/VoiceGlow.txt
     - legal/privacy.html
     - legal/terms.html
     - legal/delete-account.html

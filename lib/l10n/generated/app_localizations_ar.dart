@@ -106,6 +106,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusFailed => 'فشلت المعالجة';
 
   @override
+  String get statusWaiting => 'بانتظار الإنترنت';
+
+  @override
+  String get waitingForInternet =>
+      'تسجيلك محفوظ على هذا الهاتف. سيُنسخ ويُلخَّص تلقائيًا عند عودة الاتصال بالإنترنت.';
+
+  @override
+  String get tryNow => 'جرّب الآن';
+
+  @override
+  String get redoOffline => 'لا يوجد اتصال بالإنترنت. لم يتغيّر النص.';
+
+  @override
   String get historyEmpty =>
       'لا توجد تسجيلات بعد.\nاضغط على الميكروفون في تبويب التسجيل للبدء.';
 
@@ -2185,4 +2198,96 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get openChat => 'مفتوحة الآن';
+
+  @override
+  String statusOnPhone(int percent) {
+    return 'جارٍ التفريغ على هذا الهاتف · $percent%';
+  }
+
+  @override
+  String transcribingOnPhone(int percent) {
+    return 'جارٍ التفريغ على هذا الهاتف بدون إنترنت · $percent%';
+  }
+
+  @override
+  String get summaryWaiting =>
+      'تم التفريغ. سيُضاف الملخص تلقائيًا عند عودة الاتصال بالإنترنت.';
+
+  @override
+  String get sectionOffline => 'الوضع بدون إنترنت';
+
+  @override
+  String get offlineTitle => 'التفريغ بدون إنترنت';
+
+  @override
+  String offlineBody(String size) {
+    return 'تنزيل واحد بحجم $size. بعدها تُفرَّغ التسجيلات بالأردية والإنجليزية على هذا الهاتف عند عدم وجود إنترنت. الملخصات ومحادثة الذكاء الاصطناعي واللغات الأخرى، ومنها العربية، ما زالت تحتاج إلى الإنترنت.';
+  }
+
+  @override
+  String get offlinePlan =>
+      'متاح في Pro وUltra. تُفرَّغ التسجيلات بالأردية والإنجليزية التي تتم بدون إنترنت على هاتفك.';
+
+  @override
+  String get offlinePlanUnknown =>
+      'تعذّر التحقق من خطتك. حاول مجددًا عند الاتصال بالإنترنت.';
+
+  @override
+  String get featOffline => 'التفريغ بدون إنترنت على هاتفك';
+
+  @override
+  String get offlineReady =>
+      'جاهز. تُفرَّغ التسجيلات بالأردية والإنجليزية على هذا الهاتف عند عدم وجود إنترنت. الملخصات ومحادثة الذكاء الاصطناعي واللغات الأخرى، ومنها العربية، ما زالت تحتاج إلى الإنترنت.';
+
+  @override
+  String offlineDownloading(String done, String size) {
+    return 'جارٍ التنزيل: $done من $size';
+  }
+
+  @override
+  String get offlineChecking => 'جارٍ التحقق من التنزيل…';
+
+  @override
+  String offlinePaused(String done, String size) {
+    return 'توقف التنزيل عند $done من $size';
+  }
+
+  @override
+  String get offlineContinue => 'متابعة';
+
+  @override
+  String get offlineTooSmall =>
+      'ذاكرة هذا الهاتف لا تكفي. يلزم حوالي 4 غيغابايت.';
+
+  @override
+  String offlineNoSpace(String size) {
+    return 'لا توجد مساحة كافية. وفّر حوالي $size ثم حاول مرة أخرى.';
+  }
+
+  @override
+  String get offlineMobileTitle => 'استخدام بيانات الهاتف؟';
+
+  @override
+  String offlineMobileBody(String size) {
+    return 'أنت غير متصل بشبكة Wi-Fi. حجم التنزيل $size.';
+  }
+
+  @override
+  String get offlineDownload => 'تنزيل';
+
+  @override
+  String get offlineDelete => 'حذف التنزيل';
+
+  @override
+  String offlineDeleteBody(String size) {
+    return 'يوفّر $size. يمكنك تنزيله مرة أخرى في أي وقت.';
+  }
+
+  @override
+  String offlineLastRun(String sound, String took) {
+    return 'آخر مرة: استغرق تسجيل مدته $sound زمنًا قدره $took';
+  }
+
+  @override
+  String get bgDownloadingOffline => 'جارٍ تنزيل الوضع بدون إنترنت';
 }

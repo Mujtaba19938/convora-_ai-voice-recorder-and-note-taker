@@ -451,7 +451,9 @@ final requiredUpdateProvider = Provider<AppRelease?>((ref) {
 final updateGateBusyProvider = Provider<bool>(
   (ref) => switch (ref.watch(backgroundKeeperProvider)) {
     BackgroundJob.recording || BackgroundJob.paused => true,
-    BackgroundJob.none || BackgroundJob.processing => false,
+    BackgroundJob.none ||
+    BackgroundJob.processing ||
+    BackgroundJob.downloading => false,
   },
 );
 
