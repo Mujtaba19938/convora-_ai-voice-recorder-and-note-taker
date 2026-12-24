@@ -14,6 +14,9 @@ class AnswerGlow extends StatefulWidget {
   /// How much of the answer is here; each increase lifts the glow.
   final int progress;
 
+  /// How long the glow takes to go once the answer is complete.
+  static const fadeOut = Duration(milliseconds: 550);
+
   @override
   State<AnswerGlow> createState() => _AnswerGlowState();
 }

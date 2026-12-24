@@ -132,6 +132,9 @@ void main() {
       expect(asked.messages.last.text, 'What was on the slides?');
 
       // And it's in History as well.
+      // A touch brings back the tab bar, away since the answer.
+      await tester.tap(find.text('What was on the slides?'));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('History').first);
       await tester.pumpAndSettle();
       expect(find.text(video.displayTitle), findsWidgets);
