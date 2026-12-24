@@ -52,11 +52,14 @@
 <h3>Technical information</h3>
 <p>When the app talks to our server, the server and its hosting provider see standard request details, such as your IP address, the time and the type of request. We use these to keep the service secure and to apply fair-use limits (see section 6).</p>
 
+<h3>Crash reports</h3>
+<p>When the Android app fails, it sends a report to Firebase Crashlytics, a Google service, so we can fix the problem. A report has the kind of error and where in the app's code it happened, your phone's model and Android version, free memory and storage, the app version, the time, and a random ID for this installation. We don't attach your name, email address or account ID, and we don't put your recordings, transcripts, summaries, notes or chats in it. You can turn this off in <em>Settings &gt; Security &gt; Send crash reports</em>.</p>
+
 <h3>What stays on your phone</h3>
 <p>Your settings (language, theme, summary style, reminders, app lock) are stored only on your device. If you turn on the app lock, Convora uses your phone's own fingerprint, face or screen lock; your biometric data never leaves your phone and Convora never sees it. Reminders are scheduled on your phone.</p>
 
 <h3>What we don't collect</h3>
-<p>Convora has no advertising, no analytics or tracking tools, and no crash-reporting services. We don't collect your location, contacts, call logs or other apps' data. The microphone is used only while you are recording.</p>
+<p>Convora has no advertising and no analytics or tracking tools. We don't collect your location, contacts, call logs or other apps' data. The microphone is used only while you are recording.</p>
 
 <h2>2. How we use your information</h2>
 <ul>
@@ -66,6 +69,7 @@
   <li>To review reports about AI-made content and improve how Convora handles them.</li>
   <li>To sign you in and keep your account secure.</li>
   <li>To protect the service from abuse, including rate limits.</li>
+  <li>To find and fix crashes.</li>
   <li>To answer you when you contact us.</li>
 </ul>
 <p>We do not use your recordings or transcripts to train AI models, and we do not sell or share your personal information for advertising.</p>
@@ -80,6 +84,7 @@
   <tr><td>Google Play</td><td>Payments for paid plans</td><td>Your purchase and payment details, under your Google account (we don't receive card details)</td></tr>
   <tr><td>RevenueCat</td><td>Manages subscriptions and tells our server which plan you have</td><td>Your Convora user ID, purchase records (plan, price, dates, purchase reference) and basic device and app details</td></tr>
   <tr><td>Google Firebase</td><td>Sign-in</td><td>Email address, password (stored hashed by Google), Google profile if you use Google sign-in</td></tr>
+  <tr><td>Google Firebase Crashlytics</td><td>Crash reports, unless you turn them off</td><td>The error, phone model, Android and app version, time and a random installation ID</td></tr>
   <tr><td>GitHub</td><td>Hosts the download for offline mode, if you turn it on</td><td>Request details such as IP address, when the download runs</td></tr>
   <tr><td>Supabase</td><td>Hosts Convora's server and your cloud backup</td><td>Your account's user ID, recordings, transcripts, summaries and other content you back up, your plan and monthly usage, reports you send, and request details such as IP address</td></tr>
 </table>
@@ -103,6 +108,7 @@
   <li><strong>Audio sent for transcription and text sent for AI processing</strong>: not stored by our server after the request finishes. Providers may keep it for a short time under their own policies, for example to detect abuse.</li>
   <li><strong>Rate-limit counters</strong> (keyed by your user ID or IP address): automatically deleted within about 2 days.</li>
   <li><strong>Plan and monthly usage records, and reports you send</strong>: until you delete your account. After deletion, the current month&rsquo;s usage count (numbers only) is kept until that month ends, so plan limits can&rsquo;t be reset by deleting and rejoining.</li>
+  <li><strong>Crash reports</strong>: Firebase Crashlytics keeps them for 90 days, then starts deleting them.</li>
   <li><strong>Purchase records</strong>: Google Play and RevenueCat keep them as their policies and tax and accounting laws require.</li>
   <li><strong>Account</strong>: until you delete it. Deleting it deletes your backup, plan, past usage records and reports first (this month&rsquo;s usage count is kept until the month ends); if that can't be done, your account is kept so nothing is left behind.</li>
 </ul>
@@ -118,6 +124,7 @@
   <li><strong>Access and export</strong>: everything you've recorded is in the app, and you can export any recording as PDF, Word, text or audio.</li>
   <li><strong>Correct</strong>: you can rename recordings and edit transcripts, summaries and to-dos.</li>
   <li><strong>Delete</strong>: delete one recording, all recordings, or your account in <em>Settings</em>. See <a href="delete-account.html">how to delete your account</a>.</li>
+  <li><strong>Crash reports</strong>: turn them off in <em>Settings</em> at any time.</li>
   <li><strong>Backup</strong>: you can sign out at any time; your backup stays until you delete it.</li>
 </ul>
 <p>You can also email us to ask for a copy of your data, a correction or deletion. We'll answer within 30 days and may need to confirm the request comes from the account holder.</p>
@@ -126,7 +133,7 @@
 <p>Under the California Consumer Privacy Act (as amended by the CPRA), you have the right to know what personal information we collect, use and disclose; to delete it; to correct it; to limit the use of sensitive personal information; and not to be treated differently for using these rights. The categories we collect are listed in section 1, their sources (you and your device) and purposes in section 2, and the service providers we disclose them to in section 3. We do not sell or share personal information, as those terms are defined in the CCPA, and we do not use sensitive personal information to infer characteristics about you. You or an authorised agent can make a request by emailing us.</p>
 
 <h3>Users in the EU, UK and similar regions</h3>
-<p>We process your data to provide the service you asked for (performance of a contract) and to keep it secure (legitimate interests). You have the rights to access, correct, delete, restrict or object to processing, and to data portability, and you can complain to your local data protection authority.</p>
+<p>We process your data to provide the service you asked for (performance of a contract) and to keep it secure and working, including crash reports (legitimate interests). You have the rights to access, correct, delete, restrict or object to processing, and to data portability, and you can complain to your local data protection authority.</p>
 
 <h3>Users in Pakistan, the United Arab Emirates and Saudi Arabia</h3>
 <p>We handle your data in line with the data protection laws that apply to you, including Saudi Arabia's Personal Data Protection Law, the UAE's Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, and Pakistan's Prevention of Electronic Crimes Act 2016. You can ask to access, correct or delete your data, or withdraw your consent, by using the app's settings or emailing us. Your data is processed by the providers in section 3, whose servers are mostly outside your country (for example in the United States); we use only providers that protect it with security measures and contracts suited to this. You can also complain to your country's data protection authority, such as the Saudi Data &amp; AI Authority (SDAIA) or the UAE Data Office.</p>
