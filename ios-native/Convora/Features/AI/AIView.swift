@@ -5,6 +5,7 @@ import SwiftUI
 struct AIView: View {
     @Environment(ChatStore.self) private var chat
     @Environment(RecordingStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @State private var question = ""
     @FocusState private var typing: Bool
     @State private var showHistory = false
@@ -14,8 +15,14 @@ struct AIView: View {
     @State private var awaiting: String?
     /// "Ready…" or "Couldn't transcribe…", under the conversation.
     @State private var notice: String?
-    /// Whether the tab bar is away, to leave room for an answer.
+    /// A question being asked by voice, in place of the text box.
+    @State private var voice = VoiceMessage()
+    @State private var micBlocked = false
+    /// Whether the tab bar is away, for a voice message and its answer.
     @State private var tabBarHidden = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var scope: Recording? { chat.scopeId.flatMap(store.byId) }
@@ -75,15 +82,34 @@ struct AIView: View {
             }
             .background {
                 // Above the keyboard, but down to the screen's bottom edge.
-                AnswerGlow(active: chat.streaming, progress: chat.messages.last?.text.count ?? 0)
+                AnswerGlow(active: voice.glows, progress: chat.messages.last?.text.count ?? 0, voice: voice)
                     .ignoresSafeArea(.container)
             }
             .background(Brand.homeGradient.ignoresSafeArea())
-            .safeAreaInset(edge: .bottom) { inputBar }
+            .safeAreaInset(edge: .bottom) { bottomBar }
             .navigationTitle(tr("tabAi"))
             .toolbarVisibility(tabBarHidden ? .hidden : .automatic, for: .tabBar)
             .onChange(of: chat.streaming) { was, now in
-                if was, !now { answerEnded() }
+                if was, !now { voice.answerEnded() }
+            }
+            .onChange(of: voice.phase) { was, now in voiceChanged(from: was, to: now) }
+            .onChange(of: voice.recorder.elapsed) { _, elapsed in
+                if elapsed >= VoiceMessage.maxLength { sendVoice() }
+            }
+            // Another chat was opened: the message was meant for the last one.
+            .onChange(of: chat.currentId) { voice.leave() }
+            .onChange(of: scenePhase) { _, phase in
+                // What was said until then is sent.
+                if phase == .background { sendVoice() }
+            }
+            .onDisappear { voice.leave() }
+            .alert(tr("micOffTitle"), isPresented: $micBlocked) {
+                Button(tr("cancel"), role: .cancel) {}
+                Button(tr("openSettings")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            } message: {
+                Text(tr("voiceMicOff"))
             }
             .onChange(of: chat.messages.isEmpty) { _, empty in
                 if empty { showTabBar() }
@@ -132,22 +158,20 @@ struct AIView: View {
         }
     }
 
-    /// Puts the tab bar away once an answer is complete and its glow has
-    /// faded. VoiceOver keeps it: its user couldn't tell where the tabs went.
-    private func answerEnded() {
-        guard chat.error == nil, chat.messages.last?.role != .user, !voiceOver else {
-            showTabBar()
-            return
-        }
-        Task {
-            try? await Task.sleep(for: .seconds(0.55))
-            guard !chat.streaming, !chat.messages.isEmpty else { return }
+    /// The tab bar goes with the text box when a voice message starts. After
+    /// the answer it stays away until the chat is touched. VoiceOver keeps
+    /// it: its user couldn't tell where the tabs went.
+    private func voiceChanged(from was: VoiceMessage.Phase, to now: VoiceMessage.Phase) {
+        if now != .idle {
+            guard was == .idle, !voiceOver else { return }
             withAnimation(.smooth(duration: 0.42)) { tabBarHidden = true }
+        } else if was != .answering || chat.error != nil || chat.messages.last?.role != .assistant {
+            showTabBar()
         }
     }
 
     private func showTabBar() {
-        guard tabBarHidden else { return }
+        guard tabBarHidden, !voice.isActive else { return }
         withAnimation(.smooth(duration: 0.42)) { tabBarHidden = false }
     }
 
@@ -194,6 +218,95 @@ struct AIView: View {
         }
     }
 
+    /// The text box, or a voice message in its place: one fades into the other.
+    private var bottomBar: some View {
+        ZStack(alignment: .bottom) {
+            if voice.isActive {
+                voiceBar.transition(.opacity)
+            } else {
+                inputBar.transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
+            }
+        }
+        .animation(.smooth(duration: 0.42), value: voice.isActive)
+    }
+
+    /// A voice message under way: cancel, how far it has got, and send.
+    private var voiceBar: some View {
+        HStack(spacing: 10) {
+            if voice.phase == .answering {
+                Color.clear.frame(width: 50, height: 50)
+            } else {
+                Button(tr("cancel"), systemImage: "xmark") { voice.leave() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.extraLarge)
+            }
+            VStack(spacing: 2) {
+                switch voice.phase {
+                case .idle, .listening:
+                    Text(tr("voiceListening"))
+                    Text(Duration.seconds(voice.recorder.elapsed), format: .time(pattern: .minuteSecond))
+                        .font(.outfit(13, relativeTo: .caption))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.inkMuted)
+                case .transcribing:
+                    Text(tr("voiceTranscribing"))
+                case .answering:
+                    Text(tr("voiceAnswering"))
+                case .failed(let message):
+                    Text(message).foregroundStyle(Brand.recordDot)
+                }
+            }
+            .font(.outfit(15, relativeTo: .body))
+            .foregroundStyle(Brand.ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18))
+            .frame(maxWidth: .infinity)
+            voiceAction
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .controlSize(.extraLarge)
+                .tint(Brand.brand)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var voiceAction: some View {
+        switch voice.phase {
+        case .listening:
+            Button(tr("send"), systemImage: "arrow.up") { sendVoice() }
+        case .answering:
+            Button(tr("stop"), systemImage: "stop.fill") { chat.stop() }
+        case .failed:
+            if voice.file == nil {
+                Button(tr("tryAgain"), systemImage: "mic.fill") { speak() }
+            } else {
+                Button(tr("tryAgain"), systemImage: "arrow.clockwise") {
+                    voice.retry(for: chat, ai: store.ai, language: settings.spokenLanguage)
+                }
+            }
+        case .idle, .transcribing:
+            Color.clear.frame(width: 50, height: 50)
+        }
+    }
+
+    private func speak() {
+        typing = false
+        Task {
+            if await !voice.start() { micBlocked = true }
+        }
+    }
+
+    private func sendVoice() {
+        voice.send(to: chat, ai: store.ai, language: settings.spokenLanguage)
+    }
+
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: 10) {
             Button(tr("voiceNoteFromFiles"), systemImage: "plus") { importing = true }
@@ -224,16 +337,13 @@ struct AIView: View {
                     .controlSize(.large)
                     .tint(Brand.brand)
             } else {
-                // A disabled prominent button fades to almost nothing on the
-                // light glass, so with nothing to send it's a plain glass
-                // circle like "+", with a muted arrow.
-                Button(tr("send"), systemImage: "arrow.up") {}
+                // The microphone makes way for Send once there's text.
+                Button(tr("voiceMessage"), systemImage: "mic.fill") { speak() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .foregroundStyle(Brand.inkMuted)
-                    .disabled(true)
+                    .disabled(!canAsk)
             }
         }
         .padding(6)

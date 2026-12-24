@@ -1254,5 +1254,12 @@
   "openChat": "Open now",
   "@openChat": {
     "description": "Marks the chat that's open in the AI tab, in the chat history."
-  }
+  },
+  "voiceMessage": "Voice message",
+  "voiceListening": "Listening…",
+  "voiceTranscribing": "Understanding your message…",
+  "voiceAnswering": "Answering…",
+  "voiceNothingHeard": "Didn't catch that. Try again, a little closer to the phone.",
+  "voiceMicNeeded": "Convora needs your microphone for voice messages.",
+  "voiceMicOff": "Microphone access is blocked for Convora. Turn it on in Settings to send voice messages."
 }

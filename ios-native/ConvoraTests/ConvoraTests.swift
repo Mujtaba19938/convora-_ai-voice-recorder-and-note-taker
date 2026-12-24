@@ -1277,6 +1277,14 @@ struct AnswerGlowTests {
         }
     }
 
+    @Test func followsTheVoice() {
+        #expect(VoiceMessage.glow(fromLevel: 0) == 0)
+        // A quiet room, then speech.
+        #expect(VoiceMessage.glow(fromLevel: 0.05) < 0.1)
+        #expect(VoiceMessage.glow(fromLevel: 0.5) > 0.6)
+        #expect(VoiceMessage.glow(fromLevel: 1) == 1)
+    }
+
     @Test func theLicenceIsInTheApp() {
         #expect(LicensesView.voiceGlow.contains("Jakub Antalik"))
     }

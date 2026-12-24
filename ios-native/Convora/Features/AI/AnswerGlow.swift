@@ -1,13 +1,15 @@
 import SwiftUI
 import VoiceGlowKit
 
-/// The green glow behind the chat while the AI works: it sways while the
-/// recordings are read, and lifts as each piece of the answer arrives.
+/// The green glow behind the chat during a voice message: it follows the
+/// voice, then sways while the recordings are read, and lifts as each piece
+/// of the answer arrives.
 struct AnswerGlow: View {
-    /// Whether an answer is on its way.
+    /// Whether a voice message is being spoken or answered.
     let active: Bool
     /// How much of the answer is here; each increase lifts the glow.
     let progress: Int
+    let voice: VoiceMessage
     @State private var pulse = AnswerPulse()
 
     /// Still here while it fades out. After that it's taken away, since the
@@ -19,7 +21,11 @@ struct AnswerGlow: View {
             if active || fading {
                 VoiceGlow(
                     type: .mobile,
-                    levelProvider: { [pulse] in pulse.level },
+                    levelProvider: { [pulse, voice] in
+                        voice.phase == .listening
+                            ? VoiceMessage.glow(fromLevel: voice.recorder.level)
+                            : pulse.level
+                    },
                     active: active,
                     theme: .dark,
                     cornerRadius: 0,

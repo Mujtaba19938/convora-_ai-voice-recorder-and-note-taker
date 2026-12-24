@@ -620,5 +620,12 @@
   "unpinChat": "إلغاء التثبيت",
   "deleteChat": "حذف المحادثة",
   "chatDeleted": "تم حذف المحادثة",
-  "openChat": "مفتوحة الآن"
+  "openChat": "مفتوحة الآن",
+  "voiceMessage": "رسالة صوتية",
+  "voiceListening": "جارٍ الاستماع…",
+  "voiceTranscribing": "جارٍ فهم رسالتك…",
+  "voiceAnswering": "جارٍ الرد…",
+  "voiceNothingHeard": "لم نسمعك جيدًا. حاول مرة أخرى واقترب قليلًا من الهاتف.",
+  "voiceMicNeeded": "يحتاج Convora إلى الميكروفون للرسائل الصوتية.",
+  "voiceMicOff": "الوصول إلى الميكروفون محظور على Convora. فعّله من الإعدادات لإرسال رسائل صوتية."
 }

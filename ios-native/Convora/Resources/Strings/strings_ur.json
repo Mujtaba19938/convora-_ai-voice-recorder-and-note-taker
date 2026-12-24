@@ -620,5 +620,12 @@
   "unpinChat": "پن ہٹائیں",
   "deleteChat": "چیٹ حذف کریں",
   "chatDeleted": "چیٹ حذف ہو گئی",
-  "openChat": "ابھی کھلی ہے"
+  "openChat": "ابھی کھلی ہے",
+  "voiceMessage": "صوتی پیغام",
+  "voiceListening": "سن رہا ہے…",
+  "voiceTranscribing": "آپ کا پیغام سمجھا جا رہا ہے…",
+  "voiceAnswering": "جواب دیا جا رہا ہے…",
+  "voiceNothingHeard": "آواز سمجھ نہیں آئی۔ فون کے تھوڑا قریب ہو کر دوبارہ کوشش کریں۔",
+  "voiceMicNeeded": "صوتی پیغام کے لیے Convora کو آپ کے مائیکروفون کی ضرورت ہے۔",
+  "voiceMicOff": "Convora کے لیے مائیکروفون بند ہے۔ صوتی پیغام بھیجنے کے لیے اسے سیٹنگز میں آن کریں۔"
 }
