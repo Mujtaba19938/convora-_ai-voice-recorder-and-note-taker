@@ -62,7 +62,7 @@ void main() {
 
   test('a summary failure keeps the transcript; retry skips it', () async {
     final id = addOne();
-    fakes.ai.summarizeError = const AiNetworkFailure();
+    fakes.ai.summarizeError = const AiServerFailure('Summary failed.');
     await processor().process(id);
     expect(only().aiStatus, AiStatus.failed);
     expect(only().transcript, isNotNull);

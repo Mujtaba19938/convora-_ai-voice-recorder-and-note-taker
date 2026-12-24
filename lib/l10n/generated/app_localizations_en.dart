@@ -107,6 +107,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'AI failed';
 
   @override
+  String get statusWaiting => 'Waiting for internet';
+
+  @override
+  String get waitingForInternet =>
+      'Your recording is safe on this phone. It will be transcribed and summarized by itself when you\'re back online.';
+
+  @override
+  String get tryNow => 'Try now';
+
+  @override
+  String get redoOffline => 'You\'re offline. Your transcript is unchanged.';
+
+  @override
   String get historyEmpty =>
       'No recordings yet.\nTap the mic on Record to start.';
 
@@ -2190,4 +2203,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openChat => 'Open now';
+
+  @override
+  String statusOnPhone(int percent) {
+    return 'Transcribing on this phone · $percent%';
+  }
+
+  @override
+  String transcribingOnPhone(int percent) {
+    return 'Transcribing on this phone, without internet · $percent%';
+  }
+
+  @override
+  String get summaryWaiting =>
+      'Transcribed. The summary will be added by itself when you\'re back online.';
+
+  @override
+  String get sectionOffline => 'Offline mode';
+
+  @override
+  String get offlineTitle => 'Transcribe without internet';
+
+  @override
+  String offlineBody(String size) {
+    return 'One download of $size. Then Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.';
+  }
+
+  @override
+  String get offlinePlan =>
+      'Part of Pro and Ultra. Urdu and English recordings made without internet are transcribed on your phone.';
+
+  @override
+  String get offlinePlanUnknown =>
+      'Couldn\'t check your plan. Try again when you\'re online.';
+
+  @override
+  String get featOffline => 'Transcribing without internet, on your phone';
+
+  @override
+  String get offlineReady =>
+      'Ready. Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.';
+
+  @override
+  String offlineDownloading(String done, String size) {
+    return 'Downloading: $done of $size';
+  }
+
+  @override
+  String get offlineChecking => 'Checking the download…';
+
+  @override
+  String offlinePaused(String done, String size) {
+    return 'Download stopped at $done of $size';
+  }
+
+  @override
+  String get offlineContinue => 'Continue';
+
+  @override
+  String get offlineTooSmall =>
+      'This phone doesn\'t have enough memory for it. About 4 GB is needed.';
+
+  @override
+  String offlineNoSpace(String size) {
+    return 'Not enough free space. Free up about $size and try again.';
+  }
+
+  @override
+  String get offlineMobileTitle => 'Use mobile data?';
+
+  @override
+  String offlineMobileBody(String size) {
+    return 'You\'re not on Wi-Fi. The download is $size.';
+  }
+
+  @override
+  String get offlineDownload => 'Download';
+
+  @override
+  String get offlineDelete => 'Delete the download';
+
+  @override
+  String offlineDeleteBody(String size) {
+    return 'Frees $size. You can download it again any time.';
+  }
+
+  @override
+  String offlineLastRun(String sound, String took) {
+    return 'Last time: $sound of sound took $took';
+  }
+
+  @override
+  String get bgDownloadingOffline => 'Downloading offline mode';
 }

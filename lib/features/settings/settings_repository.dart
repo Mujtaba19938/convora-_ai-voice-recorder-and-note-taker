@@ -144,6 +144,7 @@ class AppSettings {
     this.recordSource = RecordSource.mic,
     this.reduceRoomNoise = true,
     this.recordSourceChosen = false,
+    this.offlineMode = false,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -213,6 +214,7 @@ class AppSettings {
             : RecordSource.mic),
     reduceRoomNoise: (json['reduceRoomNoise'] as bool?) ?? true,
     recordSourceChosen: (json['recordSourceChosen'] as bool?) ?? false,
+    offlineMode: (json['offlineMode'] as bool?) ?? false,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -296,6 +298,9 @@ class AppSettings {
   /// only the first time.
   final bool recordSourceChosen;
 
+  /// Whether recordings made without internet are transcribed on this phone.
+  final bool offlineMode;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -327,6 +332,7 @@ class AppSettings {
     RecordSource? recordSource,
     bool? reduceRoomNoise,
     bool? recordSourceChosen,
+    bool? offlineMode,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -357,6 +363,7 @@ class AppSettings {
     recordSource: recordSource ?? this.recordSource,
     reduceRoomNoise: reduceRoomNoise ?? this.reduceRoomNoise,
     recordSourceChosen: recordSourceChosen ?? this.recordSourceChosen,
+    offlineMode: offlineMode ?? this.offlineMode,
   );
 
   Map<String, Object?> toJson() => {
@@ -387,6 +394,7 @@ class AppSettings {
     'recordSource': recordSource.name,
     'reduceRoomNoise': reduceRoomNoise,
     'recordSourceChosen': recordSourceChosen,
+    'offlineMode': offlineMode,
   };
 }
 
@@ -431,6 +439,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'phoneAudio': prefs.getBool('${_prefix}phoneAudio'),
       'reduceRoomNoise': prefs.getBool('${_prefix}reduceRoomNoise'),
       'recordSourceChosen': prefs.getBool('${_prefix}recordSourceChosen'),
+      'offlineMode': prefs.getBool('${_prefix}offlineMode'),
     });
   }
 
@@ -491,6 +500,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       '${_prefix}recordSourceChosen',
       settings.recordSourceChosen,
     );
+    await prefs.setBool('${_prefix}offlineMode', settings.offlineMode);
   }
 }
 
@@ -551,6 +561,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   void markRecordSourceChosen() =>
       _set(state.copyWith(recordSourceChosen: true));
+
+  void setOfflineMode({required bool enabled}) =>
+      _set(state.copyWith(offlineMode: enabled));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));

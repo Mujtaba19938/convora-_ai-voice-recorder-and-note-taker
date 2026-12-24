@@ -1,6 +1,7 @@
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/features/ai/ai_service.dart';
 import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/ai/connection.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/billing/billing_service.dart';
@@ -14,6 +15,8 @@ import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/video_import.dart';
 import 'package:convora/features/library/widget_recordings.dart';
 import 'package:convora/features/lock/app_lock.dart';
+import 'package:convora/features/offline/phone_speech.dart';
+import 'package:convora/features/offline/speech_model.dart';
 import 'package:convora/features/recording/phone_audio.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
@@ -85,6 +88,11 @@ class Fakes {
   final store = InMemoryRecordingsStore();
   final playback = FakePlaybackService();
   final ai = FakeAiService();
+  final connection = FakeConnection();
+
+  /// Not there unless a test turns it on.
+  final speech = FakePhoneSpeech()..isSupported = false;
+  final speechModel = FakeSpeechModelStore();
   final InMemorySettingsStore settings;
   final chat = InMemoryChatStore();
   final cloud = FakeCloudSync();
@@ -133,6 +141,9 @@ class Fakes {
     recordingsStoreProvider.overrideWithValue(store),
     playbackServiceProvider.overrideWithValue(playback),
     aiServiceProvider.overrideWithValue(ai),
+    connectionProvider.overrideWithValue(connection),
+    phoneSpeechProvider.overrideWithValue(speech),
+    speechModelStoreProvider.overrideWithValue(speechModel),
     attachmentFilesProvider.overrideWithValue(files),
     attachmentPickerProvider.overrideWithValue(picker),
     settingsStoreProvider.overrideWithValue(settings),

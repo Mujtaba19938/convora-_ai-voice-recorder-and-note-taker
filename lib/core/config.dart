@@ -6,7 +6,7 @@
 /// apps; the Groq and Anthropic keys live only on the server.
 abstract final class AppConfig {
   /// Shown in Settings; keep in step with `version:` in pubspec.yaml.
-  static const appVersion = '1.9.1';
+  static const appVersion = '1.10.0';
 
   /// CI's build number (the GitHub run number); 0 for local builds.
   static const buildNumber = int.fromEnvironment('BUILD_NUMBER');
@@ -21,6 +21,18 @@ abstract final class AppConfig {
     'https://api.github.com/repos/Mujtaba19938/'
     'convora-_ai-voice-recorder-and-note-taker/releases/latest',
   );
+
+  /// The speech model for offline mode: Whisper Large v3 Turbo trained on
+  /// for Urdu, packed as Q4_0. It's a file of its own release, which must
+  /// not become the latest one (see tool/speech_model.md).
+  static final Uri speechModelUrl = Uri.parse(
+    'https://github.com/Mujtaba19938/'
+    'convora-_ai-voice-recorder-and-note-taker/releases/download/'
+    'speech-model-1/urdu-whisper-turbo-q4_0.bin',
+  );
+  static const speechModelSize = 473992235;
+  static const speechModelSha256 =
+      '41c3e0947e92439b7ac6d845d02aab45d5999f8906740af3f68f549516ed906d';
 
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',

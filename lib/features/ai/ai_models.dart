@@ -2,7 +2,17 @@ import 'package:convora/features/billing/plans.dart';
 import 'package:flutter/foundation.dart';
 
 /// Where a recording is in the transcribe → summarize pipeline.
-enum AiStatus { none, transcribing, rewriting, summarizing, done, failed }
+///
+/// `waiting` is for the internet: it goes on by itself once there is some.
+enum AiStatus {
+  none,
+  transcribing,
+  rewriting,
+  summarizing,
+  waiting,
+  done,
+  failed,
+}
 
 /// How often a to-do comes back once done.
 enum Repeat { none, daily, weekdays, weekly, monthly }

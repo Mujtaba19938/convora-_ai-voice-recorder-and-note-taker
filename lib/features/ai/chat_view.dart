@@ -182,9 +182,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final chat = ref.watch(chatProvider);
     final all = ref.watch(recordingsProvider);
     final recordings = chatReadyRecordings(all);
-    String? awaitingName;
+    Recording? awaited;
     for (final r in all) {
-      if (r.id == _awaiting) awaitingName = r.name;
+      if (r.id == _awaiting) awaited = r;
     }
     Recording? scope;
     for (final r in recordings) {
@@ -256,10 +256,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ),
         ),
-        if (awaitingName != null)
+        if (awaited != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
-            child: _TranscribingRow(name: awaitingName),
+            child: _TranscribingRow(
+              name: awaited.name,
+              waiting: awaited.isWaiting,
+            ),
           ),
         Padding(
           padding: EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, bottom),
@@ -893,9 +896,12 @@ enum _AddChoice { voiceNote, photos, camera, documents }
 
 /// "Transcribing ‹name›…" while a voice note from Files is on its way.
 class _TranscribingRow extends StatelessWidget {
-  const new({required this.name});
+  const new({required this.name, required this.waiting});
 
   final String name;
+
+  /// Whether it waits for the internet.
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -904,17 +910,22 @@ class _TranscribingRow extends StatelessWidget {
       liveRegion: true,
       child: Row(
         children: [
-          SizedBox.square(
-            dimension: 14,
-            child: CircularProgressIndicator.adaptive(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation(tokens.brand),
+          if (waiting)
+            Icon(Icons.cloud_off_rounded, size: 14, color: tokens.inkMuted)
+          else
+            SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator.adaptive(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation(tokens.brand),
+              ),
             ),
-          ),
           const SizedBox(width: Space.sm),
           Expanded(
             child: Text(
-              context.l10n.transcribingVoiceNote(name),
+              waiting
+                  ? '$name · ${context.l10n.statusWaiting}'
+                  : context.l10n.transcribingVoiceNote(name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall

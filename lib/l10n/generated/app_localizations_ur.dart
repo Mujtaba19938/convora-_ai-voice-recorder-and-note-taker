@@ -107,6 +107,19 @@ class AppLocalizationsUr extends AppLocalizations {
   String get statusFailed => 'اے آئی ناکام';
 
   @override
+  String get statusWaiting => 'انٹرنیٹ کا انتظار';
+
+  @override
+  String get waitingForInternet =>
+      'آپ کی ریکارڈنگ اس فون پر محفوظ ہے۔ انٹرنیٹ آتے ہی یہ خود بخود ٹرانسکرائب ہو جائے گی اور اس کا خلاصہ بن جائے گا۔';
+
+  @override
+  String get tryNow => 'ابھی کوشش کریں';
+
+  @override
+  String get redoOffline => 'انٹرنیٹ نہیں ہے۔ آپ کا ٹرانسکرپٹ ویسا ہی ہے۔';
+
+  @override
   String get historyEmpty =>
       'ابھی کوئی ریکارڈنگ نہیں۔\nشروع کرنے کے لیے ریکارڈ ٹیب پر مائیک دبائیں۔';
 
@@ -2162,4 +2175,96 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get openChat => 'ابھی کھلی ہے';
+
+  @override
+  String statusOnPhone(int percent) {
+    return 'اسی فون پر لکھا جا رہا ہے · $percent%';
+  }
+
+  @override
+  String transcribingOnPhone(int percent) {
+    return 'انٹرنیٹ کے بغیر، اسی فون پر لکھا جا رہا ہے · $percent%';
+  }
+
+  @override
+  String get summaryWaiting =>
+      'متن تیار ہے۔ انٹرنیٹ واپس آنے پر خلاصہ خود ہی شامل ہو جائے گا۔';
+
+  @override
+  String get sectionOffline => 'آف لائن موڈ';
+
+  @override
+  String get offlineTitle => 'انٹرنیٹ کے بغیر متن بنائیں';
+
+  @override
+  String offlineBody(String size) {
+    return 'صرف ایک بار $size کا ڈاؤن لوڈ۔ پھر اردو اور انگریزی کی آف لائن ریکارڈنگز کا متن اسی فون پر بنے گا۔ خلاصے، AI چیٹ اور دوسری زبانوں کے لیے انٹرنیٹ پھر بھی چاہیے۔';
+  }
+
+  @override
+  String get offlinePlan =>
+      'یہ پرو اور الٹرا میں شامل ہے۔ انٹرنیٹ کے بغیر کی گئی اردو اور انگریزی ریکارڈنگز کا متن آپ کے فون پر بنتا ہے۔';
+
+  @override
+  String get offlinePlanUnknown =>
+      'آپ کا پلان معلوم نہیں ہو سکا۔ انٹرنیٹ آنے پر دوبارہ کوشش کریں۔';
+
+  @override
+  String get featOffline => 'انٹرنیٹ کے بغیر، آپ کے فون پر متن';
+
+  @override
+  String get offlineReady =>
+      'تیار ہے۔ اردو اور انگریزی کی آف لائن ریکارڈنگز کا متن اسی فون پر بنتا ہے۔ خلاصے، AI چیٹ اور دوسری زبانوں کے لیے انٹرنیٹ پھر بھی چاہیے۔';
+
+  @override
+  String offlineDownloading(String done, String size) {
+    return 'ڈاؤن لوڈ ہو رہا ہے: $size میں سے $done';
+  }
+
+  @override
+  String get offlineChecking => 'ڈاؤن لوڈ کی جانچ ہو رہی ہے…';
+
+  @override
+  String offlinePaused(String done, String size) {
+    return 'ڈاؤن لوڈ $size میں سے $done پر رک گیا';
+  }
+
+  @override
+  String get offlineContinue => 'جاری رکھیں';
+
+  @override
+  String get offlineTooSmall =>
+      'اس فون میں اس کے لیے کافی میموری نہیں۔ تقریباً 4 GB درکار ہے۔';
+
+  @override
+  String offlineNoSpace(String size) {
+    return 'خالی جگہ کم ہے۔ تقریباً $size خالی کریں اور دوبارہ کوشش کریں۔';
+  }
+
+  @override
+  String get offlineMobileTitle => 'موبائل ڈیٹا استعمال کریں؟';
+
+  @override
+  String offlineMobileBody(String size) {
+    return 'آپ وائی فائی پر نہیں ہیں۔ ڈاؤن لوڈ $size کا ہے۔';
+  }
+
+  @override
+  String get offlineDownload => 'ڈاؤن لوڈ کریں';
+
+  @override
+  String get offlineDelete => 'ڈاؤن لوڈ حذف کریں';
+
+  @override
+  String offlineDeleteBody(String size) {
+    return '$size جگہ خالی ہوگی۔ آپ اسے کبھی بھی دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔';
+  }
+
+  @override
+  String offlineLastRun(String sound, String took) {
+    return 'پچھلی بار: $sound کی آواز میں $took لگے';
+  }
+
+  @override
+  String get bgDownloadingOffline => 'آف لائن موڈ ڈاؤن لوڈ ہو رہا ہے';
 }
