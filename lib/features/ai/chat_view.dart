@@ -7,6 +7,7 @@ import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_report.dart';
+import 'package:convora/features/ai/answer_glow.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/attachment_widgets.dart';
@@ -199,7 +200,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final count = chat.messages.length;
     final hasError = chat.error != null;
 
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (canAsk)
@@ -278,6 +279,22 @@ class _ChatViewState extends ConsumerState<ChatView> {
             onRemove: _removePending,
           ),
         ),
+      ],
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Behind everything, and above the keyboard.
+        Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: AnswerGlow(
+            active: chat.streaming,
+            progress: chat.streaming ? chat.messages.last.text.length : 0,
+          ),
+        ),
+        column,
       ],
     );
   }

@@ -5,7 +5,6 @@ import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/convora_logo.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
-import 'package:convora/core/widgets/voice_glow.dart';
 import 'package:convora/core/widgets/waveform.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/consent_notice.dart';
@@ -252,11 +251,6 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
     }
   }
 
-  double _glowLevel() {
-    final levels = ref.read(recordingControllerProvider).levels;
-    return levels.isEmpty ? 0 : glowFromLevel(levels.last);
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
@@ -430,17 +424,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen>
         child: ImageFiltered(
           enabled: sheetOpen,
           imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Rises with the voice; gone while paused.
-              VoiceGlow(
-                level: _glowLevel,
-                active: state.isRecording && state.levels.isNotEmpty,
-              ),
-              body,
-            ],
-          ),
+          child: body,
         ),
       ),
     );

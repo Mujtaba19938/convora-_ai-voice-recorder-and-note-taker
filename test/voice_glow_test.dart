@@ -1,5 +1,5 @@
 import 'package:convora/core/widgets/voice_glow.dart';
-import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/ai/answer_glow.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,12 +27,12 @@ void main() {
     expect(engine.level, 0);
   });
 
-  test('a quiet room barely shows, a voice does', () {
-    // Waveform levels: -50 dB is 0, 0 dB is 1.
-    expect(glowFromLevel(0), 0);
-    expect(glowFromLevel(0.1), lessThan(0.05));
-    expect(glowFromLevel(0.7), greaterThan(0.6));
-    expect(glowFromLevel(1), 1);
+  test('sways while reading and lifts when text arrives', () {
+    for (var t = 0.0; t < 20; t += 0.1) {
+      final reading = answerLevel(t, sinceText: double.infinity);
+      expect(reading, inInclusiveRange(0.15, 0.65));
+      expect(answerLevel(t, sinceText: 0), closeTo(reading + 0.4, 1e-9));
+    }
   });
 
   testWidgets('runs while active, then stops drawing by itself', (

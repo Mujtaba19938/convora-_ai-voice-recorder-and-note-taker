@@ -327,21 +327,14 @@ void main() {
       matching: find.byWidgetPredicate((w) => w is GlassSwitchTile),
     );
 
-    // Not pumpAndSettle: once there's sound, the glow never stands still.
-    Future<void> settle(WidgetTester tester) async {
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-    }
-
     Future<void> openSheet(WidgetTester tester, String current) async {
       await tester.tap(find.byTooltip('Record from: $current'));
-      await settle(tester);
+      await tester.pumpAndSettle();
     }
 
     Future<void> toggle(WidgetTester tester, String title) async {
       await tester.tap(switchFor(title));
-      await settle(tester);
+      await tester.pumpAndSettle();
     }
 
     Future<void> press(WidgetTester tester, String button) async {

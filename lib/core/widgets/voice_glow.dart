@@ -10,10 +10,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// A colourful glow along the bottom edge that rises with a voice.
+/// A green glow along the bottom edge that rises with a level.
 ///
 /// Fills its parent and ignores touches: put it behind the content. It's
-/// made for a dark or strongly coloured background.
+/// made for a dark or strongly coloured background. The original's bright
+/// line and drifting colours are left out.
 class VoiceGlow extends StatefulWidget {
   const new({required this.level, this.active = true, super.key});
 
@@ -106,18 +107,19 @@ const List<_Lobe> _lobes = [
   (x: 108, w: 42, h: 26, band: 1),
 ];
 
-/// The "colorful" palette for dark backgrounds.
+/// Convora's greens, lighter than the sage they glow on. The iPhone app
+/// passes the same ones to the package.
 const _palette = [
-  Color.fromRGBO(255, 70, 120, 1),
-  Color.fromRGBO(60, 190, 255, 1),
-  Color.fromRGBO(175, 70, 255, 1),
-  Color.fromRGBO(60, 220, 130, 1),
-  Color.fromRGBO(255, 150, 40, 1),
-  Color.fromRGBO(90, 100, 255, 1),
-  Color.fromRGBO(40, 200, 190, 1),
+  Color(0xFFC9FFE3),
+  Color(0xFF8FEBC0),
+  Color(0xFFA9F0CD),
+  Color(0xFF9DB8AD),
+  Color(0xFFB4F7D3),
+  Color(0xFF86B5A3),
+  Color(0xFFDFFFEE),
 ];
 
-/// The original's `mobile` type on a dark theme.
+/// The original's `mobile` type on a dark theme, without its colour boost.
 abstract final class _G {
   static const double scale = 1.25;
   static const double reach = 3;
@@ -138,23 +140,6 @@ abstract final class _G {
   static const double strokeOpacity = 1.16;
   static const double innerOpacity = 0.47;
   static const double bloomOpacity = 0.89;
-  static const double brightness = 1.2;
-  static const double saturation = 1.5;
-  static const double hueRange = 24;
-  static const double hueSeconds = 12;
-
-  static const double bandStrength = 1.8;
-  static const double bandWidth = 2.4 * scale;
-  static const double bandPosition = 0.35;
-  static const double bandCurve = 1.55;
-  static const double bandSpread = 0.9;
-  static const double bandSkew = 0.12;
-  static const double bandOffset = -50 * scale;
-  static const double bandTail = 0.62;
-  static const double bandTailPosition = 0.42;
-  static const double bandTailCurve = 2.7;
-  static const double bandTailOverflow = 22 * scale;
-  static const double bandSplit = 0.89;
 
   /// How far a lobe travels before it comes back on the other side.
   static const double span = 36.0 * 7 * lobeSpacing;
@@ -180,7 +165,6 @@ class VoiceGlowEngine {
   double lift = 0;
   final List<double> lobeX = List.filled(7, 0);
   final List<double> lobeL = List.filled(7, 0);
-  List<double> _matrix = _colorMatrix(0);
 
   /// The whole effect, 0 (gone) to 1, eased.
   double get presence => _presence * _presence * (3 - 2 * _presence);
@@ -234,19 +218,6 @@ class VoiceGlowEngine {
       lobeX[i] = x;
       lobeL[i] = (0.6 + 0.7 * _bands[lobe.band]) * math.max(0, 1 - edge * edge);
     }
-
-    final drift = (1 - math.cos(2 * math.pi * _t / _G.hueSeconds)) / 2;
-    _matrix = _colorMatrix(
-      reduceMotion ? 0 : -_G.hueRange + 2 * _G.hueRange * drift,
-    );
-  }
-
-  /// [c] after the drift in hue, brightness and saturation.
-  Color color(Color c) {
-    final m = _matrix;
-    double row(int i) =>
-        (m[i] * c.r + m[i + 1] * c.g + m[i + 2] * c.b).clamp(0.0, 1.0);
-    return Color.from(alpha: 1, red: row(0), green: row(3), blue: row(6));
   }
 
   /// A noise gate, then rounded off so that a shout doesn't clip.
@@ -259,37 +230,6 @@ class VoiceGlowEngine {
   /// Fast up, slow down.
   static double _follow(double was, double to, double dt, double release) =>
       was + (to - was) * (1 - math.exp(-dt / (to > was ? _attack : release)));
-
-  /// CSS's hue-rotate, brightness and saturate as one 3×3 matrix.
-  static List<double> _colorMatrix(double degrees) {
-    final c = math.cos(degrees * math.pi / 180);
-    final s = math.sin(degrees * math.pi / 180);
-    final hue = [
-      0.213 + c * 0.787 - s * 0.213,
-      0.715 - c * 0.715 - s * 0.715,
-      0.072 - c * 0.072 + s * 0.928,
-      0.213 - c * 0.213 + s * 0.143,
-      0.715 + c * 0.285 + s * 0.140,
-      0.072 - c * 0.072 - s * 0.283,
-      0.213 - c * 0.213 - s * 0.787,
-      0.715 - c * 0.715 + s * 0.715,
-      0.072 + c * 0.928 + s * 0.072,
-    ];
-    const k = _G.saturation;
-    const sat = [
-      0.213 + 0.787 * k, 0.715 - 0.715 * k, 0.072 - 0.072 * k, //
-      0.213 - 0.213 * k, 0.715 + 0.285 * k, 0.072 - 0.072 * k,
-      0.213 - 0.213 * k, 0.715 - 0.715 * k, 0.072 + 0.928 * k,
-    ];
-    return [
-      for (var r = 0; r < 3; r++)
-        for (var col = 0; col < 3; col++)
-          _G.brightness *
-              (sat[r * 3] * hue[col] +
-                  sat[r * 3 + 1] * hue[3 + col] +
-                  sat[r * 3 + 2] * hue[6 + col]),
-    ];
-  }
 }
 
 class _GlowPainter extends CustomPainter {
@@ -328,7 +268,7 @@ class _GlowPainter extends CustomPainter {
         ..save()
         ..clipRect(Rect.fromLTWH(0, size.height - 1, size.width, 1));
       _paintLobes(canvas, size, 1, 1, 1, _G.fade, y: 2);
-      final white = e.color(const Color(0xFFFFFFFF));
+      const white = Color(0xFFFFFFFF);
       _ellipse(
         canvas,
         Offset(size.width / 2, size.height + 2),
@@ -361,7 +301,6 @@ class _GlowPainter extends CustomPainter {
       _mask(canvas, size, 200, 130, const [1, 0.5, 0], const [0, 0.35, 1]);
     });
 
-    _band(canvas, size);
     canvas.restore();
   }
 
@@ -391,7 +330,7 @@ class _GlowPainter extends CustomPainter {
   }) {
     // The first one is on top.
     for (var i = _lobes.length - 1; i >= 0; i--) {
-      final c = e.color(_palette[i]);
+      final c = _palette[i];
       _ellipse(
         canvas,
         Offset(size.width / 2 + e.lobeX[i] * e.w, size.height + y),
@@ -468,120 +407,5 @@ class _GlowPainter extends CustomPainter {
     edge(Offset(size.width, 0), Offset(size.width - _G.cornerFade, 0));
     edge(Offset(0, size.height), Offset(0, size.height - _G.cornerFade));
     canvas.restore();
-  }
-
-  /// The line of light over the glow, red above and blue below, that splits
-  /// further as the voice gets louder.
-  void _band(Canvas canvas, Size size) {
-    final alpha = math.min(1, 0.6 * _G.bandStrength * e.lift / _G.bend);
-    if (alpha < 0.005) return;
-    final points = _bandPoints(size);
-    final x0 = points.first.dx;
-    final x1 = points.last.dx;
-    const bw = _G.bandWidth;
-    final split = _G.bandSplit * (0.35 + 0.65 * e.level);
-    final dy = (4 + 12 * split) * _G.scale;
-    final dx = 4 * split * _G.scale;
-    final base = 0.42 * alpha;
-    final thickness = 14 * bw * (1 + 0.35 * e.level);
-    const blur = 3.5 * bw / 2;
-    final path = Path()..addPolygon(points, false);
-
-    void stroke(Color c, double a, double width) {
-      final on = e.color(c).withValues(alpha: a);
-      final off = on.withValues(alpha: 0);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = width
-          ..shader = ui.Gradient.linear(
-            Offset(x0, 0),
-            Offset(x1, 0),
-            [off, on, on, off],
-            const [0, 0.015, 0.985, 1],
-          ),
-      );
-    }
-
-    void blurred(double sigma, VoidCallback draw) {
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..color = Color.from(alpha: e.presence, red: 0, green: 0, blue: 0)
-          ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: sigma,
-            sigmaY: sigma,
-            tileMode: TileMode.decal,
-          ),
-      );
-      draw();
-      canvas.restore();
-    }
-
-    const white = Color(0xFFFFFFFF);
-    blurred(blur * 3, () => stroke(white, base * 0.3, thickness * 2.2));
-    final ridges = [
-      (const Color.fromRGBO(255, 70, 80, 1), 1.0, dx, -dy),
-      (const Color.fromRGBO(90, 255, 150, 1), 0.55, dx * 0.35, -dy * 0.35),
-      (const Color.fromRGBO(80, 140, 255, 1), 1.0, -dx, dy),
-      (white, 0.9, 0.0, 0.0),
-    ];
-    blurred(blur, () {
-      for (final (color, a, ox, oy) in ridges) {
-        canvas
-          ..save()
-          ..translate(ox, oy);
-        for (final (wide, strong) in const [
-          (1.0, 0.16),
-          (0.72, 0.2),
-          (0.46, 0.26),
-          (0.22, 0.34),
-        ]) {
-          stroke(color, base * a * strong, thickness * wide);
-        }
-        canvas.restore();
-      }
-    });
-  }
-
-  List<Offset> _bandPoints(Size size) {
-    const samples = 56;
-    const over = _G.bandTailOverflow;
-    final centre = size.width / 2;
-    final half = 170 * _G.rangeWidth * e.w;
-    final apex = math.min(
-      size.height * 0.82,
-      (64 * _G.rangeHeight * e.h + e.lift) * _G.bandPosition,
-    );
-    return [
-      for (var i = 0; i <= samples; i++)
-        () {
-          final x = -over + (size.width + 2 * over) * i / samples;
-          final y =
-              _bell(((x - centre) / half).clamp(-1.0, 1.0)) +
-              _tail((x - centre).abs(), centre + over);
-          return Offset(x, size.height - _G.bandOffset - apex * y);
-        }(),
-    ];
-  }
-
-  /// 1 in the middle, 0 at both ends.
-  static double _bell(double t) {
-    const p = _G.bandCurve;
-    final s = _G.bandSpread * (t < 0 ? 1 - _G.bandSkew : 1 + _G.bandSkew);
-    final v = math.exp(-math.pow(t.abs() / s, p));
-    final end = math.exp(-math.pow(1 / s, p));
-    return math.max(0, (v - end) / (1 - end));
-  }
-
-  /// The ends rise again toward the corners.
-  static double _tail(double distance, double edge) {
-    final start = edge * _G.bandTailPosition;
-    if (distance <= start) return 0;
-    final u = math.min(1, (distance - start) / (edge - start));
-    return _G.bandTail * math.pow(u, _G.bandTailCurve);
   }
 }
