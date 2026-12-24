@@ -8,6 +8,9 @@
 //        (segments: Whisper's timed pieces in seconds, for tap-to-play;
 //        "music" labels and runs of a repeated line, which Whisper makes up
 //        in silence, are dropped: see transcript_clean.ts)
+//        (field "purpose" = "chat": a question spoken in the AI chat, up to
+//        2 minutes. It needs a chat message left but uses up nothing itself;
+//        the answer counts as the message.)
 //   POST /convora-ai/summarize   JSON { transcript, name?, recordedAt?, style?,
 //        useCases?, frames? } -> { title, overview, keyPoints, tasks: [{ text,
 //        due }], actionItems } (actionItems: the task texts, for apps before
@@ -85,6 +88,9 @@ const BUCKET = "recordings";
 // Far more than the longest recording a plan transcribes (50 minutes is
 // about 60,000 characters), so real transcripts always fit.
 const MAX_TRANSCRIPT_CHARS = 150_000;
+// A question spoken in the chat: the app stops at 2 minutes.
+const MAX_QUESTION_SEC = 130;
+const MAX_QUESTION_BYTES = 5 * 1024 * 1024;
 const STT_MODEL = "whisper-large-v3-turbo";
 const SUMMARY_MODEL = "claude-opus-5-5";
 // Spoken languages the app offers; anything else is detected instead.
@@ -1010,6 +1016,7 @@ async function transcribe(
   let audio: File;
   let language: string | null = null;
   let declaredSec = 0;
+  let question = false;
   try {
     const form = await req.formData();
     const value = form.get("audio");
@@ -1023,6 +1030,7 @@ async function transcribe(
     // checked before Groq is paid; the real length is counted afterwards.
     const sec = Number(form.get("durationSec"));
     if (Number.isFinite(sec) && sec > 0) declaredSec = sec;
+    question = form.get("purpose") === "chat";
   } catch {
     return fail(400, "bad_request", "Expected multipart form data.");
   }
@@ -1033,13 +1041,24 @@ async function transcribe(
   const acct = await account(uid, email);
   const plan = acct?.plan ?? "free";
   const limits = PLAN_LIMITS[plan];
+  if (question) {
+    if (declaredSec > MAX_QUESTION_SEC || audio.size > MAX_QUESTION_BYTES) {
+      return fail(413, "too_large", "This voice message is too long.");
+    }
+    if (acct && acct.usage.messages >= limits.messages) {
+      return planLimit("messages", plan);
+    }
+    // It doesn't count towards the plan, so it has a tighter limit of its own.
+    const limited = await rateLimit(uid, "voice-question", null);
+    if (limited) return limited;
+  }
   if (declaredSec > limits.maxMinutes * 60) return planLimit("length", plan);
   // The allowance is taken before Groq is paid, in one step, and given
   // back if the transcription fails. Plans counted in minutes take the
   // length the app declared; the real length is settled afterwards.
   const kind: UsageKind = limits.transcriptions != null ? "transcriptions" : "minutes";
   const amount = kind === "transcriptions" ? 1 : declaredSec / 60;
-  const taken = await take(
+  const taken = question ? "unknown" : await take(
     uid,
     kind,
     amount,
@@ -1084,13 +1103,20 @@ async function transcribe(
     return result;
   }
   const seconds = typeof result.duration === "number" ? result.duration : declaredSec;
+  if (question && seconds > MAX_QUESTION_SEC) {
+    // A recording sent as a question: counted, but not handed over.
+    await addUsage(uid, { transcriptions: 1, minutes: seconds / 60 });
+    return fail(413, "too_large", "This voice message is too long.");
+  }
   // The other counter, and the minutes: the real length, less what was
   // already taken from the declared one.
   const takenMinutes = kind === "minutes" && taken === "ok" ? declaredSec / 60 : 0;
-  await addUsage(uid, {
-    transcriptions: kind === "minutes" ? 1 : 0,
-    minutes: seconds / 60 - takenMinutes,
-  });
+  if (!question) {
+    await addUsage(uid, {
+      transcriptions: kind === "minutes" ? 1 : 0,
+      minutes: seconds / 60 - takenMinutes,
+    });
+  }
   // A recording longer than the plan allows, sent with a shorter declared
   // length: it's counted (Groq was paid) but not handed over. A minute of
   // slack covers rounding in how phones measure length.
@@ -2088,6 +2114,7 @@ async function chat(
 // a stolen token or a script can't run up the AI bill.
 const ROUTE_LIMITS: Record<string, [number, number][]> = {
   transcribe: [[30, 600], [200, 86_400]],
+  "voice-question": [[20, 600], [60, 86_400]],
   summarize: [[30, 600], [150, 86_400]],
   rewrite: [[30, 600], [150, 86_400]],
   notes: [[30, 600], [150, 86_400]],

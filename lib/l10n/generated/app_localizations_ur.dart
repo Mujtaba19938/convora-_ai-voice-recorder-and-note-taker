@@ -2267,4 +2267,28 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get bgDownloadingOffline => 'آف لائن موڈ ڈاؤن لوڈ ہو رہا ہے';
+
+  @override
+  String get voiceMessage => 'صوتی پیغام';
+
+  @override
+  String get voiceListening => 'سن رہا ہے…';
+
+  @override
+  String get voiceTranscribing => 'آپ کا پیغام سمجھا جا رہا ہے…';
+
+  @override
+  String get voiceAnswering => 'جواب دیا جا رہا ہے…';
+
+  @override
+  String get voiceNothingHeard =>
+      'آواز سمجھ نہیں آئی۔ فون کے تھوڑا قریب ہو کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get voiceMicNeeded =>
+      'صوتی پیغام کے لیے Convora کو آپ کے مائیکروفون کی ضرورت ہے۔';
+
+  @override
+  String get voiceMicOff =>
+      'Convora کے لیے مائیکروفون بند ہے۔ صوتی پیغام بھیجنے کے لیے اسے سیٹنگز میں آن کریں۔';
 }

@@ -1,5 +1,5 @@
-- AI chat: a soft green glow rises while Convora reads your recordings and writes its answer.
-- After an answer, the tab bar slides away for more reading room. Tap or scroll the chat to bring it back.
+- Voice messages in the AI chat: tap the microphone and ask out loud. A soft green glow moves with your voice until the answer is there.
+- After a spoken question, the tab bar stays away for more reading room. Tap or scroll the chat to bring it back.
 - Offline mode (Pro and Ultra): Urdu and English recordings made without internet are transcribed on your phone. Turn it on in Settings; it needs one download of 474 MB.
 - Recordings made offline now finish by themselves once you're back online. No need to tap Try again.
 - Save audio to Files: keep a copy of any recording on your phone, from its share button.

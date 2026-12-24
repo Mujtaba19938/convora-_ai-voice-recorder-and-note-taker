@@ -2295,4 +2295,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bgDownloadingOffline => 'Downloading offline mode';
+
+  @override
+  String get voiceMessage => 'Voice message';
+
+  @override
+  String get voiceListening => 'Listening…';
+
+  @override
+  String get voiceTranscribing => 'Understanding your message…';
+
+  @override
+  String get voiceAnswering => 'Answering…';
+
+  @override
+  String get voiceNothingHeard =>
+      'Didn\'t catch that. Try again, a little closer to the phone.';
+
+  @override
+  String get voiceMicNeeded =>
+      'Convora needs your microphone for voice messages.';
+
+  @override
+  String get voiceMicOff =>
+      'Microphone access is blocked for Convora. Turn it on in Settings to send voice messages.';
 }

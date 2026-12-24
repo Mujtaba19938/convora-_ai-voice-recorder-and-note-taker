@@ -9,6 +9,7 @@ import 'package:convora/features/ai/answer_glow.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/ai/chat_models.dart';
 import 'package:convora/features/ai/chat_view.dart';
+import 'package:convora/features/ai/voice_message.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/theme/tokens.dart';
@@ -308,32 +309,91 @@ void main() {
       expect(find.byTooltip('Copy answer'), findsOneWidget);
     });
 
-    group('the tab bar', () {
-      bool hidden(WidgetTester tester) =>
-          ProviderScope.containerOf(tester.element(find.byType(ChatView)))
-              .read(navBarHiddenProvider);
+    group('a voice message', () {
+      ProviderContainer of(WidgetTester tester) =>
+          ProviderScope.containerOf(tester.element(find.byType(ChatView)));
+
+      bool hidden(WidgetTester tester) => of(tester).read(navBarHiddenProvider);
+
+      VoicePhase phase(WidgetTester tester) =>
+          of(tester).read(voiceMessageProvider).phase;
 
       double inputBottom(WidgetTester tester) =>
           tester.getRect(find.byType(TextField)).bottom;
 
+      bool glowing(WidgetTester tester) =>
+          tester.widget<AnswerGlow>(find.byType(AnswerGlow)).active;
+
+      // The clock ticks and the glow moves while listening, so nothing
+      // settles.
+      Future<void> speak(WidgetTester tester, {int seconds = 2}) async {
+        await tester.tap(find.byTooltip('Voice message'));
+        await tester.pump();
+        for (var i = 0; i < seconds * 4; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+      }
+
       Future<void> ask(WidgetTester tester) async {
-        await tester.tap(find.text('Key notes from my last recording'));
-        await tester.pumpAndSettle();
-        // The glow goes first, then the bar.
-        await tester.pump(AnswerGlow.fadeOut);
+        await speak(tester);
+        await tester.tap(find.byTooltip('Send'));
         await tester.pumpAndSettle();
       }
 
-      testWidgets('goes after an answer and comes back on a touch', (
+      setUp(() => fakes.ai.transcript = 'What did we decide?');
+
+      testWidgets('takes the place of the text box, with the glow', (
         tester,
       ) async {
         await pumpApp(tester);
-        final before = inputBottom(tester);
-        await ask(tester);
+        expect(glowing(tester), isFalse);
+        await speak(tester);
+        expect(fakes.recorder.calls, ['start']);
+        expect(find.text('Listening…'), findsOneWidget);
+        expect(find.text('00:02'), findsOneWidget);
+        expect(glowing(tester), isTrue);
         expect(hidden(tester), isTrue);
         expect(find.semantics.byLabel('History'), findsNothing);
-        expect(inputBottom(tester), greaterThan(before + 50));
+        expect(find.byType(TextField).hitTestable(), findsNothing);
 
+        fakes.recorder.emit(0.7);
+        final glow = tester.widget<AnswerGlow>(find.byType(AnswerGlow));
+        expect(glow.voice!(), greaterThan(0.3));
+
+        await tester.tap(find.byTooltip('Cancel'));
+        await tester.pumpAndSettle();
+        expect(fakes.recorder.calls, ['start', 'cancel']);
+        expect(fakes.ai.calls, isEmpty);
+        expect(glowing(tester), isFalse);
+        expect(hidden(tester), isFalse);
+        expect(find.byType(TextField).hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('is understood, asked and answered', (tester) async {
+        await pumpApp(tester);
+        final before = inputBottom(tester);
+        final gate = fakes.ai.gate = Completer<void>();
+        await speak(tester);
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Understanding your message…'), findsOneWidget);
+        expect(glowing(tester), isTrue);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(
+          fakes.ai.chatRequests.single.messages.last.text,
+          'What did we decide?',
+        );
+        expect(fakes.ai.transcribeDurations.single!.inSeconds, 2);
+        expect(fakes.ai.transcribeQuestions, [true]);
+        expect(phase(tester), VoicePhase.idle);
+        expect(glowing(tester), isFalse);
+
+        // The text box is back, the tab bar only after a touch.
+        expect(hidden(tester), isTrue);
+        expect(inputBottom(tester), greaterThan(before + 50));
         await tester.tap(find.text('Key notes:\n• Beta ships Friday'));
         await tester.pumpAndSettle();
         expect(hidden(tester), isFalse);
@@ -341,35 +401,124 @@ void main() {
         expect(inputBottom(tester), before);
       });
 
-      testWidgets('comes back with the back button, not leaving the app', (
+      testWidgets('typed questions leave the bars and the glow alone', (
         tester,
       ) async {
         await pumpApp(tester);
+        await tester.tap(find.text('Key notes from my last recording'));
+        await tester.pump();
+        expect(glowing(tester), isFalse);
+        await tester.pumpAndSettle();
+        expect(hidden(tester), isFalse);
+      });
+
+      testWidgets('a slip of the finger is not sent', (tester) async {
+        await pumpApp(tester);
+        await speak(tester, seconds: 0);
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pumpAndSettle();
+        expect(fakes.ai.calls, isEmpty);
+        expect(find.textContaining("Didn't catch that"), findsOneWidget);
+        await tester.tap(find.byTooltip('Try again'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(phase(tester), VoicePhase.listening);
+        await tester.tap(find.byTooltip('Cancel'));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('can be tried again without speaking again', (tester) async {
+        fakes.ai.transcribeError = const AiNetworkFailure();
+        await pumpApp(tester);
         await ask(tester);
+        expect(phase(tester), VoicePhase.failed);
+        expect(glowing(tester), isFalse);
+        await tester.tap(find.byTooltip('Try again'));
+        await tester.pumpAndSettle();
+        expect(fakes.recorder.calls, ['start', 'stop']);
+        expect(fakes.ai.chatRequests, hasLength(1));
+      });
+
+      testWidgets('needs the microphone', (tester) async {
+        fakes.recorder.permission = MicPermission.permanentlyDenied;
+        await pumpApp(tester);
+        await tester.tap(find.byTooltip('Voice message'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(fakes.recorder.calls, isEmpty);
+        expect(phase(tester), VoicePhase.idle);
+        expect(find.text('Open settings'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+      });
+
+      testWidgets('is sent by itself at the longest', (tester) async {
+        await pumpApp(tester);
+        await speak(tester, seconds: 121);
+        await tester.pumpAndSettle();
+        expect(fakes.ai.chatRequests, hasLength(1));
+      });
+
+      testWidgets('ends with the back button, not leaving the app', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await speak(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(fakes.recorder.calls, ['start', 'cancel']);
+        expect(hidden(tester), isFalse);
+
+        // After an answer, Back brings the bar back first.
+        await ask(tester);
+        expect(hidden(tester), isTrue);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(hidden(tester), isFalse);
-        expect(find.byType(ChatView), findsOneWidget);
       });
 
-      testWidgets('comes back for the summaries', (tester) async {
+      testWidgets('ends when leaving for the summaries', (tester) async {
         await pumpApp(tester);
-        await ask(tester);
+        await speak(tester);
         await tester.tap(find.text('Summaries'));
         await tester.pumpAndSettle();
+        expect(fakes.recorder.calls, ['start', 'cancel']);
         expect(find.semantics.byLabel('History'), findsOne);
       });
 
-      testWidgets('stays after a failed answer', (tester) async {
+      testWidgets('is sent when the app goes to the background', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await speak(tester);
+        [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ].forEach(tester.binding.handleAppLifecycleStateChanged);
+        await tester.pump();
+        expect(fakes.recorder.calls, ['start', 'stop']);
+        [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ].forEach(tester.binding.handleAppLifecycleStateChanged);
+        await tester.pumpAndSettle();
+        expect(fakes.ai.chatRequests, hasLength(1));
+      });
+
+      testWidgets('brings the tab bar back after a failed answer', (
+        tester,
+      ) async {
         fakes.ai
           ..chatReply = []
           ..chatError = const AiNetworkFailure();
         await pumpApp(tester);
         await ask(tester);
+        expect(phase(tester), VoicePhase.idle);
         expect(hidden(tester), isFalse);
       });
 
-      testWidgets('stays for a screen reader', (tester) async {
+      testWidgets('leaves the tab bar for a screen reader', (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             const FakeAccessibilityFeatures(accessibleNavigation: true);
         addTearDown(

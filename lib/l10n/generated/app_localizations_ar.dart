@@ -2290,4 +2290,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bgDownloadingOffline => 'جارٍ تنزيل الوضع بدون إنترنت';
+
+  @override
+  String get voiceMessage => 'رسالة صوتية';
+
+  @override
+  String get voiceListening => 'جارٍ الاستماع…';
+
+  @override
+  String get voiceTranscribing => 'جارٍ فهم رسالتك…';
+
+  @override
+  String get voiceAnswering => 'جارٍ الرد…';
+
+  @override
+  String get voiceNothingHeard =>
+      'لم نسمعك جيدًا. حاول مرة أخرى واقترب قليلًا من الهاتف.';
+
+  @override
+  String get voiceMicNeeded => 'يحتاج Convora إلى الميكروفون للرسائل الصوتية.';
+
+  @override
+  String get voiceMicOff =>
+      'الوصول إلى الميكروفون محظور على Convora. فعّله من الإعدادات لإرسال رسائل صوتية.';
 }

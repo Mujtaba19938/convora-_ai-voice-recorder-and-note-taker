@@ -7,13 +7,18 @@ import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_report.dart';
+import 'package:convora/features/ai/ai_tab.dart';
 import 'package:convora/features/ai/answer_glow.dart';
 import 'package:convora/features/ai/chat_controller.dart';
+import 'package:convora/features/ai/voice_message.dart';
 import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/attachment_widgets.dart';
 import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/voice_note_import.dart';
+import 'package:convora/features/recording/recorder_service.dart';
+import 'package:convora/features/recording/recording_controller.dart'
+    show formatClock;
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/services.dart';
@@ -40,12 +45,21 @@ class _ChatViewState extends ConsumerState<ChatView> {
   /// chat turns to it once it's ready.
   String? _awaiting;
 
-  /// Runs from the end of an answer until the tab bar goes.
-  Timer? _hideNavBar;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The microphone goes quiet in the background: what was said until then
+    // is sent.
+    _lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(ref.read(voiceMessageProvider.notifier).send()),
+    );
+  }
 
   @override
   void dispose() {
-    _hideNavBar?.cancel();
+    _lifecycle.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -162,36 +176,72 @@ class _ChatViewState extends ConsumerState<ChatView> {
     unawaited(toast.show(l.voiceNoteReady));
   }
 
-  /// Puts the tab bar away once an answer is complete and its glow has faded.
-  void _onChat(ChatState? was, ChatState now) {
-    if (now.streaming) {
-      _hideNavBar?.cancel();
-      return;
-    }
-    final answered =
-        (was?.streaming ?? false) &&
-        now.error == null &&
-        now.messages.isNotEmpty &&
-        !now.messages.last.isUser;
-    if (!answered) {
-      // A failed answer, or another chat.
-      if (now.error != null || now.messages.isEmpty) _showNavBar();
-      return;
-    }
-    // A screen reader's user couldn't tell where the tabs went.
-    if (MediaQuery.accessibleNavigationOf(context)) return;
-    _hideNavBar?.cancel();
-    _hideNavBar = Timer(AnswerGlow.fadeOut, () {
-      if (mounted && ref.read(selectedTabProvider) == AppTab.ai) {
-        ref.read(navBarHiddenProvider.notifier).hide();
+  /// The microphone: listens to a question in place of the text box.
+  Future<void> _speak() async {
+    FocusScope.of(context).unfocus();
+    final l = context.l10n;
+    final toast = Toaster.of(context);
+    final allowed = await ref.read(voiceMessageProvider.notifier).start((text) {
+      if (mounted) {
+        _send(text);
+      } else {
+        ref.read(chatProvider.notifier).send(text);
       }
     });
+    switch (allowed) {
+      case MicPermission.granted:
+        return;
+      case MicPermission.denied:
+        unawaited(toast.show(l.voiceMicNeeded, kind: ToastKind.error));
+      case MicPermission.permanentlyDenied:
+        unawaited(
+          toast.show(
+            l.voiceMicOff,
+            kind: ToastKind.error,
+            actionLabel: l.openSettings,
+            onAction: () =>
+                unawaited(ref.read(recorderServiceProvider).openSettings()),
+          ),
+        );
+    }
+  }
+
+  /// The tab bar goes with the text box when a voice message starts. After
+  /// the answer it stays away until the chat is touched.
+  void _onVoice(VoiceState? was, VoiceState now) {
+    if (now.isActive) {
+      // A screen reader's user couldn't tell where the tabs went.
+      if (!(was?.isActive ?? false) &&
+          !MediaQuery.accessibleNavigationOf(context)) {
+        ref.read(navBarHiddenProvider.notifier).hide();
+      }
+      return;
+    }
+    final chat = ref.read(chatProvider);
+    final answered =
+        was?.phase == VoicePhase.answering &&
+        chat.error == null &&
+        chat.messages.isNotEmpty &&
+        !chat.messages.last.isUser;
+    if (!answered) _showNavBar();
+  }
+
+  void _onChat(ChatState? was, ChatState now) {
+    // Another chat was opened: the voice message was meant for the last one.
+    if (was != null && was.messages != now.messages) {
+      unawaited(ref.read(voiceMessageProvider.notifier).leave());
+    }
+    // A failed answer, or a new chat.
+    if (now.error != null || now.messages.isEmpty) _showNavBar();
   }
 
   void _showNavBar() {
-    _hideNavBar?.cancel();
+    if (ref.read(voiceMessageProvider).isActive) return;
     ref.read(navBarHiddenProvider.notifier).show();
   }
+
+  void _leave(Object? _, Object? _) =>
+      unawaited(ref.read(voiceMessageProvider.notifier).leave());
 
   void _removePending(Attachment a) {
     final id = _pendingFor;
@@ -216,7 +266,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
   Widget build(BuildContext context) {
     ref
       ..listen(recordingsProvider, _onRecordings)
-      ..listen(chatProvider, _onChat);
+      ..listen(chatProvider, _onChat)
+      ..listen(voiceMessageProvider, _onVoice)
+      ..listen(selectedTabProvider, _leave)
+      ..listen(aiTabModeProvider, _leave);
+    final voice = ref.watch(voiceMessageProvider);
     final chat = ref.watch(chatProvider);
     final all = ref.watch(recordingsProvider);
     final recordings = chatReadyRecordings(all);
@@ -319,16 +373,26 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
             child: child,
           ),
-          child: _InputBar(
-            controller: _input,
-            enabled: canAsk,
-            canAdd: _awaiting == null,
-            streaming: chat.streaming,
-            onSend: _send,
-            onStop: ref.read(chatProvider.notifier).stop,
-            onAdd: () => unawaited(_add(recordings)),
-            pending: chat.scopeId == _pendingFor ? _pending : const [],
-            onRemove: _removePending,
+          child: _VoiceSwap(
+            voice: voice,
+            onCancel: () =>
+                unawaited(ref.read(voiceMessageProvider.notifier).cancel()),
+            onSend: () =>
+                unawaited(ref.read(voiceMessageProvider.notifier).send()),
+            onRetry: () =>
+                unawaited(ref.read(voiceMessageProvider.notifier).retry()),
+            child: _InputBar(
+              controller: _input,
+              enabled: canAsk,
+              canAdd: _awaiting == null,
+              streaming: chat.streaming,
+              onSend: _send,
+              onSpeak: () => unawaited(_speak()),
+              onStop: ref.read(chatProvider.notifier).stop,
+              onAdd: () => unawaited(_add(recordings)),
+              pending: chat.scopeId == _pendingFor ? _pending : const [],
+              onRemove: _removePending,
+            ),
           ),
         ),
       ],
@@ -342,7 +406,17 @@ class _ChatViewState extends ConsumerState<ChatView> {
             bottom: MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: AnswerGlow(
-            active: chat.streaming,
+            active: switch (voice.phase) {
+              VoicePhase.listening ||
+              VoicePhase.transcribing ||
+              VoicePhase.answering => true,
+              VoicePhase.idle || VoicePhase.failed => false,
+            },
+            voice: voice.phase == VoicePhase.listening
+                ? () => glowFromLevel(
+                    ref.read(voiceMessageProvider.notifier).level,
+                  )
+                : null,
             progress: chat.streaming ? chat.messages.last.text.length : 0,
           ),
         ),
@@ -822,7 +896,203 @@ class _TouchDetector extends StatelessWidget {
   );
 }
 
-/// The pill at the bottom: add files, type, send.
+/// The text box, or a voice message in its place: one fades into the other.
+class _VoiceSwap extends StatelessWidget {
+  const new({
+    required this.voice,
+    required this.onCancel,
+    required this.onSend,
+    required this.onRetry,
+    required this.child,
+  });
+
+  final VoiceState voice;
+  final VoidCallback onCancel;
+  final VoidCallback onSend;
+  final VoidCallback onRetry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final speaking = voice.isActive;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : navBarMotion;
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        IgnorePointer(
+          ignoring: speaking,
+          child: ExcludeFocus(
+            excluding: speaking,
+            child: ExcludeSemantics(
+              excluding: speaking,
+              child: AnimatedSlide(
+                offset: Offset(0, speaking ? 0.4 : 0),
+                duration: duration,
+                curve: Curves.easeInOutCubic,
+                child: AnimatedOpacity(
+                  opacity: speaking ? 0 : 1,
+                  duration: duration,
+                  curve: Curves.easeInOut,
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+        IgnorePointer(
+          ignoring: !speaking,
+          child: AnimatedSwitcher(
+            duration: duration,
+            child: speaking
+                ? _VoiceBar(
+                    voice: voice,
+                    onCancel: onCancel,
+                    onSend: onSend,
+                    onRetry: onRetry,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A voice message under way: cancel, how far it has got, and send.
+class _VoiceBar extends StatelessWidget {
+  const new({
+    required this.voice,
+    required this.onCancel,
+    required this.onSend,
+    required this.onRetry,
+  });
+
+  final VoiceState voice;
+  final VoidCallback onCancel;
+  final VoidCallback onSend;
+  final VoidCallback onRetry;
+
+  static const _button = 56.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final text = Theme.of(context).textTheme;
+    final l = context.l10n;
+    final phase = voice.phase;
+    final answering = phase == VoicePhase.answering;
+
+    Widget button(
+      IconData icon,
+      String tooltip,
+      VoidCallback onPressed, {
+      bool main = false,
+    }) => IconButton.filled(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: main
+            ? tokens.inkButton
+            : tokens.surfaceCard.withValues(alpha: 0.92),
+        foregroundColor: main ? tokens.onInkButton : tokens.ink,
+        fixedSize: const Size.square(_button),
+        minimumSize: const Size.square(_button),
+      ),
+      icon: Icon(icon, size: 26),
+    );
+
+    return Row(
+      children: [
+        if (answering)
+          const SizedBox.square(dimension: _button)
+        else
+          button(Icons.close_rounded, l.cancel, onCancel),
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Center(
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: tokens.surfaceCard.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(Radii.md),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.sm,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        switch (phase) {
+                          VoicePhase.idle ||
+                          VoicePhase.listening => l.voiceListening,
+                          VoicePhase.transcribing => l.voiceTranscribing,
+                          VoicePhase.answering => l.voiceAnswering,
+                          VoicePhase.failed => voice.error ?? '',
+                        },
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          color: phase == VoicePhase.failed
+                              ? tokens.recordDot
+                              : tokens.ink,
+                        ),
+                      ),
+                    ),
+                    if (phase == VoicePhase.listening)
+                      Text(
+                        formatClock(voice.elapsed),
+                        style: text.labelMedium?.copyWith(
+                          color: tokens.inkMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.sm),
+        switch (phase) {
+          VoicePhase.listening => button(
+            Icons.arrow_upward_rounded,
+            l.send,
+            onSend,
+            main: true,
+          ),
+          VoicePhase.answering => button(
+            Icons.stop_rounded,
+            l.stop,
+            onCancel,
+            main: true,
+          ),
+          VoicePhase.failed when voice.planLimited => button(
+            Icons.workspace_premium_outlined,
+            l.seePlans,
+            () => unawaited(context.push('/plans')),
+            main: true,
+          ),
+          VoicePhase.failed => button(
+            voice.heardNothing ? Icons.mic_rounded : Icons.refresh_rounded,
+            l.tryAgain,
+            onRetry,
+            main: true,
+          ),
+          VoicePhase.idle ||
+          VoicePhase.transcribing => const SizedBox.square(dimension: _button),
+        },
+      ],
+    );
+  }
+}
+
+/// The pill at the bottom: add files, type or speak, send.
 class _InputBar extends StatelessWidget {
   const new({
     required this.controller,
@@ -830,6 +1100,7 @@ class _InputBar extends StatelessWidget {
     required this.canAdd,
     required this.streaming,
     required this.onSend,
+    required this.onSpeak,
     required this.onStop,
     required this.onAdd,
     required this.pending,
@@ -844,6 +1115,9 @@ class _InputBar extends StatelessWidget {
   final bool canAdd;
   final bool streaming;
   final VoidCallback onSend;
+
+  /// Asks by voice instead.
+  final VoidCallback onSpeak;
   final VoidCallback onStop;
   final VoidCallback onAdd;
 
@@ -948,10 +1222,16 @@ class _InputBar extends StatelessWidget {
               ValueListenableBuilder(
                 valueListenable: controller,
                 builder: (context, value, _) {
-                  final canSend = enabled && value.text.trim().isNotEmpty;
+                  // The microphone makes way for Send once there's text.
+                  final typed = value.text.trim().isNotEmpty;
+                  final (icon, tooltip, action) = streaming
+                      ? (Icons.stop_rounded, l.stop, onStop)
+                      : typed
+                      ? (Icons.arrow_upward_rounded, l.send, onSend)
+                      : (Icons.mic_rounded, l.voiceMessage, onSpeak);
                   return IconButton.filled(
-                    tooltip: streaming ? l.stop : l.send,
-                    onPressed: streaming ? onStop : (canSend ? onSend : null),
+                    tooltip: tooltip,
+                    onPressed: streaming || enabled ? action : null,
                     style: IconButton.styleFrom(
                       backgroundColor: tokens.inkButton,
                       foregroundColor: tokens.onInkButton,
@@ -960,11 +1240,7 @@ class _InputBar extends StatelessWidget {
                       fixedSize: const Size.square(_button),
                       minimumSize: const Size.square(_button),
                     ),
-                    icon: Icon(
-                      streaming
-                          ? Icons.stop_rounded
-                          : Icons.arrow_upward_rounded,
-                    ),
+                    icon: Icon(icon),
                   );
                 },
               ),

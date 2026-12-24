@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_tab.dart';
+import 'package:convora/features/ai/voice_message.dart';
 import 'package:convora/features/background/background_permission_prompt.dart';
 import 'package:convora/features/home/home_screen.dart';
 import 'package:convora/features/library/history_tab.dart';
@@ -86,11 +89,20 @@ class AppShell extends ConsumerWidget {
       ..listen(selectedTabProvider, showBar)
       ..listen(aiTabModeProvider, showBar);
     final hidden = tab == AppTab.ai && ref.watch(navBarHiddenProvider);
+    final speaking =
+        tab == AppTab.ai &&
+        ref.watch(voiceMessageProvider.select((v) => v.isActive));
     return PopScope(
-      // Back brings the bar back before it leaves the app.
-      canPop: !hidden,
+      // Back ends a voice message, then brings the bar back, and only then
+      // leaves the app.
+      canPop: !hidden && !speaking,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) ref.read(navBarHiddenProvider.notifier).show();
+        if (popped) return;
+        if (speaking) {
+          unawaited(ref.read(voiceMessageProvider.notifier).cancel());
+        } else {
+          ref.read(navBarHiddenProvider.notifier).show();
+        }
       },
       child: BackgroundPermissionPrompt(
         child: ShareImportListener(
