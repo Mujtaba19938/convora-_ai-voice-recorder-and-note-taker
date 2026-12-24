@@ -616,6 +616,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'يقوم Groq بنسخ صوتك ويكتب Claude الملخصات والإجابات. أثناء تسجيل دخولك، تُنسخ التسجيلات احتياطيًا إلى حسابك حتى تحذفها. بلا إعلانات ولا تتبّع.';
 
   @override
+  String get crashReports => 'إرسال تقارير الأعطال';
+
+  @override
+  String get crashReportsBody =>
+      'عندما يتعطل Convora، يخبرنا هذا بما حدث وعلى أي هاتف. لا تتضمن التقارير أبدًا تسجيلاتك أو نصوصك أو ملاحظاتك.';
+
+  @override
   String get sectionLanguage => 'اللغة';
 
   @override

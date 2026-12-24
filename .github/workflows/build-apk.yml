@@ -121,6 +121,16 @@ jobs:
           grep -q 'androidx.appcompat:appcompat' android/app/build.gradle.kts
           grep -q 'USE_BIOMETRIC' android/app/src/main/AndroidManifest.xml
 
+      # Crash reports (Firebase Crashlytics), off until the app has read the
+      # user's setting.
+      - name: Add crash reports
+        run: |
+          python3 tool/android_crash_reports.py android
+          grep -q 'com.google.firebase.crashlytics' android/app/build.gradle.kts
+          grep -q 'mappingFileUploadEnabled' android/app/build.gradle.kts
+          grep -q 'firebase_crashlytics_collection_enabled' android/app/src/main/AndroidManifest.xml
+          test -f android/app/google-services.json
+
       # Start recording in one tap: a home-screen widget that records by
       # itself, plus a Quick Settings tile and a long-press app shortcut that
       # open convora://app/record.
@@ -221,6 +231,8 @@ jobs:
         env:
           CONVORA_KEYSTORE_PASSWORD: ${{ secrets.CONVORA_KEYSTORE_PASSWORD }}
           REVENUECAT_KEY: ${{ vars.REVENUECAT_KEY }}
+          # Lets Crashlytics show readable Android code in reports.
+          CRASHLYTICS_UPLOAD: ${{ github.ref == 'refs/heads/main' }}
         run: |
           flutter build appbundle --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
           cp build/app/outputs/bundle/release/app-release.aab convora.aab

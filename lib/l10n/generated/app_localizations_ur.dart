@@ -622,6 +622,13 @@ class AppLocalizationsUr extends AppLocalizations {
       'Groq آپ کی آڈیو ٹرانسکرائب کرتا ہے اور Claude خلاصے اور جوابات لکھتا ہے۔ سائن ان ہونے پر ریکارڈنگز آپ کے اکاؤنٹ میں بیک اپ ہوتی ہیں جب تک آپ انہیں ڈیلیٹ نہ کریں۔ نہ اشتہارات، نہ ٹریکنگ۔';
 
   @override
+  String get crashReports => 'کریش رپورٹس بھیجیں';
+
+  @override
+  String get crashReportsBody =>
+      'جب Convora کریش ہو تو ہمیں پتا چلتا ہے کہ کیا خرابی ہوئی اور کس فون پر۔ آپ کی ریکارڈنگز، ٹرانسکرپٹس اور نوٹس کبھی شامل نہیں ہوتے۔';
+
+  @override
   String get sectionLanguage => 'زبان';
 
   @override

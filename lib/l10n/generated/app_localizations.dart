@@ -1219,6 +1219,18 @@ abstract class AppLocalizations {
   /// **'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.'**
   String get privacyBody;
 
+  /// No description provided for @crashReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Send crash reports'**
+  String get crashReports;
+
+  /// No description provided for @crashReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.'**
+  String get crashReportsBody;
+
   /// No description provided for @sectionLanguage.
   ///
   /// In en, this message translates to:

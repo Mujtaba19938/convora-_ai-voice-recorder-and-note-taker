@@ -263,6 +263,8 @@
   "autoProcessBody": "Right after you save. When off, start it from a recording's page.",
   "privacyTitle": "How your data is handled",
   "privacyBody": "Groq transcribes your audio and Claude writes summaries and answers. While you're signed in, recordings are backed up to your account until you delete them. No ads, no tracking.",
+  "crashReports": "Send crash reports",
+  "crashReportsBody": "When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.",
   "sectionLanguage": "Language",
   "appLanguage": "App language",
   "phoneLanguage": "Phone's language",

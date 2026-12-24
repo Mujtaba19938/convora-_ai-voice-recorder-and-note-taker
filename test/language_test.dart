@@ -82,7 +82,7 @@ void main() {
     setUp(() => fakes = Fakes());
 
     Future<void> pumpApp(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.physicalSize = const Size(390, 2800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

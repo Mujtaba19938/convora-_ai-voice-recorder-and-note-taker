@@ -39,7 +39,9 @@ For every type below:
 | Messages → **Other in-app messages** (AI chat questions) | Yes | Optional | App functionality |
 | App activity → **Other user-generated content** (transcripts, summaries, notes, to-dos, AI reports) | No | Optional | App functionality |
 | App activity → **App interactions** (monthly usage counts) | No | Required | App functionality, Fraud prevention/security |
-| Device or other IDs → **Device or other IDs** (RevenueCat's purchase identifiers) | No | Optional (paid plans only) | App functionality |
+| Device or other IDs → **Device or other IDs** (RevenueCat's purchase identifiers; Crashlytics' random installation ID) | No | Optional (paid plans; crash reports can be turned off) | App functionality, Analytics |
+| App info and performance → **Crash logs** (Firebase Crashlytics) | No | Optional (can be turned off in Settings) | Analytics |
+| App info and performance → **Diagnostics** (phone model, Android version, free memory and storage, sent with a crash) | No | Optional (can be turned off in Settings) | Analytics |
 
 ## Not collected
 
@@ -50,10 +52,10 @@ For every type below:
 - Health
 - Web browsing
 - Installed apps
-- Crash logs and diagnostics (no crash reporting)
 - Advertising ID
 
-The app has no ads and no analytics.
+The app has no ads and doesn't track what people do in it. Google's form
+puts finding and fixing crashes under the purpose "Analytics".
 
 ## Other Play Console declarations
 

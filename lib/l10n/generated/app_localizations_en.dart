@@ -626,6 +626,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.';
 
   @override
+  String get crashReports => 'Send crash reports';
+
+  @override
+  String get crashReportsBody =>
+      'When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.';
+
+  @override
   String get sectionLanguage => 'Language';
 
   @override

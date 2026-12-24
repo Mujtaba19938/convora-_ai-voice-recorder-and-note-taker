@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:convora/app.dart';
 import 'package:convora/core/config.dart';
+import 'package:convora/core/crash_reports.dart';
 import 'package:convora/core/licenses.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -21,17 +23,31 @@ Future<void> main() async {
     // Dates on to-dos in Urdu and Arabic.
     initializeDateFormatting(),
   ).wait;
+  final crashes = _crashReporter(auth);
+  reportUncaughtErrors(crashes);
+  unawaited(crashes.setEnabled(enabled: settings.crashReports));
   runApp(
     ProviderScope(
       overrides: [
         settingsStoreProvider.overrideWithValue(settingsStore),
         initialSettingsProvider.overrideWithValue(settings),
         authServiceProvider.overrideWithValue(auth),
+        crashReporterProvider.overrideWithValue(crashes),
       ],
       child: const ConvoraApp(),
     ),
   );
 }
+
+/// Crash reports from released Android builds. They need Firebase running,
+/// which is when [auth] has accounts.
+CrashReporter _crashReporter(AuthService auth) =>
+    kReleaseMode &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        auth.isAvailable
+    ? const FirebaseCrashReporter()
+    : const NoCrashReporter();
 
 /// Firebase accounts when this build has a Firebase config, else none.
 Future<AuthService> _initAuth() async {

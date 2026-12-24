@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/config.dart';
+import 'package:convora/core/crash_reports.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
@@ -361,6 +362,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
+    final crashReporter = ref.watch(crashReporterProvider);
     final user = ref.watch(authProvider);
     final controller = ref.read(settingsProvider.notifier);
     final count = ref.watch(recordingsProvider.select((r) => r.length));
@@ -551,6 +553,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   activeThumbColor: tokens.brand,
                   onChanged: (v) => unawaited(_setAppLock(enabled: v)),
                 ),
+                if (crashReporter.isSupported) ...[
+                  const _Divider(),
+                  SwitchListTile.adaptive(
+                    secondary: const Icon(Icons.bug_report_outlined),
+                    title: Text(l.crashReports),
+                    subtitle: Text(l.crashReportsBody),
+                    value: settings.crashReports,
+                    activeThumbColor: tokens.brand,
+                    onChanged: (v) {
+                      controller.setCrashReports(enabled: v);
+                      unawaited(crashReporter.setEnabled(enabled: v));
+                    },
+                  ),
+                ],
               ],
             ),
           ],
