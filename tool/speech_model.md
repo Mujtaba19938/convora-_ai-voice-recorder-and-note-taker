@@ -37,19 +37,18 @@ speakers, and are mostly whole sentences left out, so they jump around a lot.
 whisper.cpp's other packings: Q5_0 takes about three times as long, and Q8_0
 is almost twice the size.
 
-## Making the file
+## Making and publishing the file
 
-With whisper.cpp 1.9.6 built (`whisper-quantize`), and numpy and safetensors
-installed:
+The build on `main` does it (`tool/publish_speech_model.sh`): when the
+release isn't there yet, it makes the file from the author's original, stops
+unless the SHA-256 is the one in `lib/core/config.dart`, and publishes it
+before the app. To only make it:
 
-    curl -LO https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
-    curl -LO https://huggingface.co/umairmukati/urdu-whisper-turbo/resolve/ece8c4584a97390e737898af264a4385978d1564/model.safetensors
-    python3 tool/speech_model_convert.py ggml-large-v3-turbo.bin model.safetensors f16.bin
-    whisper-quantize f16.bin urdu-whisper-turbo-q4_0.bin q4_0
+    WORK=some/empty/folder tool/publish_speech_model.sh --make-only
 
 Packed as Q8_0 instead, all 587 parts are the same as in the author's own
 Q8_0 file, which is how the converter was checked.
 
-Publish it as a release that is **not** the latest one: the app looks for its
-own updates there. A new model needs a new release (`speech-model-2`), so
-apps already out keep finding theirs.
+The release is **not** marked as the latest one: the app looks for its own
+updates there. A new model needs a new release (`speech-model-2`), so apps
+already out keep finding theirs.

@@ -13,7 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Offline mode's download has to be there before an app that asks for it.
+  # Made and published once; after that this only looks.
+  speech-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish the speech model
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tool/publish_speech_model.sh
+
   build:
+    needs: speech-model
     runs-on: ubuntu-latest
     # Compiling the offline speech engine takes some minutes of this.
     timeout-minutes: 45
