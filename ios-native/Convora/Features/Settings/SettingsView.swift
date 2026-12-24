@@ -154,6 +154,7 @@ struct SettingsView: View {
                 Section(tr("sectionAbout")) {
                     Link(tr("privacyPolicy"), destination: LegalLine.privacy)
                     Link(tr("termsOfUse"), destination: LegalLine.terms)
+                    NavigationLink(tr("licenses")) { LicensesView() }
                     LabeledContent(tr("version", ["version": Bundle.main.appVersion]), value: "")
                 }
 

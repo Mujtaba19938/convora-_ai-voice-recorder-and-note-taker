@@ -65,6 +65,11 @@ struct AIView: View {
                     withAnimation { proxy.scrollTo("end", anchor: .bottom) }
                 }
             }
+            .background {
+                // Above the keyboard, but down to the screen's bottom edge.
+                AnswerGlow(active: chat.streaming, progress: chat.messages.last?.text.count ?? 0)
+                    .ignoresSafeArea(.container)
+            }
             .background(Brand.homeGradient.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { inputBar }
             .navigationTitle(tr("tabAi"))

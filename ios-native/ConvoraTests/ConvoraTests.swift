@@ -1265,3 +1265,19 @@ struct RecordSourceTests {
         #expect(reduced != plain)
     }
 }
+
+@MainActor
+struct AnswerGlowTests {
+    @Test func swaysWhileReadingAndLiftsWhenTextArrives() {
+        for step in 0..<200 {
+            let t = Double(step) / 10
+            let reading = AnswerPulse.level(at: t, sinceText: .infinity)
+            #expect((0.15...0.65).contains(reading))
+            #expect(abs(AnswerPulse.level(at: t, sinceText: 0) - reading - 0.4) < 1e-9)
+        }
+    }
+
+    @Test func theLicenceIsInTheApp() {
+        #expect(LicensesView.voiceGlow.contains("Jakub Antalik"))
+    }
+}
