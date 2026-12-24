@@ -16,7 +16,8 @@ jobs:
   # Offline mode's download has to be there before an app that asks for it.
   # Made and published once; after that this only looks.
   speech-model:
-    runs-on: ubuntu-latest
+    # Not the latest: other tools could make a slightly different file.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

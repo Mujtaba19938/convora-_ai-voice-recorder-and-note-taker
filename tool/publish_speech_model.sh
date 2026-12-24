@@ -45,9 +45,11 @@ build_quantizer() {
     "$work/whisper.tar.gz" "$(grep -oE "SHA256=[0-9a-f]{64}" $cmake | cut -d= -f2)"
   mkdir -p "$work/whisper"
   tar xzf "$work/whisper.tar.gz" -C "$work/whisper" --strip-components=1
-  # Not native: the same file has to come out on every machine.
+  # The same file has to come out on every machine: nothing tuned to this
+  # one, and no multiply and add in one step, which rounds differently.
   cmake -S "$work/whisper" -B "$work/build" -DCMAKE_BUILD_TYPE=Release \
     -DGGML_NATIVE=OFF -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF \
+    -DCMAKE_C_FLAGS=-ffp-contract=off -DCMAKE_CXX_FLAGS=-ffp-contract=off \
     >"$work/cmake.log"
   cmake --build "$work/build" --target whisper-quantize -j"$(nproc)" \
     >>"$work/cmake.log"
@@ -63,6 +65,8 @@ make_model() {
   "$work/venv/bin/pip" install -q "numpy>=2,<3" "safetensors>=0.5,<1"
   "$work/venv/bin/python" "$root/tool/speech_model_convert.py" \
     "$work/official.bin" "$work/model.safetensors" "$work/f16.bin"
+  # c593dc15... is right: tells which step went wrong when the end isn't.
+  sha256sum "$work/f16.bin"
   "$work/build/bin/whisper-quantize" "$work/f16.bin" "$work/$name" q4_0 \
     >"$work/quantize.log"
 }
