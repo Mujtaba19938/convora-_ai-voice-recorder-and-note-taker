@@ -14,6 +14,9 @@ struct AIView: View {
     @State private var awaiting: String?
     /// "Ready…" or "Couldn't transcribe…", under the conversation.
     @State private var notice: String?
+    /// Whether the tab bar is away, to leave room for an answer.
+    @State private var tabBarHidden = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var scope: Recording? { chat.scopeId.flatMap(store.byId) }
     private var canAsk: Bool { !store.chatReady.isEmpty }
@@ -61,13 +64,30 @@ struct AIView: View {
                     .padding(20)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                // A tap or a scroll by hand brings the tab bar back.
+                .simultaneousGesture(TapGesture().onEnded { showTabBar() })
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { showTabBar() }
+                }
                 .onChange(of: chat.messages.last?.text) {
                     withAnimation { proxy.scrollTo("end", anchor: .bottom) }
                 }
             }
+            .background {
+                // Above the keyboard, but down to the screen's bottom edge.
+                AnswerGlow(active: chat.streaming, progress: chat.messages.last?.text.count ?? 0)
+                    .ignoresSafeArea(.container)
+            }
             .background(Brand.homeGradient.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { inputBar }
             .navigationTitle(tr("tabAi"))
+            .toolbarVisibility(tabBarHidden ? .hidden : .automatic, for: .tabBar)
+            .onChange(of: chat.streaming) { was, now in
+                if was, !now { answerEnded() }
+            }
+            .onChange(of: chat.messages.isEmpty) { _, empty in
+                if empty { showTabBar() }
+            }
             .task {
                 // `-startChats YES` opens the history, for screenshots,
                 // once the tab has settled.
@@ -110,6 +130,25 @@ struct AIView: View {
                 Button(tr("close")) {}
             }
         }
+    }
+
+    /// Puts the tab bar away once an answer is complete and its glow has
+    /// faded. VoiceOver keeps it: its user couldn't tell where the tabs went.
+    private func answerEnded() {
+        guard chat.error == nil, chat.messages.last?.role != .user, !voiceOver else {
+            showTabBar()
+            return
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(0.55))
+            guard !chat.streaming, !chat.messages.isEmpty else { return }
+            withAnimation(.smooth(duration: 0.42)) { tabBarHidden = true }
+        }
+    }
+
+    private func showTabBar() {
+        guard tabBarHidden else { return }
+        withAnimation(.smooth(duration: 0.42)) { tabBarHidden = false }
     }
 
     /// "Ask about: All recordings" or one recording's name.

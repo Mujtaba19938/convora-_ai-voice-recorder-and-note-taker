@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		C0A000000000000000000401 /* ConvoraWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0A000000000000000000013 /* ConvoraWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0A000000000000000000402 /* VoiceGlowKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0A000000000000000000502 /* VoiceGlowKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0A000000000000000000402 /* VoiceGlowKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -139,6 +141,7 @@
 			);
 			name = Convora;
 			packageProductDependencies = (
+				C0A000000000000000000502 /* VoiceGlowKit */,
 			);
 			productName = Convora;
 			productReference = C0A000000000000000000011 /* Convora.app */;
@@ -223,6 +226,9 @@
 			);
 			mainGroup = C0A000000000000000000041;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C0A000000000000000000501 /* XCRemoteSwiftPackageReference "Libraries.dev" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0A000000000000000000042 /* Products */;
 			projectDirPath = "";
@@ -544,6 +550,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		C0A000000000000000000501 /* XCRemoteSwiftPackageReference "Libraries.dev" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Jakubantalik/Libraries.dev";
+			requirement = {
+				kind = revision;
+				revision = 7361c8323accc3ae83139dc89259cb828cf3c8b1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C0A000000000000000000502 /* VoiceGlowKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0A000000000000000000501 /* XCRemoteSwiftPackageReference "Libraries.dev" */;
+			productName = VoiceGlowKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C0A000000000000000000001 /* Project object */;
 }
