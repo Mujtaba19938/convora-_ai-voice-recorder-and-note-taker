@@ -4008,6 +4008,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading offline mode'**
   String get bgDownloadingOffline;
+
+  /// No description provided for @voiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get voiceMessage;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get voiceListening;
+
+  /// No description provided for @voiceTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Understanding your message…'**
+  String get voiceTranscribing;
+
+  /// No description provided for @voiceAnswering.
+  ///
+  /// In en, this message translates to:
+  /// **'Answering…'**
+  String get voiceAnswering;
+
+  /// No description provided for @voiceNothingHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t catch that. Try again, a little closer to the phone.'**
+  String get voiceNothingHeard;
+
+  /// No description provided for @voiceMicNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Convora needs your microphone for voice messages.'**
+  String get voiceMicNeeded;
+
+  /// No description provided for @voiceMicOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is blocked for Convora. Turn it on in Settings to send voice messages.'**
+  String get voiceMicOff;
 }
 
 class _AppLocalizationsDelegate

@@ -651,5 +651,12 @@
   "offlineDelete": "حذف التنزيل",
   "offlineDeleteBody": "يوفّر {size}. يمكنك تنزيله مرة أخرى في أي وقت.",
   "offlineLastRun": "آخر مرة: استغرق تسجيل مدته {sound} زمنًا قدره {took}",
-  "bgDownloadingOffline": "جارٍ تنزيل الوضع بدون إنترنت"
+  "bgDownloadingOffline": "جارٍ تنزيل الوضع بدون إنترنت",
+  "voiceMessage": "رسالة صوتية",
+  "voiceListening": "جارٍ الاستماع…",
+  "voiceTranscribing": "جارٍ فهم رسالتك…",
+  "voiceAnswering": "جارٍ الرد…",
+  "voiceNothingHeard": "لم نسمعك جيدًا. حاول مرة أخرى واقترب قليلًا من الهاتف.",
+  "voiceMicNeeded": "يحتاج Convora إلى الميكروفون للرسائل الصوتية.",
+  "voiceMicOff": "الوصول إلى الميكروفون محظور على Convora. فعّله من الإعدادات لإرسال رسائل صوتية."
 }

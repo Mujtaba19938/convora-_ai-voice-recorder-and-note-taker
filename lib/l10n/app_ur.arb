@@ -651,5 +651,12 @@
   "offlineDelete": "ڈاؤن لوڈ حذف کریں",
   "offlineDeleteBody": "{size} جگہ خالی ہوگی۔ آپ اسے کبھی بھی دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔",
   "offlineLastRun": "پچھلی بار: {sound} کی آواز میں {took} لگے",
-  "bgDownloadingOffline": "آف لائن موڈ ڈاؤن لوڈ ہو رہا ہے"
+  "bgDownloadingOffline": "آف لائن موڈ ڈاؤن لوڈ ہو رہا ہے",
+  "voiceMessage": "صوتی پیغام",
+  "voiceListening": "سن رہا ہے…",
+  "voiceTranscribing": "آپ کا پیغام سمجھا جا رہا ہے…",
+  "voiceAnswering": "جواب دیا جا رہا ہے…",
+  "voiceNothingHeard": "آواز سمجھ نہیں آئی۔ فون کے تھوڑا قریب ہو کر دوبارہ کوشش کریں۔",
+  "voiceMicNeeded": "صوتی پیغام کے لیے Convora کو آپ کے مائیکروفون کی ضرورت ہے۔",
+  "voiceMicOff": "Convora کے لیے مائیکروفون بند ہے۔ صوتی پیغام بھیجنے کے لیے اسے سیٹنگز میں آن کریں۔"
 }

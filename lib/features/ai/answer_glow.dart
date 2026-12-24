@@ -3,13 +3,22 @@ import 'dart:math' as math;
 import 'package:convora/core/widgets/voice_glow.dart';
 import 'package:flutter/widgets.dart';
 
-/// The glow behind the chat while the AI works: it sways while the
-/// recordings are read, and lifts as each piece of the answer arrives.
+/// The glow behind the chat during a voice message: it follows the voice,
+/// then sways while the recordings are read, and lifts as each piece of the
+/// answer arrives.
 class AnswerGlow extends StatefulWidget {
-  const new({required this.active, required this.progress, super.key});
+  const new({
+    required this.active,
+    required this.progress,
+    this.voice,
+    super.key,
+  });
 
-  /// Whether an answer is on its way.
+  /// Whether a voice message is being spoken or answered.
   final bool active;
+
+  /// How loud the voice is, 0 to 1, while it's being listened to.
+  final double Function()? voice;
 
   /// How much of the answer is here; each increase lifts the glow.
   final int progress;
@@ -36,7 +45,8 @@ class _AnswerGlowState extends State<AnswerGlow> {
 
   @override
   Widget build(BuildContext context) => VoiceGlow(
-    level: () => answerLevel(_now, sinceText: _now - _arrivedAt),
+    level:
+        widget.voice ?? () => answerLevel(_now, sinceText: _now - _arrivedAt),
     active: widget.active,
   );
 }

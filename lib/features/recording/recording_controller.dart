@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convora/features/ai/voice_message.dart';
 import 'package:convora/features/background/background_work.dart';
 
 import 'package:convora/features/recording/phone_audio.dart';
@@ -140,6 +141,11 @@ class RecordingController extends Notifier<RecordingState> {
       return;
     }
     state = state.copyWith(status: RecordingStatus.requestingPermission);
+    if (ref.read(voiceMessageProvider).isActive) {
+      // A recording takes the microphone from a voice message in the chat.
+      await ref.read(voiceMessageProvider.notifier).leave();
+      if (!ref.mounted) return;
+    }
     final MicPermission permission;
     try {
       permission = await _service.ensurePermission();
