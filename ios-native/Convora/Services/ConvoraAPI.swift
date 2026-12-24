@@ -64,11 +64,13 @@ struct ConvoraAPI {
         return r
     }
 
-    /// The transcript of the audio at [file], with timed segments.
+    /// The transcript of the audio at [file], with timed segments. A
+    /// [question] spoken in the chat doesn't use up a transcription.
     func transcribe(
         file: URL,
         language: String?,
-        duration: TimeInterval
+        duration: TimeInterval,
+        question: Bool
     ) async throws -> (text: String, segments: [TranscriptSegment]) {
         var r = await request("transcribe")
         let boundary = "convora-\(UUID().uuidString)"
@@ -80,6 +82,7 @@ struct ConvoraAPI {
         }
         if let language { field("language", language) }
         field("durationSec", "\(Int(duration))")
+        if question { field("purpose", "chat") }
         body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"\(file.lastPathComponent)\"\r\nContent-Type: audio/mp4\r\n\r\n")
         body.append(audio)
         body.append("\r\n--\(boundary)--\r\n")

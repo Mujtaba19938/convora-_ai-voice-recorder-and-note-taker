@@ -67,7 +67,7 @@ final class AppSettings {
 
 /// How a recording's AI work is done. Swapped for a fake in tests.
 protocol AIProcessing {
-    func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment])
+    func transcribe(file: URL, language: String?, duration: TimeInterval, question: Bool) async throws -> (text: String, segments: [TranscriptSegment])
     func summarize(transcript: String, name: String?, recordedAt: Date, style: String, frames: [VideoStill]) async throws -> AiSummary
     func rewrite(transcript: String, target: String) async throws -> String
     func makeNotes(transcript: String, style: NoteStyle, name: String?, recordedAt: Date, frames: [VideoStill]) async throws -> StyledNote
@@ -326,7 +326,8 @@ final class RecordingStore {
                     let result = try await ai.transcribe(
                         file: url,
                         language: settings.spokenLanguage,
-                        duration: r.duration
+                        duration: r.duration,
+                        question: false
                     )
                     transcript = result.text
                     update(id) {

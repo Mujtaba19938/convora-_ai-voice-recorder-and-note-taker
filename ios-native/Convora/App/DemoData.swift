@@ -166,7 +166,7 @@ enum DemoData {
 
 /// Answers made up on the phone, for the demo.
 struct DemoAI: AIProcessing {
-    func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment]) {
+    func transcribe(file: URL, language: String?, duration: TimeInterval, question: Bool) async throws -> (text: String, segments: [TranscriptSegment]) {
         try await Task.sleep(for: .seconds(1))
         return ("This is a demo transcript.", [])
     }

@@ -87,7 +87,7 @@ final class VoiceMessage {
         let length = length
         task = Task {
             do {
-                let heard = try await ai.transcribe(file: file, language: language, duration: length)
+                let heard = try await ai.transcribe(file: file, language: language, duration: length, question: true)
                 guard !Task.isCancelled else { return }
                 deleteFile()
                 let text = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)

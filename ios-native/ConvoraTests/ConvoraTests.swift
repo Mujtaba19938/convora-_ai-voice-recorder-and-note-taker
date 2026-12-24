@@ -109,7 +109,7 @@ private final class FakeAI: AIProcessing {
     var fail = false
     var calls: [String] = []
 
-    func transcribe(file: URL, language: String?, duration: TimeInterval) async throws -> (text: String, segments: [TranscriptSegment]) {
+    func transcribe(file: URL, language: String?, duration: TimeInterval, question: Bool) async throws -> (text: String, segments: [TranscriptSegment]) {
         calls.append("transcribe \(language ?? "auto")")
         if fail { throw APIError.network }
         return (transcript, [TranscriptSegment(startMs: 0, endMs: 1000, text: transcript)])
