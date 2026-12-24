@@ -20,19 +20,23 @@ browser to check before you give them to Google.
 
 ---
 
-## A. Google Play Console (personal account)
+## A. Google Play Console (organization account)
 
 ### 1. Sign up (about 1–3 days)
 1. Go to **play.google.com/console** and sign in with the Google account
    that should own Convora. A separate account just for the app is best.
-2. Choose **Yourself** (personal account).
+2. Choose **Organization** and enter the company exactly as registered:
+   `FORGE SYSTEMS (SMC-PRIVATE) LIMITED`. Google needs the company's **D-U-N-S number**, which
+   is free from Dun & Bradstreet and must show the same name and address.
+   Ask for it first; it can take a while.
 3. Pay the one-time **$25** fee.
-4. Verify your identity (CNIC or passport) and your phone number. Google
+4. Verify the company, your identity (CNIC or passport) and your phone
+   number. Google
    checks the documents; it can take a few days.
 
 ### 2. Payments profile (needed to sell subscriptions)
-1. Settings → **Payments profile** → create one with your legal name and
-   address. Google shows your address on the store page for apps that
+1. Settings → **Payments profile** → create an **organization** profile with
+   the company's registered name and address. Google shows your address on the store page for apps that
    charge money.
 2. Add the bank account payouts go to.
 3. If Google says it can't take payments in your country, stop here and
@@ -96,10 +100,9 @@ lowering prices further.
 ### 7. Testers and going public
 - Settings → **License testing**: add your own email and your testers'.
   Their purchases are free test purchases.
-- Testing → **Closed testing**: add at least **12 testers** (Google
-  accounts) and share the opt-in link. New personal accounts must keep 12
-  testers opted in for **14 days in a row** before **Apply for production**
-  appears.
+- Testing → **Closed testing**: add a few testers (Google accounts) and
+  share the opt-in link. Google's rule of 12 testers for 14 days in a row is
+  for new **personal** accounts, so a company account shouldn't need it.
 
 ---
 
