@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/adaptive.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
@@ -17,8 +16,10 @@ import 'package:material_ui/material_ui.dart';
 Future<ManualTodoRef?> showAddTodoSheet(
   BuildContext context, {
   required DateTime day,
-}) => showAppSheet<ManualTodoRef>(
-  context,
+}) => showModalBottomSheet<ManualTodoRef>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
   builder: (_) => AddTodoSheet(day: day),
 );
 

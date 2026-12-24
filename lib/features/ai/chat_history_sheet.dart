@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/adaptive.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/chat_controller.dart';
 import 'package:convora/features/ai/chat_models.dart';
@@ -17,7 +16,14 @@ import 'package:material_ui/material_ui.dart';
 /// grouped by when they were last used, tap to open, hold for rename, pin
 /// and delete.
 Future<void> showChatHistory(BuildContext context) =>
-    showAppSheet<void>(context, builder: (_) => const _ChatHistorySheet());
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      backgroundColor: AppTokens.of(context).surfaceCard,
+      builder: (_) => const _ChatHistorySheet(),
+    );
 
 class _ChatHistorySheet extends ConsumerStatefulWidget {
   const new();

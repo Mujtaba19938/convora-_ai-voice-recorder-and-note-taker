@@ -1,32 +1,23 @@
+import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/theme/tokens.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What a [GlassSurface] is part of. Apple keeps glass for the controls that
-/// float above an app's content, and gives content solid surfaces (HIG,
-/// Materials › Liquid Glass).
+/// What a [GlassSurface] is part of.
 enum GlassRole {
   /// A card, list group or panel that scrolls with the content.
   content,
 
-  /// A bar or button that floats above the content: the tab pill, the
-  /// recorder's buttons, the chat box.
+  /// A bar that floats above the content: the tab pill, the chat box.
   controls,
 }
 
-/// The theme's Liquid Glass, filled with [tint]: the more opaque the tint,
-/// the less of what's behind shows through.
-LiquidGlassSettings tintedGlass(BuildContext context, Color tint) {
-  const plain = LiquidGlassSettings();
-  final theme = GlassThemeData.of(context).settingsFor(context);
-  return (theme?.applyTo(plain) ?? plain).copyWith(glassColor: tint);
-}
-
-/// The app's surface for cards, bars and floating panels.
+/// Convora's surface for cards, bars and floating panels: a tinted fill
+/// with a hairline border.
 ///
-/// Content is a tinted card with no blur, so it reads clearly and long
-/// lists scroll smoothly. Controls are real Liquid Glass; with Increase
-/// Contrast on, they turn opaque.
+/// It never blurs what's behind it. A blur is redone on every frame that
+/// something moves under it, which made scrolling and animations slow, so
+/// a bar that floats over content needs a [tint] solid enough to read on.
+/// With Increase Contrast on, controls turn opaque.
 class GlassSurface extends StatelessWidget {
   const new({
     required this.child,
@@ -46,34 +37,57 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
-    final opaque = MediaQuery.highContrastOf(context);
-    if (role == GlassRole.controls && !opaque) {
-      final base = tint ?? tokens.surfaceGlass;
-      return GlassContainer(
-        useOwnLayer: true,
-        quality: GlassQuality.premium,
-        shape: LiquidRoundedSuperellipse(borderRadius: radius),
-        // Lighter than the caller's tint, so the content shows through.
-        settings: tintedGlass(
-          context,
-          base.withValues(alpha: base.a > 0.62 ? 0.62 : base.a),
-        ),
-        padding: padding,
-        child: child,
-      );
-    }
     final fill = tint ?? tokens.surfaceGlass;
+    final opaque =
+        role == GlassRole.controls && MediaQuery.highContrastOf(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: role == GlassRole.controls ? fill.withValues(alpha: 1) : fill,
+        color: opaque ? fill.withValues(alpha: 1) : fill,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: role == GlassRole.controls
+          color: opaque
               ? tokens.ink.withValues(alpha: 0.5)
               : tokens.glassBorder,
         ),
       ),
       child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Presses a control down slightly while it's touched, as iPhone
+/// controls do. Does nothing on Android or with Reduce Motion on.
+class GlassPressable extends StatefulWidget {
+  const new({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<GlassPressable> createState() => _GlassPressableState();
+}
+
+class _GlassPressableState extends State<GlassPressable> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (down != _down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isApple(context) || MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.94 : 1,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
     );
   }
 }
@@ -100,8 +114,7 @@ class GradientBackground extends StatelessWidget {
   }
 }
 
-/// Round Liquid Glass icon button (back, bell, close), filled with
-/// [background] when given.
+/// Round white icon button with a soft shadow (back, bell, close).
 class CircleIconButton extends StatelessWidget {
   const new({
     required this.icon,
@@ -125,24 +138,41 @@ class CircleIconButton extends StatelessWidget {
     final tokens = AppTokens.of(context);
     return Tooltip(
       message: tooltip,
-      child: GlassIconButton(
-        icon: Icon(icon),
-        semanticLabel: tooltip,
-        size: size,
-        iconSize: 20,
-        iconColor: foreground ?? tokens.ink,
-        tintColor: background,
-        style: background == null
-            ? GlassButtonStyle.filled
-            : GlassButtonStyle.prominent,
-        useOwnLayer: true,
-        onPressed: onPressed,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          color: background ?? tokens.surfaceCard,
+          shape: const CircleBorder(),
+          elevation: 0,
+          shadowColor: Colors.black12,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Icon(icon, size: 20, color: foreground ?? tokens.ink),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Liquid Glass pill button with an optional leading icon (Stop / Pause).
+/// Glass pill button with an optional leading icon (Stop / Pause).
 class GlassPillButton extends StatelessWidget {
   const new({
     required this.label,
@@ -157,28 +187,39 @@ class GlassPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassButton.custom(
+    return Semantics(
+      button: true,
       label: label,
-      size: GlassButtonSize.large,
-      useOwnLayer: true,
-      enabled: onPressed != null,
-      onTap: onPressed ?? () {},
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.lg + 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: Space.sm)],
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-              ),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: GlassPressable(
+          child: GlassSurface(
+            radius: Radii.pill,
+            tint: Colors.white.withValues(alpha: 0.16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.lg + 2,
+              vertical: Space.md,
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null) ...[
+                  leading!,
+                  const SizedBox(width: Space.sm),
+                ],
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

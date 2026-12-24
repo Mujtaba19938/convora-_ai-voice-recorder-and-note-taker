@@ -1,5 +1,4 @@
 import 'package:convora/app.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/library/recordings_repository.dart';
@@ -44,14 +43,7 @@ void main() {
 
     Future<void> deleteWithPassword(WidgetTester tester) async {
       await tester.enterText(find.byType(TextField), 'correct-horse');
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Delete account'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
       await tester.pumpAndSettle();
     }
 
@@ -217,14 +209,7 @@ void main() {
       await tester.tap(find.byTooltip('Report'));
       await tester.pumpAndSettle();
       expect(find.text('Report this AI content?'), findsOneWidget);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Report'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Report'));
       await tester.pumpAndSettle();
 
       final (kind, text, recordingId) = fakes.cloud.reports.single;
@@ -245,14 +230,7 @@ void main() {
       expect(find.text('Made by AI. It can make mistakes.'), findsOneWidget);
       await tester.tap(find.byTooltip('Report'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Report'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Report'));
       await tester.pumpAndSettle();
       final (kind, text, recordingId) = fakes.cloud.reports.single;
       expect(kind, 'summary');
@@ -271,14 +249,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Report'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Report'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Report'));
       await tester.pumpAndSettle();
       expect(
         find.text('The report couldn’t be sent. Try again later.'),

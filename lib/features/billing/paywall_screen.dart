@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plans.dart';
@@ -143,13 +142,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               ),
               const SizedBox(height: Space.lg),
               Center(
-                child: GlassSegments<bool>(
-                  choices: [
-                    GlassChoice(false, l.billingMonthly),
-                    GlassChoice(true, l.billingYearly),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, label: Text(l.billingMonthly)),
+                    ButtonSegment(value: true, label: Text(l.billingYearly)),
                   ],
-                  selected: _yearly,
-                  onSelected: (v) => setState(() => _yearly = v),
+                  selected: {_yearly},
+                  onSelectionChanged: (v) => setState(() => _yearly = v.first),
                 ),
               ),
               const SizedBox(height: Space.lg),

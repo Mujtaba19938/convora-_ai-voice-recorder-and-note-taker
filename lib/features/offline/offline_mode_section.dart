@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/adaptive.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/offline/speech_model.dart';
@@ -49,7 +48,8 @@ class OfflineModeRows extends ConsumerWidget {
             onTap: () => unawaited(context.push('/plans')),
           )
         else
-          GlassSwitchTile(
+          SwitchListTile.adaptive(
+            activeThumbColor: tokens.brand,
             secondary: const Icon(Icons.airplanemode_active_rounded),
             title: Text(l.offlineTitle),
             subtitle: Text(switch (state.problem) {

@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/config.dart';
-import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/auth/auth_service.dart';
@@ -106,14 +104,25 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
   }
 
   Future<void> _deleteAll(int count) async {
-    final confirmed = await showAppDialog<bool>(
-      context,
-      title: context.l10n.deleteAllTitle,
-      message: context.l10n.deleteAllBody(count),
-      choices: [
-        DialogChoice(context.l10n.cancel, false),
-        DialogChoice(context.l10n.deleteAll, true, destructive: true),
-      ],
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.deleteAllTitle),
+        content: Text(context.l10n.deleteAllBody(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTokens.of(context).recordDot,
+            ),
+            child: Text(context.l10n.deleteAll),
+          ),
+        ],
+      ),
     );
     if (confirmed != true || !mounted) return;
     unawaited(ref.read(playbackServiceProvider).stop());
@@ -121,25 +130,34 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     unawaited(Toaster.of(context).show(context.l10n.allDeleted));
   }
 
-  /// A sheet of choices, the current one ticked; null when dismissed.
+  /// A dialog of radio choices; null when dismissed.
   Future<T?> _pick<T>({
     required String title,
     required List<T> values,
     required T current,
     required String Function(T) label,
     String Function(T)? detail,
-  }) => showChoiceSheet<T>(
-    context,
-    title: title,
-    choices: [
-      for (final v in values)
-        SheetChoice(
-          label(v),
-          v,
-          subtitle: detail?.call(v),
-          selected: v == current,
+  }) => showDialog<T>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(title),
+      children: [
+        RadioGroup<T>(
+          groupValue: current,
+          onChanged: (v) => Navigator.of(context).pop(v),
+          child: Column(
+            children: [
+              for (final v in values)
+                RadioListTile<T>(
+                  value: v,
+                  title: Text(label(v)),
+                  subtitle: detail == null ? null : Text(detail(v)),
+                ),
+            ],
+          ),
         ),
-    ],
+      ],
+    ),
   );
 
   Future<void> _pickStyle(SummaryStyle current) async {
@@ -271,14 +289,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
   }
 
   Future<void> _signOut() async {
-    final confirmed = await showAppDialog<bool>(
-      context,
-      title: context.l10n.signOutTitle,
-      message: context.l10n.signOutBody,
-      choices: [
-        DialogChoice(context.l10n.cancel, false),
-        DialogChoice(context.l10n.signOut, true, primary: true),
-      ],
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.signOutTitle),
+        content: Text(context.l10n.signOutBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.l10n.signOut),
+          ),
+        ],
+      ),
     );
     if (confirmed != true || !mounted) return;
     final auth = ref.read(authServiceProvider);
@@ -416,11 +442,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           _SectionTitle(l.tabAi),
           _Card(
             children: [
-              GlassSwitchTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.auto_awesome),
                 title: Text(l.autoProcess),
                 subtitle: Text(l.autoProcessBody),
                 value: settings.autoProcess,
+                activeThumbColor: tokens.brand,
                 onChanged: (v) => controller.setAutoProcess(enabled: v),
               ),
               const _Divider(),
@@ -449,11 +476,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
           _SectionTitle(l.sectionReminders),
           _Card(
             children: [
-              GlassSwitchTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.notifications_active_outlined),
                 title: Text(l.autoReminders),
                 subtitle: Text(l.autoRemindersDetail),
                 value: settings.autoReminders,
+                activeThumbColor: tokens.brand,
                 onChanged: (v) => controller.setAutoReminders(enabled: v),
               ),
               const _Divider(),
@@ -468,7 +496,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
               ),
               const _ExactRemindersTile(),
               const _Divider(),
-              GlassSwitchTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.wb_sunny_outlined),
                 title: Text(l.morningSummary),
                 subtitle: Text(
@@ -481,6 +509,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   ),
                 ),
                 value: settings.morningSummary,
+                activeThumbColor: tokens.brand,
                 onChanged: (v) => unawaited(_setMorningSummary(enabled: v)),
               ),
               if (settings.morningSummary)
@@ -514,11 +543,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
             _SectionTitle(l.sectionSecurity),
             _Card(
               children: [
-                GlassSwitchTile(
+                SwitchListTile.adaptive(
                   secondary: const Icon(Icons.lock_outline_rounded),
                   title: Text(l.appLock),
                   subtitle: Text(l.appLockDetail),
                   value: settings.appLock,
+                  activeThumbColor: tokens.brand,
                   onChanged: (v) => unawaited(_setAppLock(enabled: v)),
                 ),
               ],
@@ -577,13 +607,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                   children: [
                     Text(l.audioQuality, style: text.titleSmall),
                     const SizedBox(height: Space.sm),
-                    GlassSegments<AudioQuality>(
-                      choices: [
+                    SegmentedButton<AudioQuality>(
+                      showSelectedIcon: false,
+                      segments: [
                         for (final q in AudioQuality.values)
-                          GlassChoice(q, q.label(l)),
+                          ButtonSegment(value: q, label: Text(q.label(l))),
                       ],
-                      selected: settings.audioQuality,
-                      onSelected: controller.setAudioQuality,
+                      selected: {settings.audioQuality},
+                      onSelectionChanged: (s) =>
+                          controller.setAudioQuality(s.first),
                     ),
                     const SizedBox(height: Space.sm),
                     Text(
@@ -936,7 +968,7 @@ class _DarkModeTileState extends ConsumerState<_DarkModeTile> {
     final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
     return Listener(
       onPointerDown: (e) => _touch = e.position,
-      child: GlassSwitchTile(
+      child: SwitchListTile.adaptive(
         secondary: Icon(
           dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
         ),
@@ -1024,8 +1056,8 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassAlert(
-      title: context.l10n.yourName,
+    return AlertDialog(
+      title: Text(context.l10n.yourName),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -1037,18 +1069,11 @@ class _NameDialogState extends State<_NameDialog> {
         decoration: InputDecoration(hintText: context.l10n.nameHint),
       ),
       actions: [
-        (
-          label: context.l10n.cancel,
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          primary: false,
-          destructive: false,
+          child: Text(context.l10n.cancel),
         ),
-        (
-          label: context.l10n.save,
-          onPressed: _save,
-          primary: true,
-          destructive: false,
-        ),
+        TextButton(onPressed: _save, child: Text(context.l10n.save)),
       ],
     );
   }
@@ -1136,8 +1161,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final red = AppTokens.of(context).recordDot;
     final l = context.l10n;
-    return GlassAlert(
-      title: l.deleteAccountTitle,
+    return AlertDialog(
+      title: Text(l.deleteAccountTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1183,17 +1208,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         ],
       ),
       actions: [
-        (
-          label: l.cancel,
+        TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          primary: false,
-          destructive: false,
+          child: Text(l.cancel),
         ),
-        (
-          label: _busy ? l.deleting : l.deleteAccount,
+        TextButton(
           onPressed: _busy ? null : () => unawaited(_delete()),
-          primary: false,
-          destructive: true,
+          style: TextButton.styleFrom(foregroundColor: red),
+          child: Text(_busy ? l.deleting : l.deleteAccount),
         ),
       ],
     );

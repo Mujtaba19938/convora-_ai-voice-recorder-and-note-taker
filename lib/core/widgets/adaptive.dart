@@ -1,4 +1,3 @@
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -37,7 +36,7 @@ class DialogChoice<T> {
   final bool destructive;
 }
 
-/// An alert: Liquid Glass on Android, the iOS alert on iPhone.
+/// An alert: Material on Android, the iOS alert on iPhone.
 ///
 /// List [choices] in reading order with Cancel first. Both platforms put
 /// it on the leading side, where Apple's guidelines expect it. Returns the
@@ -72,26 +71,22 @@ Future<T?> showAppDialog<T>(
   }
   return showDialog<T>(
     context: context,
-    builder: (dialog) => GlassAlert(
-      title: title,
-      content: icon == null
-          ? body
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: AppTokens.of(dialog).brand),
-                const SizedBox(height: Space.sm),
-                ?body,
-              ],
-            ),
+    builder: (dialog) => AlertDialog(
+      icon: icon == null ? null : Icon(icon),
+      title: title == null ? null : Text(title),
+      content: body,
       actions: [
         for (final c in choices)
-          (
-            label: c.label,
-            onPressed: () => Navigator.pop(dialog, c.value),
-            primary: c.primary,
-            destructive: c.destructive,
-          ),
+          if (c.primary)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, c.value),
+              child: Text(c.label),
+            )
+          else
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, c.value),
+              child: Text(c.label),
+            ),
       ],
     ),
   );
@@ -132,6 +127,7 @@ Future<T?> showChoiceSheet<T>(
   required List<SheetChoice<T>> choices,
   String? title,
   Color? iconColor,
+  Color? backgroundColor,
 }) {
   if (isApple(context)) {
     return showCupertinoModalPopup<T>(
@@ -176,8 +172,11 @@ Future<T?> showChoiceSheet<T>(
       },
     );
   }
-  return showAppSheet<T>(
-    context,
+  return showModalBottomSheet<T>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: backgroundColor,
     builder: (sheet) => SafeArea(
       child: ListView(
         shrinkWrap: true,

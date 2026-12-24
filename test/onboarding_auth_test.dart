@@ -1,5 +1,4 @@
 import 'package:convora/app.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -211,14 +210,7 @@ void main() {
       expect(find.text('sara@example.com'), findsOneWidget);
 
       await tapText(tester, 'Sign out');
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Sign out'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Sign out'));
       await tester.pumpAndSettle();
       expect(fakes.auth.calls, ['signOut']);
       expect(find.text('Welcome\nBack.'), findsOneWidget);
@@ -233,26 +225,12 @@ void main() {
 
       await tapText(tester, 'Delete account');
       await tester.enterText(find.byType(TextField), 'wrong');
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Delete account'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
       await tester.pumpAndSettle();
       expect(find.text('Email or password is wrong.'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'correct-horse');
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(GlassAlert),
-              matching: find.text('Delete account'),
-            )
-            .last,
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
       await tester.pumpAndSettle();
       expect(fakes.auth.accounts, isEmpty);
       expect(fakes.settings.saved.onboardingDone, isFalse);

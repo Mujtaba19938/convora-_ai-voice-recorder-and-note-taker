@@ -29,7 +29,6 @@ dependencies:
   http: ^1.6.0
   image_picker: ^1.2.4
   intl: ^0.20.3
-  liquid_glass_widgets: ^1.32.1
   local_auth: ^3.0.2
   material_ui: ^1.13.0
   offline_speech:

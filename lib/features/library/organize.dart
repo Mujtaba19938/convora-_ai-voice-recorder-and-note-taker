@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/adaptive.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/settings/settings_repository.dart';
@@ -108,22 +107,15 @@ class _NameDialogState extends State<_NameDialog> {
         ],
       );
     }
-    return GlassAlert(
-      title: widget.title,
+    return AlertDialog(
+      title: Text(widget.title),
       content: field,
       actions: [
-        (
-          label: l.cancel,
+        TextButton(
           onPressed: () => Navigator.pop(context),
-          primary: false,
-          destructive: false,
+          child: Text(l.cancel),
         ),
-        (
-          label: widget.action,
-          onPressed: _submit,
-          primary: true,
-          destructive: false,
-        ),
+        TextButton(onPressed: _submit, child: Text(widget.action)),
       ],
     );
   }
@@ -339,8 +331,9 @@ Future<String?> showFolderActions(
   String folder,
 ) async {
   final l = context.l10n;
-  final action = await showAppSheet<bool>(
-    context,
+  final action = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -400,7 +393,12 @@ Future<String?> showFoldersMenu(
   }
   final action = choice == _MenuChoice.newFolder;
   if (!action) {
-    await showAppSheet<void>(context, builder: (_) => const _ManageFolders());
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => const _ManageFolders(),
+    );
     return null;
   }
   final toast = Toaster.of(context);
