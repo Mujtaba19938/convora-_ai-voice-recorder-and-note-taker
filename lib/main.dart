@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:convora/app.dart';
 import 'package:convora/core/config.dart';
-import 'package:convora/core/font_licenses.dart';
+import 'package:convora/core/licenses.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/firebase_options.dart';
@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  registerFontLicenses();
+  registerLicenses();
   final settingsStore = SharedPrefsSettingsStore();
   final (settings, auth, _, _) = await (
     settingsStore.load(),

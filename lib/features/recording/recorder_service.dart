@@ -69,6 +69,17 @@ double levelFromDbfs(double db) {
   return ((db + 50) / 50).clamp(0.0, 1.0);
 }
 
+/// How strongly the glow on the recording screen shows a waveform [level].
+///
+/// The level is the loudest sample on a scale made for bars, where even a
+/// quiet room stands well above zero. The glow expects the average loudness,
+/// about 12 dB lower in speech, times the gain it was tuned with.
+double glowFromLevel(double level) {
+  if (level <= 0) return 0;
+  final db = level * 50 - 50 - 12;
+  return math.min(1, math.pow(10, db / 20) * 15.5).toDouble();
+}
+
 class RecordPluginRecorderService implements RecorderService {
   new({AudioRecorder? recorder}) : _recorder = recorder ?? AudioRecorder();
 
