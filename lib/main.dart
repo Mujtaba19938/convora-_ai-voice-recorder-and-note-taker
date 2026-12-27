@@ -6,6 +6,7 @@ import 'package:convora/core/crash_reports.dart';
 import 'package:convora/core/licenses.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,10 @@ Future<void> main() async {
   final crashes = _crashReporter(auth);
   reportUncaughtErrors(crashes);
   unawaited(crashes.setEnabled(enabled: settings.crashReports));
+  final usage = _usageData();
+  if (settings.shareUsage ?? false) {
+    unawaited(usage.setEnabled(enabled: true));
+  }
   runApp(
     ProviderScope(
       overrides: [
@@ -33,6 +38,7 @@ Future<void> main() async {
         initialSettingsProvider.overrideWithValue(settings),
         authServiceProvider.overrideWithValue(auth),
         crashReporterProvider.overrideWithValue(crashes),
+        usageDataProvider.overrideWithValue(usage),
       ],
       child: const ConvoraApp(),
     ),
@@ -48,6 +54,15 @@ CrashReporter _crashReporter(AuthService auth) =>
         auth.isAvailable
     ? const FirebaseCrashReporter()
     : const NoCrashReporter();
+
+/// Usage data from released Android builds that were given a PostHog key.
+UsageData _usageData() =>
+    kReleaseMode &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        AppConfig.postHogKey.isNotEmpty
+    ? PostHogUsageData(AppConfig.postHogKey)
+    : const NoUsageData();
 
 /// Firebase accounts when this build has a Firebase config, else none.
 Future<AuthService> _initAuth() async {

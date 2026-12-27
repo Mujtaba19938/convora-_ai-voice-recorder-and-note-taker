@@ -63,6 +63,7 @@ void main() {
         'RevenueCat',
         'Google Firebase',
         'Google Firebase Crashlytics',
+        'PostHog',
         'GitHub',
         'Supabase',
       ]);

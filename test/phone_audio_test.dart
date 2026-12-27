@@ -549,7 +549,7 @@ void main() {
 
   group('Settings "Record from" row', () {
     Future<void> pumpSettings(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(390, 3400);
+      tester.view.physicalSize = const Size(390, 3500);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

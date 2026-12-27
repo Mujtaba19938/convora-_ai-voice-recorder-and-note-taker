@@ -5,6 +5,7 @@ import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,12 +61,18 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
   /// Runs [work] and closes the sheet, unless it answers false: then the
   /// person backed out and may want another choice. [failed] is what to say
   /// when it goes wrong.
-  Future<void> _run(Future<bool> Function() work, {String? failed}) async {
+  Future<void> _run(
+    UsageExport what,
+    Future<bool> Function() work, {
+    String? failed,
+  }) async {
     final toast = Toaster.of(context);
     final l = context.l10n;
+    final usage = ref.read(usageDataProvider);
     setState(() => _busy = true);
     try {
       final done = await work();
+      if (done) usage.count(UsageEvent.exported(what));
       if (done && mounted) Navigator.pop(context);
     } on CloudSyncFailure {
       unawaited(toast.show(l.audioDownloadFailed, kind: ToastKind.error));
@@ -89,7 +96,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     );
     final share = ref.read(shareServiceProvider);
     final format = _format;
-    await _run(() async {
+    await _run(UsageExport.document, () async {
       final bytes = await exportBytes(doc, format);
       await share.shareBytes(
         bytes,
@@ -104,7 +111,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     final repo = ref.read(recordingsProvider.notifier);
     final share = ref.read(shareServiceProvider);
     final id = widget.recording.id;
-    await _run(() async {
+    await _run(UsageExport.sharedAudio, () async {
       final path = await repo.ensureAudio(id);
       if (path != null) {
         await share.shareFile(path, mimeType: audioMimeType(path));
@@ -121,7 +128,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     final toast = Toaster.of(context);
     final l = context.l10n;
     final r = widget.recording;
-    await _run(() async {
+    await _run(UsageExport.savedAudio, () async {
       final path = await repo.ensureAudio(r.id);
       if (path == null) {
         unawaited(toast.show(l.audioSaveFailed, kind: ToastKind.error));

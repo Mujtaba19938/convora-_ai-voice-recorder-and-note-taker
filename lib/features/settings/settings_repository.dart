@@ -146,6 +146,7 @@ class AppSettings {
     this.recordSourceChosen = false,
     this.offlineMode = false,
     this.crashReports = true,
+    this.shareUsage,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -217,6 +218,7 @@ class AppSettings {
     recordSourceChosen: (json['recordSourceChosen'] as bool?) ?? false,
     offlineMode: (json['offlineMode'] as bool?) ?? false,
     crashReports: (json['crashReports'] as bool?) ?? true,
+    shareUsage: json['shareUsage'] as bool?,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -306,6 +308,9 @@ class AppSettings {
   /// Whether the app may report its crashes to the developers.
   final bool crashReports;
 
+  /// Whether to share usage data; null until the person has answered.
+  final bool? shareUsage;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -339,6 +344,7 @@ class AppSettings {
     bool? recordSourceChosen,
     bool? offlineMode,
     bool? crashReports,
+    bool? shareUsage,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -371,6 +377,7 @@ class AppSettings {
     recordSourceChosen: recordSourceChosen ?? this.recordSourceChosen,
     offlineMode: offlineMode ?? this.offlineMode,
     crashReports: crashReports ?? this.crashReports,
+    shareUsage: shareUsage ?? this.shareUsage,
   );
 
   Map<String, Object?> toJson() => {
@@ -403,6 +410,7 @@ class AppSettings {
     'recordSourceChosen': recordSourceChosen,
     'offlineMode': offlineMode,
     'crashReports': crashReports,
+    'shareUsage': shareUsage,
   };
 }
 
@@ -449,6 +457,7 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'recordSourceChosen': prefs.getBool('${_prefix}recordSourceChosen'),
       'offlineMode': prefs.getBool('${_prefix}offlineMode'),
       'crashReports': prefs.getBool('${_prefix}crashReports'),
+      'shareUsage': prefs.getBool('${_prefix}shareUsage'),
     });
   }
 
@@ -511,6 +520,9 @@ class SharedPrefsSettingsStore implements SettingsStore {
     );
     await prefs.setBool('${_prefix}offlineMode', settings.offlineMode);
     await prefs.setBool('${_prefix}crashReports', settings.crashReports);
+    if (settings.shareUsage case final share?) {
+      await prefs.setBool('${_prefix}shareUsage', share);
+    }
   }
 }
 
@@ -577,6 +589,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setCrashReports({required bool enabled}) =>
       _set(state.copyWith(crashReports: enabled));
+
+  void setShareUsage({required bool enabled}) =>
+      _set(state.copyWith(shareUsage: enabled));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));
@@ -686,6 +701,7 @@ class SettingsController extends Notifier<AppSettings> {
       darkMode: state.darkMode,
       appLanguage: state.appLanguage,
       crashReports: state.crashReports,
+      shareUsage: state.shareUsage,
     ),
   );
 

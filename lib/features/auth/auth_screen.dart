@@ -8,6 +8,7 @@ import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/auth/google_button.dart';
 import 'package:convora/features/legal/legal_links.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:convora/theme/tokens.dart';
@@ -106,6 +107,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else if (storedName.isEmpty && user.name.isNotEmpty) {
         settings.setUserName(user.name);
       }
+      ref
+          .read(usageDataProvider)
+          .count(
+            _signUp ? UsageEvent.signedUp : UsageEvent.signedIn(google: false),
+          );
       // Signed in: the router moves on to the app.
       settings.completeOnboarding();
     } on AuthFailure catch (e) {

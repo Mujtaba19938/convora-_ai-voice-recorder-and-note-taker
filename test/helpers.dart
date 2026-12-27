@@ -24,6 +24,7 @@ import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/features/updates/updates.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 export 'package:convora/core/audio/playback_service.dart'
@@ -125,6 +126,7 @@ class Fakes {
   final deviceAuth = FakeDeviceAuth();
   final links = FakeLinkOpener();
   final crashes = FakeCrashReporter();
+  final usage = FakeUsageData();
   final files = MemoryAttachmentFiles();
   final picker = FakeAttachmentPicker();
 
@@ -179,5 +181,6 @@ class Fakes {
     linkOpenerProvider.overrideWithValue(links),
     billingServiceProvider.overrideWithValue(billing),
     crashReporterProvider.overrideWithValue(crashes),
+    usageDataProvider.overrideWithValue(usage),
   ];
 }

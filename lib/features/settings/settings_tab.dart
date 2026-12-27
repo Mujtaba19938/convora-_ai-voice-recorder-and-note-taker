@@ -27,6 +27,7 @@ import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/features/updates/updates.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/foundation.dart';
@@ -363,6 +364,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
     final text = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
     final crashReporter = ref.watch(crashReporterProvider);
+    final usageData = ref.watch(usageDataProvider);
     final user = ref.watch(authProvider);
     final controller = ref.read(settingsProvider.notifier);
     final count = ref.watch(recordingsProvider.select((r) => r.length));
@@ -564,6 +566,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab>
                     onChanged: (v) {
                       controller.setCrashReports(enabled: v);
                       unawaited(crashReporter.setEnabled(enabled: v));
+                    },
+                  ),
+                ],
+                if (usageData.isSupported) ...[
+                  const _Divider(),
+                  SwitchListTile.adaptive(
+                    secondary: const Icon(Icons.insights_rounded),
+                    title: Text(l.shareUsage),
+                    subtitle: Text(l.shareUsageBody),
+                    value: settings.shareUsage ?? false,
+                    activeThumbColor: tokens.brand,
+                    onChanged: (v) {
+                      controller.setShareUsage(enabled: v);
+                      unawaited(usageData.setEnabled(enabled: v));
                     },
                   ),
                 ],

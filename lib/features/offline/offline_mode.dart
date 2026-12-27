@@ -6,6 +6,7 @@ import 'package:convora/features/billing/plans.dart';
 import 'package:convora/features/offline/phone_speech.dart';
 import 'package:convora/features/offline/speech_model.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -229,6 +230,7 @@ class OfflineMode extends Notifier<OfflineState> {
   }
 
   void _setOn({required bool on}) {
+    if (on) ref.read(usageDataProvider).count(UsageEvent.offlineModeOn);
     state = state.copyWith(on: on);
     ref.read(settingsProvider.notifier).setOfflineMode(enabled: on);
   }

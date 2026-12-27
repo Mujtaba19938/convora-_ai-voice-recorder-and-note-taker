@@ -623,7 +623,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.';
+      'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, and usage data only if you say yes.';
 
   @override
   String get crashReports => 'Send crash reports';
@@ -631,6 +631,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get crashReportsBody =>
       'When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.';
+
+  @override
+  String get usageTitle => 'Help improve Convora?';
+
+  @override
+  String get usageBody =>
+      'Share which features you use and where things go wrong, so we know what to fix first.';
+
+  @override
+  String get usageNever =>
+      'Your recordings, transcripts, notes, chats, name and email are never part of it.';
+
+  @override
+  String get usageRandom => 'It\'s linked to a random ID, not to your account.';
+
+  @override
+  String get usageChange => 'You can change your mind any time in Settings.';
+
+  @override
+  String get usageYes => 'Yes, share';
+
+  @override
+  String get usageNo => 'No thanks';
+
+  @override
+  String get shareUsage => 'Share usage data';
+
+  @override
+  String get shareUsageBody =>
+      'Which features you use and where things go wrong, linked to a random ID. Never your recordings, transcripts or notes.';
 
   @override
   String get sectionLanguage => 'Language';

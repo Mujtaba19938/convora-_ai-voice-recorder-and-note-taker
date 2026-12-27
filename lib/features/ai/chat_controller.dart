@@ -11,6 +11,7 @@ import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/library/video_frames.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -719,6 +720,9 @@ class ChatController extends Notifier<ChatState> {
     final question = text.trim();
     if (question.isEmpty || state.streaming) return;
     _touched = true;
+    ref
+        .read(usageDataProvider)
+        .count(UsageEvent.questionAsked(withFiles: files.isNotEmpty));
 
     final all = chatReadyRecordings(ref.read(recordingsProvider));
     var scopeId = state.scopeId;

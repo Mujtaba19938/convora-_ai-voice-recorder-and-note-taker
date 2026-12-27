@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +39,7 @@ class _GoogleButtonState extends ConsumerState<GoogleSignInButton> {
       if (storedName.isEmpty && user.name.isNotEmpty) {
         settings.setUserName(user.name);
       }
+      ref.read(usageDataProvider).count(UsageEvent.signedIn(google: true));
       settings.completeOnboarding();
     } on AuthCancelled {
       // The user closed the picker.

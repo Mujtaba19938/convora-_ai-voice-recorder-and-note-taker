@@ -26,6 +26,7 @@ import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/rendering.dart';
@@ -73,6 +74,19 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
       context.pop();
     } else {
       context.go('/');
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final summary = ref
+        .read(recordingsProvider)
+        .where((r) => r.id == widget.id)
+        .firstOrNull
+        ?.summary;
+    if (_view == _View.summary && summary != null) {
+      ref.read(usageDataProvider).count(UsageEvent.summaryOpened);
     }
   }
 
