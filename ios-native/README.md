@@ -61,7 +61,8 @@ The rules in `AGENTS.md` hold here too. The question (`UsageQuestionView`)
 comes after "Get started" or "Log in", or at the next launch for people
 already signed in. Everything is counted through `UsageData.count`, whose
 events have no room for text a person wrote or said. After a no, PostHog is
-shut down with `close()`, not `reset()`, which would contact its server.
+shut down with `close()`, not `reset()`, which asks its server for feature
+flags. Closing sends what was counted before the no, then nothing more.
 
 ## Stages
 

@@ -41,7 +41,8 @@ struct PostHogSender: UsageSending {
     }
 
     /// Shuts PostHog down. Not with `reset()`: that asks PostHog's server
-    /// for feature flags, and after a no the app mustn't contact it.
+    /// for feature flags. Closing sends what was counted before the no,
+    /// then nothing more.
     func stop() {
         PostHogSDK.shared.optOut()
         PostHogSDK.shared.close()
