@@ -54,9 +54,12 @@ abstract final class AppConfig {
   /// subscriptions are set up, and plans can't be bought until then.
   static const revenueCatKey = String.fromEnvironment('REVENUECAT_KEY');
 
-  /// PostHog's project key (it starts `phc_`), which can only send events.
-  /// Public by design; without it the app never asks about usage data.
-  static const postHogKey = String.fromEnvironment('POSTHOG_KEY');
+  /// PostHog's project key, which can only send events. Public by design,
+  /// like the Supabase key; without it the app never asks about usage data.
+  static const postHogKey = String.fromEnvironment(
+    'POSTHOG_KEY',
+    defaultValue: 'phc_qAx8EJqthHNRmQZzfXa2XsjSHJPmAnfsG3UyB2Jw7kZZ',
+  );
 
   /// Whether a backend has been configured for this build.
   static bool get hasBackend =>
