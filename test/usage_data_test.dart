@@ -14,13 +14,18 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('posthog_flutter');
     late List<MethodCall> calls;
+    // PostHog keeps this on the phone, even when it's closed.
+    late bool optedOut;
 
     setUp(() {
       calls = [];
+      optedOut = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call);
-            return null;
+            if (call.method == 'disable') optedOut = true;
+            if (call.method == 'enable') optedOut = false;
+            return call.method == 'isOptOut' ? optedOut : null;
           });
     });
 
@@ -48,7 +53,31 @@ void main() {
       expect(names.first, 'setup');
       expect(names.indexOf('capture'), greaterThan(0));
       expect(names.where((n) => n == 'capture'), hasLength(1));
-      expect(names, containsAllInOrder(['capture', 'disable', 'reset']));
+      expect(names.skip(names.indexOf('capture') + 1), ['disable', 'close']);
+      // It would ask PostHog's server for feature flags, after a no.
+      expect(names, isNot(contains('reset')));
+    });
+
+    test('a yes after a no starts again with a new random ID', () async {
+      final usage = PostHogUsageData('phc_test');
+      await usage.setEnabled(enabled: true);
+      expect(calls.map((c) => c.method), isNot(contains('reset')));
+      await usage.setEnabled(enabled: false);
+      calls.clear();
+      await usage.setEnabled(enabled: true);
+      usage.count(UsageEvent.appOpened);
+      await pumpEventQueue();
+      expect(
+        calls.map((c) => c.method),
+        containsAllInOrder(['setup', 'reset', 'enable', 'capture']),
+      );
+    });
+
+    test('saying yes twice starts it once', () async {
+      final usage = PostHogUsageData('phc_test');
+      await usage.setEnabled(enabled: true);
+      await usage.setEnabled(enabled: true);
+      expect(calls.where((c) => c.method == 'setup'), hasLength(1));
     });
 
     test('everything PostHog collects by itself is off', () {

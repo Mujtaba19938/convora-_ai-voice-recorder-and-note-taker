@@ -102,16 +102,21 @@ class PostHogUsageData implements UsageData {
   }
 
   Future<void> _switch({required bool on}) async {
+    if (on == _started) return;
     if (on) {
-      if (!_started) {
-        _started = true;
-        await Posthog().setup(config(_key));
+      await Posthog().setup(config(_key));
+      _started = true;
+      // Still marked from the last no: this yes gets a new random ID.
+      if (await Posthog().isOptOut()) {
+        await Posthog().reset();
+        await Posthog().optIn();
       }
-      await Posthog().optIn();
-    } else if (_started) {
+    } else {
+      _started = false;
+      // Not with reset(), which asks PostHog's server for feature flags.
+      // Closing sends what was counted before the no, then nothing more.
       await Posthog().optOut();
-      // Saying yes again later starts with a new random ID.
-      await Posthog().reset();
+      await Posthog().close();
     }
   }
 
