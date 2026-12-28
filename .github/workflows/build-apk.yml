@@ -121,6 +121,32 @@ jobs:
           grep -q 'androidx.appcompat:appcompat' android/app/build.gradle.kts
           grep -q 'USE_BIOMETRIC' android/app/src/main/AndroidManifest.xml
 
+      # Crash reports (Firebase Crashlytics), off until the app has read the
+      # user's setting.
+      - name: Add crash reports
+        run: |
+          python3 tool/android_crash_reports.py android
+          grep -q 'com.google.firebase.crashlytics' android/app/build.gradle.kts
+          grep -q 'mappingFileUploadEnabled' android/app/build.gradle.kts
+          grep -q 'firebase_crashlytics_collection_enabled' android/app/src/main/AndroidManifest.xml
+          test -f android/app/google-services.json
+
+      # Usage data (PostHog) must not start by itself: only the app starts it,
+      # after the person said yes.
+      - name: Keep usage data off until asked
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          assert s.count('</application>') == 1
+          p.write_text(s.replace('</application>', '''    <meta-data
+                      android:name="com.posthog.posthog.AUTO_INIT"
+                      android:value="false" />
+              </application>'''))
+          PY
+          grep -A1 'com.posthog.posthog.AUTO_INIT' android/app/src/main/AndroidManifest.xml | grep -q 'false'
+
       # Start recording in one tap: a home-screen widget that records by
       # itself, plus a Quick Settings tile and a long-press app shortcut that
       # open convora://app/record.
@@ -221,6 +247,8 @@ jobs:
         env:
           CONVORA_KEYSTORE_PASSWORD: ${{ secrets.CONVORA_KEYSTORE_PASSWORD }}
           REVENUECAT_KEY: ${{ vars.REVENUECAT_KEY }}
+          # Lets Crashlytics show readable Android code in reports.
+          CRASHLYTICS_UPLOAD: ${{ github.ref == 'refs/heads/main' }}
         run: |
           flutter build appbundle --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY"
           cp build/app/outputs/bundle/release/app-release.aab convora.aab
@@ -233,6 +261,18 @@ jobs:
           grep -rq 'UpdatesChannel.attach' android/app/src/main/kotlin
           flutter build apk --release --build-number ${{ github.run_number }} --dart-define=REVENUECAT_KEY="$REVENUECAT_KEY" --dart-define=SELF_UPDATE=true --dart-define=BUILD_NUMBER=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk convora.apk
+          # Usage data: without its key the app never asks, though the notes
+          # say it does.
+          for app in convora.apk:lib convora.aab:base/lib; do
+            unzip -p "${app%%:*}" "${app#*:}/arm64-v8a/libapp.so" > libapp.so
+            for text in phc_ eu.i.posthog.com; do
+              grep -aq "$text" libapp.so || {
+                echo "::error::${app%%:*} has no PostHog ($text)."
+                exit 1
+              }
+            done
+          done
+          rm libapp.so
           # Offline mode's engine, and its code for old and new phones.
           for lib in liboffline_speech libwhisper libggml libggml-base \
               libggml-cpu-android_armv8.0_1 libggml-cpu-android_armv8.2_2 \

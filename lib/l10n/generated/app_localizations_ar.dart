@@ -613,7 +613,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'يقوم Groq بنسخ صوتك ويكتب Claude الملخصات والإجابات. أثناء تسجيل دخولك، تُنسخ التسجيلات احتياطيًا إلى حسابك حتى تحذفها. بلا إعلانات ولا تتبّع.';
+      'يقوم Groq بنسخ صوتك ويكتب Claude الملخصات والإجابات. أثناء تسجيل دخولك، تُنسخ التسجيلات احتياطيًا إلى حسابك حتى تحذفها. بلا إعلانات، وبيانات الاستخدام فقط إذا وافقت.';
+
+  @override
+  String get crashReports => 'إرسال تقارير الأعطال';
+
+  @override
+  String get crashReportsBody =>
+      'عندما يتعطل Convora، يخبرنا هذا بما حدث وعلى أي هاتف. لا تتضمن التقارير أبدًا تسجيلاتك أو نصوصك أو ملاحظاتك.';
+
+  @override
+  String get usageTitle => 'هل تساعد في تحسين Convora؟';
+
+  @override
+  String get usageBody =>
+      'شارك الميزات التي تستخدمها وأين تحدث المشكلات، لنعرف ما يجب إصلاحه أولًا.';
+
+  @override
+  String get usageNever =>
+      'لا تتضمن أبدًا تسجيلاتك أو نصوصك أو ملاحظاتك أو محادثاتك أو اسمك أو بريدك الإلكتروني.';
+
+  @override
+  String get usageRandom => 'ترتبط بمعرّف عشوائي، وليس بحسابك.';
+
+  @override
+  String get usageChange => 'يمكنك تغيير رأيك في أي وقت من الإعدادات.';
+
+  @override
+  String get usageYes => 'نعم، شارك';
+
+  @override
+  String get usageNo => 'لا، شكرًا';
+
+  @override
+  String get shareUsage => 'مشاركة بيانات الاستخدام';
+
+  @override
+  String get shareUsageBody =>
+      'الميزات التي تستخدمها وأين تحدث المشكلات، مرتبطة بمعرّف عشوائي. ولا تشمل أبدًا تسجيلاتك أو نصوصك أو ملاحظاتك.';
 
   @override
   String get sectionLanguage => 'اللغة';

@@ -145,6 +145,8 @@ class AppSettings {
     this.reduceRoomNoise = true,
     this.recordSourceChosen = false,
     this.offlineMode = false,
+    this.crashReports = true,
+    this.shareUsage,
   });
 
   factory fromJson(Map<String, Object?> json) => AppSettings(
@@ -215,6 +217,8 @@ class AppSettings {
     reduceRoomNoise: (json['reduceRoomNoise'] as bool?) ?? true,
     recordSourceChosen: (json['recordSourceChosen'] as bool?) ?? false,
     offlineMode: (json['offlineMode'] as bool?) ?? false,
+    crashReports: (json['crashReports'] as bool?) ?? true,
+    shareUsage: json['shareUsage'] as bool?,
   );
 
   /// The lead times offered for reminders before a timed to-do, in minutes.
@@ -301,6 +305,12 @@ class AppSettings {
   /// Whether recordings made without internet are transcribed on this phone.
   final bool offlineMode;
 
+  /// Whether the app may report its crashes to the developers.
+  final bool crashReports;
+
+  /// Whether to share usage data; null until the person has answered.
+  final bool? shareUsage;
+
   Duration get reminderLead => Duration(minutes: reminderLeadMinutes);
 
   AppSettings copyWith({
@@ -333,6 +343,8 @@ class AppSettings {
     bool? reduceRoomNoise,
     bool? recordSourceChosen,
     bool? offlineMode,
+    bool? crashReports,
+    bool? shareUsage,
   }) => AppSettings(
     userName: userName ?? this.userName,
     autoProcess: autoProcess ?? this.autoProcess,
@@ -364,6 +376,8 @@ class AppSettings {
     reduceRoomNoise: reduceRoomNoise ?? this.reduceRoomNoise,
     recordSourceChosen: recordSourceChosen ?? this.recordSourceChosen,
     offlineMode: offlineMode ?? this.offlineMode,
+    crashReports: crashReports ?? this.crashReports,
+    shareUsage: shareUsage ?? this.shareUsage,
   );
 
   Map<String, Object?> toJson() => {
@@ -395,6 +409,8 @@ class AppSettings {
     'reduceRoomNoise': reduceRoomNoise,
     'recordSourceChosen': recordSourceChosen,
     'offlineMode': offlineMode,
+    'crashReports': crashReports,
+    'shareUsage': shareUsage,
   };
 }
 
@@ -440,6 +456,8 @@ class SharedPrefsSettingsStore implements SettingsStore {
       'reduceRoomNoise': prefs.getBool('${_prefix}reduceRoomNoise'),
       'recordSourceChosen': prefs.getBool('${_prefix}recordSourceChosen'),
       'offlineMode': prefs.getBool('${_prefix}offlineMode'),
+      'crashReports': prefs.getBool('${_prefix}crashReports'),
+      'shareUsage': prefs.getBool('${_prefix}shareUsage'),
     });
   }
 
@@ -501,6 +519,10 @@ class SharedPrefsSettingsStore implements SettingsStore {
       settings.recordSourceChosen,
     );
     await prefs.setBool('${_prefix}offlineMode', settings.offlineMode);
+    await prefs.setBool('${_prefix}crashReports', settings.crashReports);
+    if (settings.shareUsage case final share?) {
+      await prefs.setBool('${_prefix}shareUsage', share);
+    }
   }
 }
 
@@ -564,6 +586,12 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setOfflineMode({required bool enabled}) =>
       _set(state.copyWith(offlineMode: enabled));
+
+  void setCrashReports({required bool enabled}) =>
+      _set(state.copyWith(crashReports: enabled));
+
+  void setShareUsage({required bool enabled}) =>
+      _set(state.copyWith(shareUsage: enabled));
 
   void setDarkMode({required bool enabled}) =>
       _set(state.copyWith(darkMode: enabled));
@@ -666,10 +694,15 @@ class SettingsController extends Notifier<AppSettings> {
   /// Marks the welcome and onboarding steps as done.
   void completeOnboarding() => _set(state.copyWith(onboardingDone: true));
 
-  /// Back to a first-launch state, after the account is deleted. The theme
-  /// and app language stay as the user chose them.
+  /// Back to a first-launch state, after the account is deleted. The theme,
+  /// app language and crash reports stay as the user chose them.
   void reset() => _set(
-    AppSettings(darkMode: state.darkMode, appLanguage: state.appLanguage),
+    AppSettings(
+      darkMode: state.darkMode,
+      appLanguage: state.appLanguage,
+      crashReports: state.crashReports,
+      shareUsage: state.shareUsage,
+    ),
   );
 
   /// Waits for queued writes; for tests.

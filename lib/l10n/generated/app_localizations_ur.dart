@@ -619,7 +619,46 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Groq آپ کی آڈیو ٹرانسکرائب کرتا ہے اور Claude خلاصے اور جوابات لکھتا ہے۔ سائن ان ہونے پر ریکارڈنگز آپ کے اکاؤنٹ میں بیک اپ ہوتی ہیں جب تک آپ انہیں ڈیلیٹ نہ کریں۔ نہ اشتہارات، نہ ٹریکنگ۔';
+      'Groq آپ کی آڈیو ٹرانسکرائب کرتا ہے اور Claude خلاصے اور جوابات لکھتا ہے۔ سائن ان ہونے پر ریکارڈنگز آپ کے اکاؤنٹ میں بیک اپ ہوتی ہیں جب تک آپ انہیں ڈیلیٹ نہ کریں۔ کوئی اشتہار نہیں، اور استعمال کا ڈیٹا صرف آپ کی اجازت سے۔';
+
+  @override
+  String get crashReports => 'کریش رپورٹس بھیجیں';
+
+  @override
+  String get crashReportsBody =>
+      'جب Convora کریش ہو تو ہمیں پتا چلتا ہے کہ کیا خرابی ہوئی اور کس فون پر۔ آپ کی ریکارڈنگز، ٹرانسکرپٹس اور نوٹس کبھی شامل نہیں ہوتے۔';
+
+  @override
+  String get usageTitle => 'Convora کو بہتر بنانے میں مدد کریں؟';
+
+  @override
+  String get usageBody =>
+      'بتائیں کہ آپ کون سے فیچر استعمال کرتے ہیں اور کہاں مسئلہ آتا ہے، تاکہ ہمیں پتا ہو کہ پہلے کیا ٹھیک کرنا ہے۔';
+
+  @override
+  String get usageNever =>
+      'آپ کی ریکارڈنگز، ٹرانسکرپٹس، نوٹس، چیٹس، نام اور ای میل کبھی اس میں شامل نہیں ہوتے۔';
+
+  @override
+  String get usageRandom =>
+      'یہ ایک بے ترتیب آئی ڈی سے جڑا ہوتا ہے، آپ کے اکاؤنٹ سے نہیں۔';
+
+  @override
+  String get usageChange =>
+      'آپ سیٹنگز میں کسی بھی وقت اپنا فیصلہ بدل سکتے ہیں۔';
+
+  @override
+  String get usageYes => 'ہاں، شیئر کریں';
+
+  @override
+  String get usageNo => 'نہیں شکریہ';
+
+  @override
+  String get shareUsage => 'استعمال کا ڈیٹا شیئر کریں';
+
+  @override
+  String get shareUsageBody =>
+      'آپ کون سے فیچر استعمال کرتے ہیں اور کہاں مسئلہ آتا ہے، ایک بے ترتیب آئی ڈی کے ساتھ۔ آپ کی ریکارڈنگز، ٹرانسکرپٹس یا نوٹس کبھی نہیں۔';
 
   @override
   String get sectionLanguage => 'زبان';

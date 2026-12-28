@@ -10,6 +10,7 @@ import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/offline/phone_speech.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,6 +92,9 @@ class AiProcessor extends Notifier<Set<String>> {
               );
         if (!ref.mounted || heard == null) return;
         transcript = heard.text;
+        ref
+            .read(usageDataProvider)
+            .count(UsageEvent.transcriptDone(onPhone: here));
         _repo.update(
           id,
           (r) => r.copyWith(transcript: heard.text, segments: heard.segments),
@@ -104,7 +108,7 @@ class AiProcessor extends Notifier<Set<String>> {
       }
       transcript ??= '';
       if (transcript.trim().isEmpty && recording.frames.isEmpty) {
-        _fail(id, ref.read(l10nProvider).errNoSpeech);
+        _fail(id, ref.read(l10nProvider).errNoSpeech, UsageFailure.noSpeech);
         return;
       }
       var text = transcript;
@@ -153,11 +157,17 @@ class AiProcessor extends Notifier<Set<String>> {
     } on AiNetworkFailure catch (e) {
       if (ref.mounted) await _waitOrFail(id, e);
     } on AiFailure catch (e) {
-      if (ref.mounted) _fail(id, e.localized(ref.read(l10nProvider)));
+      if (ref.mounted) {
+        _fail(id, e.localized(ref.read(l10nProvider)), UsageFailure.service);
+      }
     } on Object catch (e, st) {
       debugPrint('AI processing failed for $id: $e\n$st');
       if (ref.mounted) {
-        _fail(id, ref.read(l10nProvider).errSomethingTryAgain);
+        _fail(
+          id,
+          ref.read(l10nProvider).errSomethingTryAgain,
+          UsageFailure.other,
+        );
       }
     } finally {
       if (ref.mounted) state = {...state}..remove(id);
@@ -261,7 +271,7 @@ class AiProcessor extends Notifier<Set<String>> {
       final drops = (_drops[id] ?? 0) + 1;
       if (drops >= maxDrops) {
         _drops.remove(id);
-        _fail(id, e.localized(ref.read(l10nProvider)));
+        _fail(id, e.localized(ref.read(l10nProvider)), UsageFailure.connection);
         return;
       }
       _drops[id] = drops;
@@ -269,10 +279,13 @@ class AiProcessor extends Notifier<Set<String>> {
     _set(id, AiStatus.waiting);
   }
 
-  void _fail(String id, String message) => _repo.update(
-    id,
-    (r) => r.copyWith(aiStatus: AiStatus.failed, aiError: message),
-  );
+  void _fail(String id, String message, UsageFailure reason) {
+    ref.read(usageDataProvider).count(UsageEvent.transcriptFailed(reason));
+    _repo.update(
+      id,
+      (r) => r.copyWith(aiStatus: AiStatus.failed, aiError: message),
+    );
+  }
 }
 
 final aiProcessorProvider = NotifierProvider<AiProcessor, Set<String>>(

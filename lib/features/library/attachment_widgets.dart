@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:convora/core/widgets/adaptive.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/library/attachments.dart';
@@ -29,13 +28,16 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
 }) async {
   final l = context.l10n;
   final toaster = Toaster.of(context);
+  final background = AppTokens.of(context).surfaceCard;
   var id = recordingId;
   if (id == null) {
     if (choices.isEmpty) return null;
     id = choices.length == 1
         ? choices.single.id
-        : await showAppSheet<String>(
-            context,
+        : await showModalBottomSheet<String>(
+            context: context,
+            showDragHandle: true,
+            backgroundColor: background,
             builder: (context) => _RecordingSheet(recordings: choices),
           );
     if (id == null || !context.mounted) return null;
@@ -51,6 +53,7 @@ Future<({String recordingId, List<Attachment> added})?> addAttachments(
       source ??
       await showChoiceSheet<PickSource>(
         context,
+        backgroundColor: background,
         iconColor: AppTokens.of(context).brand,
         choices: [
           SheetChoice(

@@ -18,11 +18,14 @@ import 'package:convora/features/lock/app_lock.dart';
 import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/onboarding/onboarding_screen.dart';
 import 'package:convora/features/onboarding/welcome_screen.dart';
+import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/recording/recording_screen.dart';
 import 'package:convora/features/reminders/reminders.dart';
 import 'package:convora/features/reminders/todos_screen.dart';
 import 'package:convora/features/settings/settings_repository.dart';
 import 'package:convora/features/updates/updates.dart';
+import 'package:convora/features/usage/usage_data.dart';
+import 'package:convora/features/usage/usage_question_screen.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -42,13 +45,25 @@ String? entryRedirect({
   required bool onboardingDone,
   required bool signedIn,
   required bool accountsAvailable,
+  bool askUsage = false,
+  String? authMode,
 }) {
   // The legal pages are readable by everyone, signed in or not.
   if (location.startsWith('/legal/')) return null;
   final inside = onboardingDone && (signedIn || !accountsAvailable);
-  final public = _publicPaths.contains(location);
+  // Once setup is done, whether to share usage data. Only on the way to
+  // these two: a one-tap recording or a reminder must never wait for it.
+  if (askUsage && onboardingDone) {
+    if (location == '/usage' || (inside && location == '/')) {
+      return location == '/usage' ? null : '/usage';
+    }
+    if (location == '/auth' && !inside) {
+      return '/usage?mode=${authMode == 'signup' ? 'signup' : 'login'}';
+    }
+  }
+  final public = location == '/usage' || _publicPaths.contains(location);
   if (inside) return public ? '/' : null;
-  if (public) return null;
+  if (public && location != '/usage') return null;
   return onboardingDone ? '/auth?mode=login' : '/welcome';
 }
 
@@ -59,6 +74,10 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
     onboardingDone: ref.read(settingsProvider).onboardingDone,
     signedIn: ref.read(authProvider) != null,
     accountsAvailable: ref.read(authServiceProvider).isAvailable,
+    askUsage:
+        ref.read(usageDataProvider).isSupported &&
+        ref.read(settingsProvider).shareUsage == null,
+    authMode: state.uri.queryParameters['mode'],
   ),
   routes: [
     GoRoute(path: '/', builder: (_, _) => const AppShell()),
@@ -81,6 +100,11 @@ GoRouter buildRouter(WidgetRef ref, Listenable refresh) => GoRouter(
         transitionsBuilder: (context, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
+    ),
+    GoRoute(
+      path: '/usage',
+      builder: (_, state) =>
+          UsageQuestionScreen(authMode: state.uri.queryParameters['mode']),
     ),
     GoRoute(path: '/todos', builder: (_, _) => const TodosScreen()),
     GoRoute(path: '/plans', builder: (_, _) => const PaywallScreen()),
@@ -115,11 +139,24 @@ class _ConvoraAppState extends ConsumerState<ConvoraApp> {
   /// Back from Android's settings, reminders may now come on the minute.
   late final AppLifecycleListener _lifecycle;
 
+  /// When the app was last left, to count coming back to it.
+  DateTime? _left;
+
   @override
   void initState() {
     super.initState();
+    ref.read(usageDataProvider).count(UsageEvent.appOpened);
     _lifecycle = AppLifecycleListener(
+      onHide: () => _left = ref.read(clockProvider)(),
       onResume: () {
+        // Not for a moment in another app or a permission dialog.
+        final left = _left;
+        if (left != null &&
+            ref.read(clockProvider)().difference(left) >=
+                const Duration(minutes: 30)) {
+          ref.read(usageDataProvider).count(UsageEvent.appOpened);
+        }
+        _left = null;
         ref.read(reminderKeeperProvider.notifier)
           ..recheckExact()
           ..refresh();

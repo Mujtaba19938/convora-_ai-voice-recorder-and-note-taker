@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/background/background_work.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/reminders/reminders.dart';
@@ -12,7 +11,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Opens the reminder check: what could stop a reminder.
 Future<void> showReminderCheck(BuildContext context) =>
-    showAppSheet<void>(context, builder: (_) => const ReminderCheckSheet());
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const ReminderCheckSheet(),
+    );
 
 /// Notifications, alarms & reminders, what's waiting, the last problem
 /// and the time zone.

@@ -1216,8 +1216,74 @@ abstract class AppLocalizations {
   /// No description provided for @privacyBody.
   ///
   /// In en, this message translates to:
-  /// **'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, no tracking.'**
+  /// **'Groq transcribes your audio and Claude writes summaries and answers. While you\'re signed in, recordings are backed up to your account until you delete them. No ads, and usage data only if you say yes.'**
   String get privacyBody;
+
+  /// No description provided for @crashReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Send crash reports'**
+  String get crashReports;
+
+  /// No description provided for @crashReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.'**
+  String get crashReportsBody;
+
+  /// No description provided for @usageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help improve Convora?'**
+  String get usageTitle;
+
+  /// No description provided for @usageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share which features you use and where things go wrong, so we know what to fix first.'**
+  String get usageBody;
+
+  /// No description provided for @usageNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recordings, transcripts, notes, chats, name and email are never part of it.'**
+  String get usageNever;
+
+  /// No description provided for @usageRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s linked to a random ID, not to your account.'**
+  String get usageRandom;
+
+  /// No description provided for @usageChange.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your mind any time in Settings.'**
+  String get usageChange;
+
+  /// No description provided for @usageYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, share'**
+  String get usageYes;
+
+  /// No description provided for @usageNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks'**
+  String get usageNo;
+
+  /// No description provided for @shareUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share usage data'**
+  String get shareUsage;
+
+  /// No description provided for @shareUsageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Which features you use and where things go wrong, linked to a random ID. Never your recordings, transcripts or notes.'**
+  String get shareUsageBody;
 
   /// No description provided for @sectionLanguage.
   ///

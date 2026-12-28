@@ -10,6 +10,7 @@ import 'package:convora/features/library/attachments.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/video_frames.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -757,6 +758,9 @@ class RecordingsRepository extends Notifier<List<Recording>> {
   }) {
     final createdAt = at ?? DateTime.now();
     final inFolder = folder?.trim() ?? '';
+    ref
+        .read(usageDataProvider)
+        .count(UsageEvent.recordingSaved(duration, video: video));
     final id = createdAt.microsecondsSinceEpoch.toString();
     state = [
       Recording(

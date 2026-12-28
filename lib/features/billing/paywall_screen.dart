@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/billing/billing_service.dart';
 import 'package:convora/features/billing/plans.dart';
@@ -11,6 +10,7 @@ import 'package:convora/features/offline/offline_mode.dart';
 import 'package:convora/features/offline/phone_speech.dart';
 import 'package:convora/features/recording/recorder_service.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +43,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   void initState() {
     super.initState();
+    ref.read(usageDataProvider).count(UsageEvent.plansOpened);
     unawaited(_load());
   }
 
@@ -58,13 +59,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Future<void> _buy(PlanOffer offer, Plan current) async {
     final l = context.l10n;
     final toast = Toaster.of(context);
+    final usage = ref.read(usageDataProvider);
+    final trial = offer.trialDays > 0;
+    usage.count(UsageEvent.purchaseStarted(yearly: offer.yearly, trial: trial));
     setState(() => _busy = true);
     try {
       final outcome = await ref
           .read(billingServiceProvider)
           .buy(offer, current: current);
       if (outcome == PurchaseOutcome.cancelled || !mounted) return;
-      if (offer.trialDays > 0) {
+      usage.count(UsageEvent.purchaseDone(yearly: offer.yearly, trial: trial));
+      if (trial) {
         // Reminds the user before the trial turns into a charge.
         final ends = ref
             .read(clockProvider)()
@@ -143,13 +148,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               ),
               const SizedBox(height: Space.lg),
               Center(
-                child: GlassSegments<bool>(
-                  choices: [
-                    GlassChoice(false, l.billingMonthly),
-                    GlassChoice(true, l.billingYearly),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, label: Text(l.billingMonthly)),
+                    ButtonSegment(value: true, label: Text(l.billingYearly)),
                   ],
-                  selected: _yearly,
-                  onSelected: (v) => setState(() => _yearly = v),
+                  selected: {_yearly},
+                  onSelectionChanged: (v) => setState(() => _yearly = v.first),
                 ),
               ),
               const SizedBox(height: Space.lg),

@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/library/cloud_sync.dart';
 import 'package:convora/features/library/export.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/recording/recording_controller.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,8 +30,10 @@ String audioMimeType(String path) =>
 
 /// Lets the user pick what to export and how, then opens the share sheet.
 Future<void> showExportSheet(BuildContext context, Recording recording) =>
-    showAppSheet<void>(
-      context,
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => _ExportSheet(recording: recording),
     );
 
@@ -59,12 +61,18 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
   /// Runs [work] and closes the sheet, unless it answers false: then the
   /// person backed out and may want another choice. [failed] is what to say
   /// when it goes wrong.
-  Future<void> _run(Future<bool> Function() work, {String? failed}) async {
+  Future<void> _run(
+    UsageExport what,
+    Future<bool> Function() work, {
+    String? failed,
+  }) async {
     final toast = Toaster.of(context);
     final l = context.l10n;
+    final usage = ref.read(usageDataProvider);
     setState(() => _busy = true);
     try {
       final done = await work();
+      if (done) usage.count(UsageEvent.exported(what));
       if (done && mounted) Navigator.pop(context);
     } on CloudSyncFailure {
       unawaited(toast.show(l.audioDownloadFailed, kind: ToastKind.error));
@@ -88,7 +96,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     );
     final share = ref.read(shareServiceProvider);
     final format = _format;
-    await _run(() async {
+    await _run(UsageExport.document, () async {
       final bytes = await exportBytes(doc, format);
       await share.shareBytes(
         bytes,
@@ -103,7 +111,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     final repo = ref.read(recordingsProvider.notifier);
     final share = ref.read(shareServiceProvider);
     final id = widget.recording.id;
-    await _run(() async {
+    await _run(UsageExport.sharedAudio, () async {
       final path = await repo.ensureAudio(id);
       if (path != null) {
         await share.shareFile(path, mimeType: audioMimeType(path));
@@ -120,7 +128,7 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     final toast = Toaster.of(context);
     final l = context.l10n;
     final r = widget.recording;
-    await _run(() async {
+    await _run(UsageExport.savedAudio, () async {
       final path = await repo.ensureAudio(r.id);
       if (path == null) {
         unawaited(toast.show(l.audioSaveFailed, kind: ToastKind.error));
@@ -165,27 +173,52 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
             if (canDoc) ...[
               if (_hasSummary && _hasTranscript) ...[
                 label(l.exportInclude),
-                GlassSegments<ExportContent>(
-                  choices: [
-                    GlassChoice(ExportContent.summary, l.summary),
-                    GlassChoice(ExportContent.transcript, l.transcript),
-                    GlassChoice(ExportContent.both, l.exportBoth),
+                SegmentedButton<ExportContent>(
+                  segments: [
+                    ButtonSegment(
+                      value: ExportContent.summary,
+                      label: Text(l.summary),
+                    ),
+                    ButtonSegment(
+                      value: ExportContent.transcript,
+                      label: Text(l.transcript),
+                    ),
+                    ButtonSegment(
+                      value: ExportContent.both,
+                      label: Text(l.exportBoth),
+                    ),
                   ],
-                  selected: _content,
-                  onSelected: _busy
+                  selected: {_content},
+                  showSelectedIcon: false,
+                  onSelectionChanged: _busy
                       ? null
-                      : (v) => setState(() => _content = v),
+                      : (s) => setState(() => _content = s.first),
                 ),
               ],
               label(l.exportFormat),
-              GlassSegments<ExportFormat>(
-                choices: [
-                  GlassChoice(ExportFormat.pdf, l.formatPdf),
-                  GlassChoice(ExportFormat.word, l.formatWord),
-                  GlassChoice(ExportFormat.text, l.formatText),
+              SegmentedButton<ExportFormat>(
+                segments: [
+                  ButtonSegment(
+                    value: ExportFormat.pdf,
+                    label: Text(l.formatPdf),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                  ),
+                  ButtonSegment(
+                    value: ExportFormat.word,
+                    label: Text(l.formatWord),
+                    icon: const Icon(Icons.description_outlined),
+                  ),
+                  ButtonSegment(
+                    value: ExportFormat.text,
+                    label: Text(l.formatText),
+                    icon: const Icon(Icons.notes_rounded),
+                  ),
                 ],
-                selected: _format,
-                onSelected: _busy ? null : (v) => setState(() => _format = v),
+                selected: {_format},
+                showSelectedIcon: false,
+                onSelectionChanged: _busy
+                    ? null
+                    : (s) => setState(() => _format = s.first),
               ),
               const SizedBox(height: Space.lg),
               FilledButton.icon(

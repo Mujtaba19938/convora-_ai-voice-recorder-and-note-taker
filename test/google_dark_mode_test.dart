@@ -1,5 +1,4 @@
 import 'package:convora/app.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/theme_reveal.dart';
 import 'package:convora/features/auth/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,7 +28,7 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
-    await pumpApp(tester, height: 2800);
+    await pumpApp(tester, height: 3100);
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
   }
@@ -91,14 +90,7 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.textContaining('Pick your Google account'), findsOneWidget);
 
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(GlassAlert),
-            matching: find.text('Delete account'),
-          )
-          .last,
-    );
+    await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
     await tester.pumpAndSettle();
     expect(fakes.auth.calls, ['delete']);
     expect(find.text('Every Word Is\nCarefully Captured'), findsOneWidget);

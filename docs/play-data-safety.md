@@ -38,8 +38,10 @@ For every type below:
 | Files and docs → **Files and docs** | Yes (sent to AI only, kept on the phone) | Optional | App functionality |
 | Messages → **Other in-app messages** (AI chat questions) | Yes | Optional | App functionality |
 | App activity → **Other user-generated content** (transcripts, summaries, notes, to-dos, AI reports) | No | Optional | App functionality |
-| App activity → **App interactions** (monthly usage counts) | No | Required | App functionality, Fraud prevention/security |
-| Device or other IDs → **Device or other IDs** (RevenueCat's purchase identifiers) | No | Optional (paid plans only) | App functionality |
+| App activity → **App interactions** (monthly usage counts; with a yes, which features are used, through PostHog) | No | Required | App functionality, Fraud prevention/security, Analytics |
+| Device or other IDs → **Device or other IDs** (RevenueCat's purchase identifiers; Crashlytics' random installation ID; PostHog's random ID) | No | Optional (paid plans; crash reports can be turned off; usage data only with a yes) | App functionality, Analytics |
+| App info and performance → **Crash logs** (Firebase Crashlytics) | No | Optional (can be turned off in Settings) | Analytics |
+| App info and performance → **Diagnostics** (phone model, Android version, free memory and storage, sent with a crash; phone model, Android version and network type, sent with usage data) | No | Optional (crash reports can be turned off; usage data only with a yes) | Analytics |
 
 ## Not collected
 
@@ -50,10 +52,11 @@ For every type below:
 - Health
 - Web browsing
 - Installed apps
-- Crash logs and diagnostics (no crash reporting)
 - Advertising ID
 
-The app has no ads and no analytics.
+The app has no ads. It counts which features are used only after the person
+said yes. Google's form puts that, and finding and fixing crashes, under the
+purpose "Analytics".
 
 ## Other Play Console declarations
 

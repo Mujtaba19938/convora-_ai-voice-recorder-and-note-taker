@@ -1,7 +1,6 @@
 import 'package:convora/app.dart';
 import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/l10n/l10n.dart';
@@ -9,7 +8,6 @@ import 'package:convora/theme/app_theme.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
@@ -90,47 +88,46 @@ void main() {
     expect(find.byType(CupertinoAlertDialog), findsNothing);
   });
 
-  group('glass', () {
-    Finder glassAround(Finder child) =>
-        find.ancestor(of: child, matching: find.byType(GlassTabBar));
-    final tabIcon = find.byIcon(Icons.history_rounded);
-    final card = find.text('Summary style');
+  group('surfaces', () {
+    // A blur is redone on every frame that something moves under it.
+    Future<void> expectNoBlur(WidgetTester tester) async {
+      await pumpApp(tester);
+      for (final tab in ['Record', 'History', 'Calendar', 'AI', 'Settings']) {
+        await tester.tap(find.bySemanticsLabel(tab).last);
+        await tester.pumpAndSettle();
+        expect(find.byType(BackdropFilter), findsNothing, reason: tab);
+        expect(find.byType(ShaderMask), findsNothing, reason: tab);
+      }
+    }
 
-    testIphone('only the floating controls are glass on iPhone', (
-      tester,
-    ) async {
-      await pumpApp(tester, tab: 'Settings');
-      expect(glassAround(tabIcon), findsOneWidget);
-      expect(glassAround(card), findsNothing);
-    });
+    testWidgets('nothing on the tabs is blurred on Android', expectNoBlur);
+    testIphone('nothing on the tabs is blurred on iPhone', expectNoBlur);
 
-    testWidgets('Android too: glass tab bar, solid cards', (tester) async {
-      await pumpApp(tester, tab: 'Settings');
-      expect(glassAround(tabIcon), findsOneWidget);
-      expect(glassAround(card), findsNothing);
-      expect(
-        find.ancestor(of: card, matching: find.byType(BackdropFilter)),
-        findsNothing,
-      );
-    });
-
-    testIphone('Increase Contrast makes the controls opaque', (tester) async {
-      Future<void> pump({required bool contrast}) => tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: MediaQuery(
-            data: MediaQueryData(highContrast: contrast),
-            child: const GlassSurface(
-              role: GlassRole.controls,
-              child: Text('Pill'),
+    testWidgets('Increase Contrast makes the controls opaque', (tester) async {
+      Future<Color> fill({required bool contrast}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: MediaQuery(
+              data: MediaQueryData(highContrast: contrast),
+              child: const GlassSurface(
+                role: GlassRole.controls,
+                child: Text('Pill'),
+              ),
             ),
           ),
-        ),
-      );
-      await pump(contrast: false);
-      expect(find.byType(GlassContainer), findsOneWidget);
-      await pump(contrast: true);
-      expect(find.byType(GlassContainer), findsNothing);
+        );
+        final box = tester.widget<DecoratedBox>(
+          find.descendant(
+            of: find.byType(GlassSurface),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        return (box.decoration as BoxDecoration).color!;
+      }
+
+      expect((await fill(contrast: false)).a, lessThan(1));
+      expect((await fill(contrast: true)).a, 1);
     });
   });
 
@@ -158,7 +155,7 @@ void main() {
     }
     await tester.tap(find.text('Your name'));
     await tester.pumpAndSettle();
-    expect(find.byType(GlassAlert), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
     expectPlain('alert');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -166,8 +163,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Summary style'));
     await tester.pumpAndSettle();
-    expect(find.byType(GlassModalSheet), findsOneWidget);
-    expectPlain('sheet');
+    expect(find.byType(SimpleDialog), findsOneWidget);
+    expectPlain('choices');
   });
 
   testIphone('Android-only settings stay hidden', (tester) async {
@@ -185,7 +182,7 @@ void main() {
       Object? result = 'unset';
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light().copyWith(
+          theme: ThemeData(
             platform: apple ? TargetPlatform.iOS : TargetPlatform.android,
           ),
           home: Builder(
@@ -223,9 +220,9 @@ void main() {
       expect(actions.last.isDestructiveAction, isTrue);
     });
 
-    testWidgets('is a glass alert on Android', (tester) async {
+    testWidgets('stays a Material dialog on Android', (tester) async {
       await open(tester, apple: false);
-      expect(find.byType(GlassAlert), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.byType(CupertinoAlertDialog), findsNothing);
     });
   });
@@ -239,7 +236,7 @@ void main() {
       String? result;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light().copyWith(
+          theme: ThemeData(
             platform: apple ? TargetPlatform.iOS : TargetPlatform.android,
           ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,

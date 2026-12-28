@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:convora/core/audio/playback_service.dart';
 import 'package:convora/core/widgets/adaptive.dart';
 import 'package:convora/core/widgets/glass.dart';
-import 'package:convora/core/widgets/liquid.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_processor.dart';
@@ -27,6 +26,7 @@ import 'package:convora/features/recording/recording_controller.dart';
 import 'package:convora/features/reminders/todo_widgets.dart';
 import 'package:convora/features/reminders/todos.dart';
 import 'package:convora/features/settings/settings_repository.dart';
+import 'package:convora/features/usage/usage_data.dart';
 import 'package:convora/l10n/l10n.dart';
 import 'package:convora/theme/tokens.dart';
 import 'package:flutter/rendering.dart';
@@ -74,6 +74,19 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
       context.pop();
     } else {
       context.go('/');
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final summary = ref
+        .read(recordingsProvider)
+        .where((r) => r.id == widget.id)
+        .firstOrNull
+        ?.summary;
+    if (_view == _View.summary && summary != null) {
+      ref.read(usageDataProvider).count(UsageEvent.summaryOpened);
     }
   }
 
@@ -223,14 +236,26 @@ class _RecordingDetailScreenState extends ConsumerState<RecordingDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: Space.lg),
-                    GlassSegments<_View>(
-                      choices: [
-                        GlassChoice(_View.summary, context.l10n.summary),
-                        GlassChoice(_View.notes, context.l10n.notesTab),
-                        GlassChoice(_View.transcript, context.l10n.transcript),
+                    SegmentedButton<_View>(
+                      segments: [
+                        ButtonSegment(
+                          value: _View.summary,
+                          label: Text(context.l10n.summary),
+                        ),
+                        ButtonSegment(
+                          value: _View.notes,
+                          label: Text(context.l10n.notesTab),
+                        ),
+                        ButtonSegment(
+                          value: _View.transcript,
+                          label: Text(context.l10n.transcript),
+                        ),
                       ],
-                      selected: _view,
-                      onSelected: (v) => setState(() => _view = v),
+                      selected: {_view},
+                      // Three labels need the room icons and the tick take.
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) =>
+                          setState(() => _view = s.first),
                     ),
                     const SizedBox(height: Space.lg),
                     GlassSurface(
@@ -806,19 +831,23 @@ class _TranscriptBodyState extends State<_TranscriptBody> {
         ),
         if (views.length > 1) ...[
           const SizedBox(height: Space.sm),
-          GlassSegments<_Shown>(
-            choices: [
+          SegmentedButton<_Shown>(
+            segments: [
               for (final v in views)
-                GlassChoice(v, switch (v) {
-                  // Without a rewrite, the transcript is the original.
-                  _Shown.converted =>
-                    original == null ? l.showOriginal : l.showConverted,
-                  _Shown.original => l.showOriginal,
-                  _Shown.english => l.showEnglish,
-                }),
+                ButtonSegment(
+                  value: v,
+                  label: Text(switch (v) {
+                    // Without a rewrite, the transcript is the original.
+                    _Shown.converted =>
+                      original == null ? l.showOriginal : l.showConverted,
+                    _Shown.original => l.showOriginal,
+                    _Shown.english => l.showEnglish,
+                  }),
+                ),
             ],
-            selected: views.contains(_view) ? _view : _Shown.converted,
-            onSelected: _pick,
+            selected: {if (views.contains(_view)) _view else _Shown.converted},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => _pick(s.first),
           ),
         ],
         if (_canTranslate(recording)) ...[

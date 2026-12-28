@@ -1,6 +1,5 @@
 import 'package:convora/app.dart';
 import 'package:convora/features/ai/ai_models.dart';
-import 'package:convora/features/home/app_shell.dart';
 import 'package:convora/features/library/recordings_repository.dart';
 import 'package:convora/features/reminders/manual_todos.dart';
 import 'package:convora/features/reminders/reminders.dart';
@@ -511,7 +510,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(AppShell).first),
+        tester.element(find.byType(Scaffold).first),
       );
       expect(container.read(reminderProblemProvider), contains('no alarms'));
     });
