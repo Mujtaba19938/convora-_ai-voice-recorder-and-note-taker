@@ -22,6 +22,7 @@ struct RecordingDetailView: View {
     @State private var downloadFailed = false
     @Environment(BackupStore.self) private var backup
     @State private var newName = ""
+    @State private var countedSummary = false
 
     var body: some View {
         Group {
@@ -32,6 +33,12 @@ struct RecordingDetailView: View {
             }
         }
         .background(Brand.homeGradient.ignoresSafeArea())
+        .onAppear {
+            // Once per visit, not again after a sheet or another tab.
+            guard !countedSummary, page == .summary, store.byId(id)?.summary != nil else { return }
+            countedSummary = true
+            store.usage?.count(.summaryOpened)
+        }
         .onDisappear { player.stop() }
     }
 

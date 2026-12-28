@@ -41,8 +41,22 @@ struct WelcomeView: View {
             .padding(24)
             .background(Brand.homeGradient.ignoresSafeArea())
             .navigationDestination(item: $mode) { mode in
-                SignInView(mode: mode)
+                SignInStep(mode: mode)
             }
+        }
+    }
+}
+
+/// The usage data question if it wasn't asked yet, then sign-in.
+private struct SignInStep: View {
+    @Environment(UsageData.self) private var usage
+    let mode: SignInView.Mode
+
+    var body: some View {
+        if usage.shouldAsk {
+            UsageQuestionView(newHere: mode == .signUp)
+        } else {
+            SignInView(mode: mode)
         }
     }
 }
@@ -73,6 +87,7 @@ struct SignInView: View {
     }
 
     @Environment(AuthService.self) private var auth
+    @Environment(UsageData.self) private var usage
     @State var mode: Mode
     @State private var name = ""
     @State private var email = ""
@@ -139,8 +154,10 @@ struct SignInView: View {
             let address = email.trimmingCharacters(in: .whitespaces)
             if mode == .logIn {
                 try await auth.signIn(email: address, password: password)
+                usage.count(.signedIn)
             } else {
                 try await auth.signUp(email: address, password: password, name: name)
+                usage.count(.signedUp)
             }
         } catch let failure as AuthError {
             error = failure.message

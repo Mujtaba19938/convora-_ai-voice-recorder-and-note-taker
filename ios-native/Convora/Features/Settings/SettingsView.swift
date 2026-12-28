@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(TodoStore.self) private var todos
     @Environment(BackupStore.self) private var backup
     @Environment(AppLock.self) private var lock
+    @Environment(UsageData.self) private var usage
     @State private var editingName = false
     @State private var name = ""
     @State private var confirmSignOut = false
@@ -122,6 +123,14 @@ struct SettingsView: View {
                         VStack(alignment: .leading) {
                             Text(tr("appLock"))
                             Text(tr("appLockDetail")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                        }
+                    }
+                    if usage.isSupported {
+                        Toggle(isOn: Binding(get: { usage.isSharing }, set: { usage.setSharing($0) })) {
+                            VStack(alignment: .leading) {
+                                Text(tr("shareUsage"))
+                                Text(tr("shareUsageBody")).font(.footnote).foregroundStyle(Brand.inkMuted)
+                            }
                         }
                     }
                 }

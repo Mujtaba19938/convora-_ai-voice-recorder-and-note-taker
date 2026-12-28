@@ -7,6 +7,8 @@ struct LicensesView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(verbatim: "Voice (Libraries.dev)").font(.outfit(17, .medium, relativeTo: .headline))
                 Text(verbatim: Self.voiceGlow).font(.footnote).textSelection(.enabled)
+                Text(verbatim: "PostHog").font(.outfit(17, .medium, relativeTo: .headline))
+                Text(verbatim: Self.postHog).font(.footnote).textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
@@ -16,6 +18,10 @@ struct LicensesView: View {
         .navigationTitle(tr("licenses"))
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    /// PostHog's licence and those of the code inside it.
+    static let postHog = Bundle.main.url(forResource: "posthog_license", withExtension: "txt")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 
     static let voiceGlow = """
         MIT License

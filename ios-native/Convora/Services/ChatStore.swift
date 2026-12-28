@@ -113,6 +113,7 @@ final class ChatStore {
     func send(_ question: String) {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !streaming else { return }
+        store.usage?.count(.questionAsked(withFiles: messages.last?.isUpload == true))
         messages.append(ChatMessage(role: .user, text: text))
         commit()
         answer()

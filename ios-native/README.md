@@ -7,10 +7,16 @@ as the Android app, so cloud backups move between the two.
 ## Build and run
 
 Open `Convora.xcodeproj` in Xcode 26 or later, pick an iPhone simulator, and
-press Run. The first time, Xcode downloads the one package the app uses,
-VoiceGlowKit from https://github.com/Jakubantalik/Libraries.dev (MIT): the
+press Run. The first time, Xcode downloads the two packages the app uses.
+
+VoiceGlowKit is from https://github.com/Jakubantalik/Libraries.dev (MIT): the
 green glow in the AI chat during a voice message. It's pinned to a commit we've read; read the changes
 before moving it.
+
+PostHog is from https://github.com/PostHog/posthog-ios (MIT), for usage data.
+It's pinned to 4.8.0. Before moving it, check that everything it can collect
+by itself is still off in `PostHogSender.config()`, and update
+`Resources/posthog_license.txt`.
 
 From Terminal:
 
@@ -25,7 +31,8 @@ widget reads from works without a developer account. On a real iPhone,
 Xcode signs with your team instead (stage 5).
 
 Launch with the `-demo` argument for sample recordings, no account, and
-made-up AI answers (for screenshots).
+made-up AI answers (for screenshots). Add `-askUsage YES` for the usage data
+question.
 
 ## Layout
 
@@ -48,10 +55,21 @@ made-up AI answers (for screenshots).
   the app's texts, copy them again:
   `for l in en ur ar; do cp lib/l10n/app_$l.arb ios-native/Convora/Resources/Strings/strings_$l.json; done`
 
+## Usage data
+
+The rules in `AGENTS.md` hold here too. The question (`UsageQuestionView`)
+comes after "Get started" or "Log in", or at the next launch for people
+already signed in. Everything is counted through `UsageData.count`, whose
+events have no room for text a person wrote or said. After a no, PostHog is
+shut down with `close()`, not `reset()`, which would contact its server.
+
 ## Stages
 
 1. Sign-in, recorder, transcripts and summaries, History, details, Settings.
 2. AI chat and note styles.
 3. To-dos, reminders and the calendar.
 4. Widget, sharing audio in, export, Face ID lock, backup (done).
-5. App Store (needs an Apple Developer account).
+5. App Store (needs an Apple Developer account). Publish the privacy policy
+   that covers iPhone first, and declare usage data in the App Store's privacy
+   answers: Product Interaction and Other Usage Data, for analytics, not linked
+   to the person, no tracking.

@@ -10,6 +10,7 @@ struct ConvoraApp: App {
     @State private var backup: BackupStore
     @State private var chatBackup: ChatBackup
     @State private var lock: AppLock
+    @State private var usage: UsageData
     @State private var localizer = Localizer.shared
 
     /// `-demo` (UI tests, screenshots): sample recordings, no account, and
@@ -22,10 +23,17 @@ struct ConvoraApp: App {
         let auth = AuthService()
         let settings = AppSettings(defaults: demo ? UserDefaults(suiteName: "demo") ?? .standard : .standard)
         let api = ConvoraAPI(token: { await auth.token() })
+        // `-askUsage YES` shows the usage data question, for screenshots.
+        let demoAsks = demo && UserDefaults.standard.bool(forKey: "askUsage")
+        if demoAsks { settings.shareUsage = nil }
+        let sender: (any UsageSending)? = demo ? (demoAsks ? SilentUsageSender() : nil) : PostHogSender()
+        let usage = UsageData(settings: settings, sender: sender)
+        _usage = State(initialValue: usage)
         let store = RecordingStore(
             folder: demo ? DemoData.folder() : nil,
             ai: demo ? DemoAI() : api,
-            settings: settings
+            settings: settings,
+            usage: usage
         )
         if demo { DemoData.seed(store) }
         _auth = State(initialValue: auth)
@@ -62,6 +70,7 @@ struct ConvoraApp: App {
                 .environment(store)
                 .environment(chat)
                 .environment(todos)
+                .environment(usage)
                 .onChange(of: store.recordings) {
                     todos.sync()
                     backup.changed()
@@ -76,6 +85,7 @@ struct ConvoraApp: App {
                 .onChange(of: settings.morningSummary) { todos.sync() }
                 .onChange(of: settings.morningSummaryMinutes) { todos.sync() }
                 .task {
+                    usage.count(.appOpened)
                     if !demo {
                         todos.sync()
                         async let chats: Void = chatBackup.signedIn(as: auth.user?.id)
@@ -91,16 +101,43 @@ struct ConvoraApp: App {
     }
 }
 
-/// Sign-in first, then the app.
+/// Sign-in first, then the app. People already signed in are asked about
+/// usage data once, on the way in.
 struct RootView: View {
     @Environment(AuthService.self) private var auth
+    @Environment(UsageData.self) private var usage
+    @Environment(\.scenePhase) private var phase
     let demo: Bool
+    /// The app is showing, or a link wants it: the question waits for the
+    /// next launch.
+    @State private var entered = false
 
     var body: some View {
-        if auth.isSignedIn || demo {
-            MainTabs()
-        } else {
-            WelcomeView()
+        Group {
+            if !auth.isSignedIn && !demo {
+                WelcomeView()
+            } else if usage.shouldAsk && !entered && IntentInbox.pending == nil {
+                UsageQuestionView(newHere: false)
+                    // One-tap recording and shared files never wait for an
+                    // answer: `MainTabs` opens what's in the inbox.
+                    .onOpenURL { url in
+                        IntentInbox.pending = url
+                        entered = true
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: IntentInbox.notification)) { _ in
+                        entered = true
+                    }
+            } else {
+                MainTabs()
+                    .onAppear { entered = true }
+            }
+        }
+        .onChange(of: phase) { _, phase in
+            switch phase {
+            case .background: usage.left()
+            case .active: usage.returned()
+            default: break
+            }
         }
     }
 }

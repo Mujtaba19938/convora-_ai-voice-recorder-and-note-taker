@@ -8,6 +8,7 @@ struct ExportSheet: View {
     /// The audio on this phone, if any.
     let audio: URL?
     @Environment(\.dismiss) private var dismiss
+    @Environment(UsageData.self) private var usage
     @State private var content: ExportContent
     @State private var format: ExportFormat = .pdf
     @State private var sharing: SharedFile?
@@ -50,7 +51,7 @@ struct ExportSheet: View {
                 }
                 if let audio {
                     Section {
-                        Button(tr("shareAudio"), systemImage: "waveform") { sharing = SharedFile(url: audio) }
+                        Button(tr("shareAudio"), systemImage: "waveform") { sharing = SharedFile(url: audio, what: .sharedAudio) }
                     }
                 }
             }
@@ -65,7 +66,7 @@ struct ExportSheet: View {
                 Button(tr("close")) {}
             }
             .sheet(item: $sharing) { file in
-                ActivityView(items: [file.url])
+                ActivityView(items: [file.url]) { usage.count(.exported(file.what)) }
                     .presentationDetents([.medium, .large])
                     .ignoresSafeArea()
             }
@@ -77,7 +78,7 @@ struct ExportSheet: View {
         let subtitle = "\(recording.createdAt.formatted(Date.FormatStyle(date: .long, time: .shortened).locale(Localizer.shared.locale))) · \(clockText(recording.duration))"
         let doc = ExportDocument(recording, content: content, subtitle: subtitle)
         do {
-            sharing = SharedFile(url: try Exporter.write(doc, format))
+            sharing = SharedFile(url: try Exporter.write(doc, format), what: .document)
         } catch {
             failed = true
         }
@@ -86,15 +87,22 @@ struct ExportSheet: View {
 
 struct SharedFile: Identifiable {
     let url: URL
+    let what: UsageExport
     var id: URL { url }
 }
 
 /// The system share sheet.
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
+    /// Called when something was shared, not when the sheet was closed.
+    var onShared: () -> Void = {}
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, completed, _, _ in
+            if completed { onShared() }
+        }
+        return controller
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}

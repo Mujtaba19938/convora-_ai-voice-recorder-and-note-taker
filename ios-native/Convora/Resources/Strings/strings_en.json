@@ -54,6 +54,10 @@
   "statusSummarizing": "Summarizing…",
   "statusDone": "Summary ready",
   "statusFailed": "AI failed",
+  "statusWaiting": "Waiting for internet",
+  "waitingForInternet": "Your recording is safe on this phone. It will be transcribed and summarized by itself when you're back online.",
+  "tryNow": "Try now",
+  "redoOffline": "You're offline. Your transcript is unchanged.",
   "historyEmpty": "No recordings yet.\nTap the mic on Record to start.",
   "goodMorning": "Good morning,",
   "goodAfternoon": "Good afternoon,",
@@ -258,7 +262,18 @@
   "autoProcess": "Transcribe & summarize automatically",
   "autoProcessBody": "Right after you save. When off, start it from a recording's page.",
   "privacyTitle": "How your data is handled",
-  "privacyBody": "Groq transcribes your audio and Claude writes summaries and answers. While you're signed in, recordings are backed up to your account until you delete them. No ads, no tracking.",
+  "privacyBody": "Groq transcribes your audio and Claude writes summaries and answers. While you're signed in, recordings are backed up to your account until you delete them. No ads, and usage data only if you say yes.",
+  "crashReports": "Send crash reports",
+  "crashReportsBody": "When Convora crashes, this tells us what went wrong and which phone it happened on. Your recordings, transcripts and notes are never included.",
+  "usageTitle": "Help improve Convora?",
+  "usageBody": "Share which features you use and where things go wrong, so we know what to fix first.",
+  "usageNever": "Your recordings, transcripts, notes, chats, name and email are never part of it.",
+  "usageRandom": "It's linked to a random ID, not to your account.",
+  "usageChange": "You can change your mind any time in Settings.",
+  "usageYes": "Yes, share",
+  "usageNo": "No thanks",
+  "shareUsage": "Share usage data",
+  "shareUsageBody": "Which features you use and where things go wrong, linked to a random ID. Never your recordings, transcripts or notes.",
   "sectionLanguage": "Language",
   "appLanguage": "App language",
   "phoneLanguage": "Phone's language",
@@ -462,6 +477,7 @@
   "showEnglish": "English",
   "translateFailed": "Couldn't translate it. Try again.",
   "transcribeAgain": "Transcribe again",
+  "whichLanguageSpoken": "Which language was spoken?",
   "bgRecordingTitle": "Recording",
   "bgPausedTitle": "Paused",
   "bgStop": "Stop",
@@ -707,6 +723,9 @@
   "formatText": "Text",
   "share": "Share",
   "shareAudio": "Share the audio",
+  "saveAudio": "Save audio to Files",
+  "audioSaved": "Audio saved to your files.",
+  "audioSaveFailed": "Couldn't save the audio. Please try again.",
   "exportFailed": "Couldn't make the file. Please try again.",
   "sectionSecurity": "Security",
   "appLock": "App lock",
@@ -1255,6 +1274,101 @@
   "@openChat": {
     "description": "Marks the chat that's open in the AI tab, in the chat history."
   },
+  "statusOnPhone": "Transcribing on this phone · {percent}%",
+  "@statusOnPhone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "transcribingOnPhone": "Transcribing on this phone, without internet · {percent}%",
+  "@transcribingOnPhone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryWaiting": "Transcribed. The summary will be added by itself when you're back online.",
+  "sectionOffline": "Offline mode",
+  "offlineTitle": "Transcribe without internet",
+  "offlineBody": "One download of {size}. Then Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.",
+  "@offlineBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlinePlan": "Part of Pro and Ultra. Urdu and English recordings made without internet are transcribed on your phone.",
+  "offlinePlanUnknown": "Couldn't check your plan. Try again when you're online.",
+  "featOffline": "Transcribing without internet, on your phone",
+  "offlineReady": "Ready. Urdu and English recordings made offline are transcribed on this phone. Summaries, AI chat and other languages still need internet.",
+  "offlineDownloading": "Downloading: {done} of {size}",
+  "@offlineDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineChecking": "Checking the download…",
+  "offlinePaused": "Download stopped at {done} of {size}",
+  "@offlinePaused": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineContinue": "Continue",
+  "offlineTooSmall": "This phone doesn't have enough memory for it. About 4 GB is needed.",
+  "offlineNoSpace": "Not enough free space. Free up about {size} and try again.",
+  "@offlineNoSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineMobileTitle": "Use mobile data?",
+  "offlineMobileBody": "You're not on Wi-Fi. The download is {size}.",
+  "@offlineMobileBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDownload": "Download",
+  "offlineDelete": "Delete the download",
+  "offlineDeleteBody": "Frees {size}. You can download it again any time.",
+  "@offlineDeleteBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLastRun": "Last time: {sound} of sound took {took}",
+  "@offlineLastRun": {
+    "placeholders": {
+      "sound": {
+        "type": "String"
+      },
+      "took": {
+        "type": "String"
+      }
+    }
+  },
+  "bgDownloadingOffline": "Downloading offline mode",
   "voiceMessage": "Voice message",
   "voiceListening": "Listening…",
   "voiceTranscribing": "Understanding your message…",

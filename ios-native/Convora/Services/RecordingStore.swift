@@ -31,8 +31,12 @@ final class AppSettings {
     /// Off by default: it suits one voice up close, not a lecture hall.
     var reduceRoomNoise: Bool { didSet { defaults.set(reduceRoomNoise, forKey: "reduceRoomNoise") } }
 
+    /// Whether to share usage data; nil until the person was asked.
+    var shareUsage: Bool? { didSet { defaults.set(shareUsage, forKey: "shareUsage") } }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        shareUsage = defaults.object(forKey: "shareUsage") as? Bool
         autoProcess = defaults.object(forKey: "autoProcess") as? Bool ?? true
         summaryStyle = defaults.string(forKey: "summaryStyle") ?? "balanced"
         spokenLanguage = defaults.string(forKey: "spokenLanguage")
@@ -89,15 +93,18 @@ final class RecordingStore {
     let folder: URL
     let ai: AIProcessing
     let video: VideoReading
+    /// Counts what's done here; nil in tests that don't look.
+    let usage: UsageData?
     private let settings: AppSettings
 
-    init(folder: URL? = nil, ai: AIProcessing, settings: AppSettings, video: VideoReading = AVVideoReader()) {
+    init(folder: URL? = nil, ai: AIProcessing, settings: AppSettings, video: VideoReading = AVVideoReader(), usage: UsageData? = nil) {
         let base = folder ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "Convora")
         self.folder = base
         self.ai = ai
         self.video = video
+        self.usage = usage
         self.settings = settings
         try? FileManager.default.createDirectory(at: audioFolder, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: framesFolder, withIntermediateDirectories: true)
@@ -165,6 +172,7 @@ final class RecordingStore {
         r.marksMs = marks.map { Int($0 * 1000) }.sorted()
         recordings.append(r)
         save()
+        usage?.count(.recordingSaved(duration, video: false))
         if settings.autoProcess { process(r.id) }
         return r
     }
@@ -208,6 +216,7 @@ final class RecordingStore {
         )
         recordings.append(r)
         save()
+        usage?.count(.recordingSaved(duration, video: false))
         process(r.id)
         return r
     }
@@ -249,6 +258,7 @@ final class RecordingStore {
         if audio == nil { r.transcript = "" }
         recordings.append(r)
         save()
+        usage?.count(.recordingSaved(probe.duration, video: true))
         process(r.id)
         return r
     }
@@ -330,6 +340,7 @@ final class RecordingStore {
                         question: false
                     )
                     transcript = result.text
+                    usage?.count(.transcriptDone)
                     update(id) {
                         $0.transcript = result.text
                         $0.segments = result.segments
@@ -352,6 +363,7 @@ final class RecordingStore {
                         $0.aiStatus = .failed
                         $0.aiError = tr("errTranscribeFailed")
                     }
+                    usage?.count(.transcriptFailed(.noSpeech))
                     return
                 }
                 update(id) { $0.aiStatus = .summarizing }
@@ -372,7 +384,17 @@ final class RecordingStore {
                     $0.aiStatus = .failed
                     $0.aiError = message
                 }
+                usage?.count(.transcriptFailed(Self.usageFailure(error)))
             }
+        }
+    }
+
+    /// [error] as the fixed word usage data has for it: never its message.
+    static func usageFailure(_ error: Error) -> UsageFailure {
+        switch error as? APIError {
+        case .network: .connection
+        case nil: .other
+        default: .service
         }
     }
 

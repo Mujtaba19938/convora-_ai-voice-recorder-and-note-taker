@@ -20,7 +20,8 @@ What people are told in the app and the privacy policy comes before
 PostHog's general advice:
 
 - Nothing starts or is sent before the person said yes.
-- Count only through `UsageEvent` (`lib/features/usage/usage_data.dart`),
+- Count only through `UsageEvent` (`lib/features/usage/usage_data.dart`; on
+  iPhone `ios-native/Convora/Services/UsageData.swift`, with the same names),
   whose details never hold text a person wrote or said.
 - A random ID only: no `identify()`, no person profiles.
 - No session replay, surveys, automatic events or data imports, unless the
