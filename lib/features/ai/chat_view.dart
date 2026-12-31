@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:convora/core/widgets/adaptive.dart';
+import 'package:convora/core/widgets/border_beam.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/core/widgets/toast.dart';
 import 'package:convora/features/ai/ai_models.dart';
@@ -382,17 +383,22 @@ class _ChatViewState extends ConsumerState<ChatView> {
                 unawaited(ref.read(voiceMessageProvider.notifier).send()),
             onRetry: () =>
                 unawaited(ref.read(voiceMessageProvider.notifier).retry()),
-            child: _InputBar(
-              controller: _input,
-              enabled: canAsk,
-              canAdd: _awaiting == null,
-              streaming: chat.streaming,
-              onSend: _send,
-              onSpeak: () => unawaited(_speak()),
-              onStop: ref.read(chatProvider.notifier).stop,
-              onAdd: () => unawaited(_add(recordings)),
-              pending: chat.scopeId == _pendingFor ? _pending : const [],
-              onRemove: _removePending,
+            child: BorderBeam(
+              // From sending a question until its answer is complete.
+              active: chat.streaming && !voice.isActive,
+              radius: _InputBar._radius,
+              child: _InputBar(
+                controller: _input,
+                enabled: canAsk,
+                canAdd: _awaiting == null,
+                streaming: chat.streaming,
+                onSend: _send,
+                onSpeak: () => unawaited(_speak()),
+                onStop: ref.read(chatProvider.notifier).stop,
+                onAdd: () => unawaited(_add(recordings)),
+                pending: chat.scopeId == _pendingFor ? _pending : const [],
+                onRemove: _removePending,
+              ),
             ),
           ),
         ),
@@ -826,10 +832,12 @@ class _ThinkingState extends State<_Thinking>
             ),
           ),
           const SizedBox(width: Space.sm),
-          Text(
-            context.l10n.readingRecordings,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: tokens.inkMuted),
+          Flexible(
+            child: Text(
+              context.l10n.readingRecordings,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.inkMuted),
+            ),
           ),
         ],
       ),

@@ -108,8 +108,8 @@ const List<_Lobe> _lobes = [
 ];
 
 /// Convora's greens, lighter than the sage they glow on. The iPhone app
-/// passes the same ones to the package.
-const _palette = [
+/// passes the same ones to the package. `BorderBeam` uses them too.
+const voiceGlowColors = [
   Color(0xFFC9FFE3),
   Color(0xFF8FEBC0),
   Color(0xFFA9F0CD),
@@ -330,7 +330,7 @@ class _GlowPainter extends CustomPainter {
   }) {
     // The first one is on top.
     for (var i = _lobes.length - 1; i >= 0; i--) {
-      final c = _palette[i];
+      final c = voiceGlowColors[i];
       _ellipse(
         canvas,
         Offset(size.width / 2 + e.lobeX[i] * e.w, size.height + y),

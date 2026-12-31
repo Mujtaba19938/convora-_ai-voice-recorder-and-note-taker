@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:convora/app.dart';
+import 'package:convora/core/widgets/border_beam.dart';
 import 'package:convora/core/widgets/glass.dart';
 import 'package:convora/features/ai/ai_models.dart';
 import 'package:convora/features/ai/ai_service.dart';
@@ -545,6 +546,23 @@ void main() {
       await tester.tap(find.byTooltip('New chat'));
       await tester.pumpAndSettle();
       expect(find.text('What about Friday?'), findsNothing);
+    });
+
+    testWidgets('a light runs around the text box until the answer is there', (
+      tester,
+    ) async {
+      bool lit() => tester.widget<BorderBeam>(find.byType(BorderBeam)).active;
+      await pumpApp(tester);
+      expect(lit(), isFalse);
+      final gate = fakes.ai.gate = Completer<void>();
+      await tester.enterText(find.byType(TextField), 'What about Friday?');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      expect(lit(), isTrue);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(lit(), isFalse);
     });
 
     testWidgets('the scope sheet points the chat at one recording', (
