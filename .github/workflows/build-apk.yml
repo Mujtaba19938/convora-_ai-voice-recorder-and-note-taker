@@ -53,6 +53,9 @@ jobs:
         run: |
           flutter create . --org com.convora --project-name convora --platforms android
           rm -f test/widget_test.dart
+          # It also moves every package to its newest version. Put back the
+          # versions the app was tested with.
+          git checkout -- pubspec.lock
 
       # RECORD_AUDIO for the mic; INTERNET for AI (release builds lack it).
       - name: Add microphone and internet permissions to the Android manifest
@@ -231,7 +234,7 @@ jobs:
           grep -q 'signingConfigs.getByName("release")' "$gradle"
           grep -q 'create("release")' "$gradle"
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
 
